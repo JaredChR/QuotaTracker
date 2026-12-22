@@ -56,14 +56,23 @@ of each window. Daily rows are written with each sync and are kept.
 Measured worst case (12 windows, every sample different, 90 days of detail, one year of daily rows):
 18.4 MB.
 
-## Account deletion
+## Account life cycle
 
-1. Pause and cancel the running sync.
-2. Provider `revoke`: official logout, bridge removal.
+Adding writes the record first and the credential second. If the app stops in between, the user sees an account
+without credential instead of leaving a hidden one. The same credential cannot be added twice; credentials are
+compared in memory, because not even a hash of them is stored.
+
+Deletion runs in this order, and each step can be repeated:
+
+1. Pause the account.
+2. Provider `revoke`: stop the running sync, official logout, bridge removal. If it fails, the user can retry or
+   delete anyway, knowing that the session may stay open at the provider.
 3. Delete the OS store entry.
-4. Delete the profile directory, after checking that it resolves inside the app data directory.
-5. Delete the account row; cascades remove history.
-6. Checkpoint the WAL and show what was removed. If a step fails, say which one and offer a retry.
+4. Delete the profile directory. Links and junctions in its path are refused; links inside it are removed
+   without touching their target.
+5. Delete the account row; cascades remove history, and the WAL is truncated.
+
+If a step fails, the account stays listed as paused and the result names the step.
 
 ## Migrations, backup and recovery
 

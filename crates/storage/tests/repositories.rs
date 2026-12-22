@@ -5,8 +5,8 @@
 use std::path::PathBuf;
 
 use app_core::{
-    Account, AccountChanges, AccountRepository, QuotaRepository, SettingsRepository, StoreError,
-    SyncErrorKind,
+    Account, AccountChanges, AccountRepository, QuotaRepository, SecretRef, SettingsRepository,
+    StoreError, SyncErrorKind,
 };
 use core_domain::{
     AccountId, Alias, Amount, Amounts, Known, PoolId, ProviderId, QuotaMeasurement, QuotaWindow,
@@ -146,7 +146,7 @@ fn unknown(id: AccountId, observed: i64) -> QuotaMeasurement {
 async fn accounts_round_trip_and_reject_duplicates() {
     let f = Fixture::new().await;
     let mut first = account("Personal");
-    first.secret_ref = Some("cupo/1".into());
+    first.secret_ref = Some(SecretRef::random());
     f.db.add_account(&first).await.unwrap();
     assert_eq!(f.db.list_accounts().await.unwrap(), [first.clone()]);
 

@@ -28,8 +28,8 @@ flowchart LR
 |---|---|---|
 | `core-domain` | Types, invariants, reset and staleness rules. No I/O, no async, no clock access | nothing internal |
 | `app-core` | Use cases, scheduler, retry, circuit breaker, alert rules, port traits | `core-domain` |
-| `storage` | SQLx repositories, migrations, retention | `core-domain`, `app-core` ports |
-| `secrets` | OS credential store, native prompt, zeroizing types | `app-core` ports |
+| `storage` | SQLx repositories, migrations, retention, profile directories | `core-domain`, `app-core` ports |
+| `secrets` | OS credential store and native prompt. Only crate with `unsafe` (ADR-0011) | `app-core` ports |
 | `cli-runner` | Safe execution of official CLIs, over pipes | nothing internal |
 | `providers` | One module per provider and the registry | `core-domain`, `app-core` ports, `cli-runner` |
 | `statusline-bridge` | Small binary invoked by Claude Code | `core-domain` |

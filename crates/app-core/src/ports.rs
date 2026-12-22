@@ -1,7 +1,9 @@
-use std::future::Future;
+use std::{future::Future, io, path::PathBuf};
 
 use core_domain::{AccountId, Alias, ProviderId, QuotaMeasurement};
 use time::UtcDateTime;
+
+use crate::{Secret, SecretRef};
 
 /// An account that the user added. It never holds a credential.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -14,8 +16,8 @@ pub struct Account {
     pub alias: Alias,
     /// Name of a colour token of the design system.
     pub color: String,
-    /// Opaque reference to an entry of the operating system store.
-    pub secret_ref: Option<String>,
+    /// Reference to an entry of the operating system store.
+    pub secret_ref: Option<SecretRef>,
     /// Hash that detects the same account added twice.
     pub identity_hash: Option<String>,
     /// Whether syncing is paused.
@@ -194,6 +196,66 @@ pub trait SettingsRepository {
         key: &str,
         value: &str,
     ) -> impl Future<Output = Result<(), StoreError>> + Send;
+}
+
+/// Failure of the operating system credential store. It never carries the credential.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
+#[error("the credential store failed with code {0}")]
+pub struct SecretStoreError(pub u32);
+
+/// Keeps credentials in the operating system store.
+pub trait SecretStore {
+    /// Writes a credential, replacing the previous one.
+    ///
+    /// # Errors
+    /// Fails when the store refuses the operation.
+    fn write(&self, reference: SecretRef, secret: &Secret) -> Result<(), SecretStoreError>;
+    /// Reads a credential. `None` when there is no such entry.
+    ///
+    /// # Errors
+    /// Fails when the store refuses the operation.
+    fn read(&self, reference: SecretRef) -> Result<Option<Secret>, SecretStoreError>;
+    /// Deletes a credential. Deleting a missing entry is not an error.
+    ///
+    /// # Errors
+    /// Fails when the store refuses the operation.
+    fn delete(&self, reference: SecretRef) -> Result<(), SecretStoreError>;
+}
+
+/// Failure of a profile directory operation.
+#[derive(Debug, thiserror::Error)]
+pub enum ProfileError {
+    /// The path is a link or leaves the data directory. Nothing was deleted.
+    #[error("the profile directory is not safe to use")]
+    Unsafe,
+    /// A file operation failed.
+    #[error("file error: {}", .0.kind())]
+    Io(#[from] io::Error),
+}
+
+/// Private directory of each account, used by official CLIs for their own session.
+pub trait ProfileStore {
+    /// Creates the directory if needed and returns its path.
+    ///
+    /// # Errors
+    /// Fails when the path is not safe or cannot be created.
+    fn create(&self, id: AccountId) -> Result<PathBuf, ProfileError>;
+    /// Deletes the directory. A missing directory is not an error.
+    ///
+    /// # Errors
+    /// Fails when the path is not safe or something cannot be deleted.
+    fn remove(&self, id: AccountId) -> Result<(), ProfileError>;
+}
+
+/// The provider session could not be closed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
+#[error("the provider session could not be closed")]
+pub struct RevokeError;
+
+/// Closes sessions through the official mechanism of each provider.
+pub trait ProviderSessions {
+    /// Stops the running sync of the account and closes its session. Accounts without a session succeed.
+    fn revoke(&self, account: &Account) -> impl Future<Output = Result<(), RevokeError>> + Send;
 }
 
 #[cfg(test)]

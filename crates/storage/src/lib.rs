@@ -2,10 +2,12 @@
 
 mod accounts;
 mod database;
+mod profiles;
 mod quotas;
 mod settings;
 
 pub use database::{Database, OpenError, list_backups, restore_backup};
+pub use profiles::ProfileDirectories;
 
 use app_core::StoreError;
 use core_domain::DomainError;

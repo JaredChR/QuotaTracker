@@ -1,4 +1,4 @@
-use app_core::{Account, AccountChanges, AccountRepository, StoreError};
+use app_core::{Account, AccountChanges, AccountRepository, SecretRef, StoreError};
 use core_domain::{AccountId, Alias, ProviderId};
 
 use crate::{Database, domain_error, instant, store_error};
@@ -11,6 +11,7 @@ impl AccountRepository for Database {
             account.alias.as_str(),
         );
         let created_at = account.created_at.unix_timestamp();
+        let secret_ref = account.secret_ref.map(|r| r.to_string());
         sqlx::query!(
             "INSERT INTO account (id, provider_id, alias, color, secret_ref, identity_hash, paused, created_at)
              VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
@@ -18,7 +19,7 @@ impl AccountRepository for Database {
             provider,
             alias,
             account.color,
-            account.secret_ref,
+            secret_ref,
             account.identity_hash,
             account.paused,
             created_at
@@ -44,7 +45,10 @@ impl AccountRepository for Database {
                     provider_id: ProviderId::new(row.provider_id).map_err(domain_error)?,
                     alias: Alias::new(row.alias).map_err(domain_error)?,
                     color: row.color,
-                    secret_ref: row.secret_ref,
+                    secret_ref: row
+                        .secret_ref
+                        .map(|r| SecretRef::parse(&r).ok_or(StoreError::InvalidData))
+                        .transpose()?,
                     identity_hash: row.identity_hash,
                     paused: row.paused,
                     created_at: instant(row.created_at)?,

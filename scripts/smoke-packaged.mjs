@@ -1,11 +1,15 @@
 // Opens a release build and checks the real webview: content, IPC, CSP and blocked commands.
-// Usage: node scripts/smoke-packaged.mjs <path to cupo-desktop.exe> [screenshot.png]
+// Usage: node scripts/smoke-packaged.mjs <path to cupo-desktop.exe> [screenshot.png | --start-only]
+// --start-only checks that the app starts its webview and stays open. CI uses it because the debugging
+// port does not answer on GitHub's Windows runners; the full check runs locally before each release.
 import { spawn, spawnSync } from "node:child_process";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
-const [exe, screenshot] = process.argv.slice(2);
+const [exe, option] = process.argv.slice(2);
+const startOnly = option === "--start-only";
+const screenshot = startOnly ? undefined : option;
 const port = 9333;
 const app = spawn(exe, [], {
   env: {
@@ -31,6 +35,15 @@ setTimeout(() => {
   console.error(stdout);
   stop(1);
 }, 90_000);
+
+if (startOnly) {
+  await new Promise((r) => setTimeout(r, 15_000));
+  const query = `@(Get-CimInstance Win32_Process -Filter "ParentProcessId=${app.pid} AND Name='msedgewebview2.exe'").Count`;
+  const { stdout } = spawnSync("powershell", ["-NoProfile", "-Command", query], { encoding: "utf8" });
+  const started = Number(stdout.trim()) > 0;
+  console.log(started ? "The app started its webview and stayed open" : "The app has no webview process");
+  stop(started ? 0 : 1);
+}
 
 let page;
 while (!page) {

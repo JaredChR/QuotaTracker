@@ -86,6 +86,9 @@ dependencies = [
  "core-domain",
  "thiserror 2.0.21",
  "time",
+ "tokio",
+ "uuid",
+ "zeroize",
 ]
 
 [[package]]
@@ -641,9 +644,16 @@ dependencies = [
 name = "cupo-desktop"
 version = "0.0.0"
 dependencies = [
+ "app-core",
+ "core-domain",
+ "secrets",
  "serde",
+ "storage",
  "tauri",
  "tauri-build",
+ "tempfile",
+ "time",
+ "tokio",
  "ts-rs",
 ]
 
@@ -2783,6 +2793,11 @@ checksum = "94143f37725109f92c262ed2cf5e59bce7498c01bcc1502d7b9afe439a4e9f49"
 [[package]]
 name = "secrets"
 version = "0.0.0"
+dependencies = [
+ "app-core",
+ "windows-sys 0.101.0",
+ "zeroize",
+]
 
 [[package]]
 name = "selectors"
@@ -4758,6 +4773,12 @@ dependencies = [
  "syn 3.0.10",
  "synstructure",
 ]
+
+[[package]]
+name = "zeroize"
+version = "1.9.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "85ccff8a4805aba1eaa4cd4afcd49f7557dd2cf5fd79ffc37f8959466effc5aa"
 
 [[package]]
 name = "zerotrie"

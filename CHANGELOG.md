@@ -10,3 +10,4 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
   Spanish, and quality checks in CI.
 - Quota model with explicit unknown values, freshness and availability rules, and a local SQLite database with
   backups before each migration.
+- Accounts can be added and deleted safely in the core: credentials live only in Windows Credential Manager.

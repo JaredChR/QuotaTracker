@@ -36,6 +36,13 @@ fields, wrong types, 10 MiB output, ANSI noise, "not signed in", old version.
 | System clock moved back | No negative ages; schedule recomputed |
 | Copilot falls back to `gh` | Sync aborted as isolation failure |
 
+## Manual checks
+
+| When | Check |
+|---|---|
+| Each release, and changes to CSP or IPC | `node scripts/smoke-packaged.mjs <exe>`. CI only checks that the app starts |
+| Changes to the prompt | `cargo run -p secrets --example prompt` with a made-up value |
+
 ## CI
 
 Independent jobs run in parallel and all must pass: Rust format and clippy (`-D warnings`), Rust tests,

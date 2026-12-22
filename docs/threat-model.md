@@ -17,7 +17,7 @@ B5 Claude Code ↔ bridge ↔ drop file · B6 build and release pipeline.
 |---|---|---|---|---|---|
 | T01 | I | API key read from disk | B4 | OS store only; no key in SQLite, config or logs | Test scans the data directory for a canary key |
 | T02 | I | CLI token written in plain text | B3 B4 | Codex keyring mode; sync refused if `auth.json` appears | Contract test |
-| T03 | I | Secret reaches the webview | B1 | Native prompt; secret types lack `Serialize` and `Debug` | Compile-fail tests |
+| T03 | I | Secret reaches the webview | B1 | Native prompt; the secret type lacks `Serialize`, `Debug`, `Display` and `Clone` | Compile-fail tests |
 | T04 | I | Leak through logs or crash dumps | B4 | Structured allowlist logging plus redaction; no crash upload; panic messages without payloads | Canary tests |
 | T05 | S I | Session mixing between accounts | B3 | Profile per account, clean environment, `gh` hidden; abort if `authType` is `gh-cli` | Two-profile test |
 | T06 | T E | XSS in the webview | B1 | Strict CSP, no remote content, no raw HTML, isolation pattern | CSP test, lint rule |
