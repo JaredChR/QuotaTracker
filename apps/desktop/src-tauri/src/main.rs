@@ -9,6 +9,8 @@ mod preferences;
 mod shell;
 mod state;
 mod texts;
+mod tools;
+mod uninstall;
 
 use std::path::PathBuf;
 
@@ -27,6 +29,16 @@ const DATA_DIR: &str = "CUPO_DATA_DIR";
 struct Background(Vec<JoinHandle<()>>);
 
 fn main() -> tauri::Result<()> {
+    let context = tauri::generate_context!();
+    let has = |wanted: &str| std::env::args().any(|arg| arg == wanted);
+    if has(uninstall::UNINSTALL) {
+        // There is no window and no other instance: the uninstaller closed it.
+        if let Some((data, credentials)) = place(&context.config().identifier) {
+            let work = uninstall::run(&data, credentials, has(uninstall::DELETE_DATA));
+            tauri::async_runtime::block_on(work);
+        }
+        return Ok(());
+    }
     let app = tauri::Builder::default()
         // Must be the first plugin, so that a second start does nothing else.
         .plugin(tauri_plugin_single_instance::init(|app, _, _| show(app)))
@@ -52,6 +64,9 @@ fn main() -> tauri::Result<()> {
             accounts::connect_with_browser,
             accounts::connect_local,
             accounts::status_line_change,
+            accounts::reconnect_status_line,
+            tools::get_tool,
+            tools::accept_tool,
             accounts::sign_in_again,
             accounts::cancel_sign_in,
             accounts::add_manual_account,
@@ -63,7 +78,7 @@ fn main() -> tauri::Result<()> {
             alerts::dismiss_alerts
         ])
         .setup(|app| Ok(start(app)?))
-        .build(tauri::generate_context!())?;
+        .build(context)?;
     app.run(|app, event| match event {
         // Closing the last window leaves the tray icon. "Quit" sends a code.
         RunEvent::ExitRequested {
@@ -82,13 +97,18 @@ fn main() -> tauri::Result<()> {
     Ok(())
 }
 
+/// The folder of the data and the credentials that belong to it. Otherwise a check, which starts without
+/// accounts, would take the keys of the user for orphans.
+fn place(identifier: &str) -> Option<(PathBuf, CredentialManager)> {
+    if let Some(dir) = std::env::var_os(DATA_DIR) {
+        return Some((dir.into(), CredentialManager::TEST));
+    }
+    let local = PathBuf::from(std::env::var_os("LOCALAPPDATA")?);
+    Some((local.join(identifier), CredentialManager::APP))
+}
+
 fn start(app: &App) -> tauri::Result<()> {
-    // Each place has its own credentials. Otherwise a check, which starts without accounts, would take the
-    // keys of the user for orphans.
-    let (data, credentials) = match std::env::var_os(DATA_DIR) {
-        Some(dir) => (PathBuf::from(dir), CredentialManager::TEST),
-        None => (app.path().app_local_data_dir()?, CredentialManager::APP),
-    };
+    let (data, credentials) = place(&app.config().identifier).ok_or(tauri::Error::UnknownPath)?;
     let handle = app.handle();
     let storage = tauri::async_runtime::block_on(Storage::open(data, credentials));
     let mut tasks = Vec::new();

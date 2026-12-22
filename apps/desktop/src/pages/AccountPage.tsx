@@ -5,6 +5,8 @@ import { Button, Field, FormError, INPUT, Section } from "../components/console"
 import { ManualForm } from "../components/ManualForm";
 import { AccountRow, SourceBadge } from "../components/quota";
 import { WaitingForBrowser } from "../components/SignIn";
+import { StatusLineRepair } from "../components/StatusLineChange";
+import { Tool } from "../components/Tool";
 import type { AccountView } from "../generated/AccountView";
 import { deleteAccount, recordManual, replaceKey, signInAgain, updateAccount } from "../ipc";
 import { automatic, connectionOf } from "../model";
@@ -76,6 +78,8 @@ export function AccountPage({ account, now, syncing, onSync, onBack }: Props) {
         <p className="max-w-prose text-muted">
           {t(`account.sourceOf.${automatic(account.provider)}`)}
         </p>
+        {(browser || kind === "existing") && <Tool provider={account.provider} />}
+        {kind === "status_line" && <StatusLineRepair />}
       </Section>
       {manual && (
         <Section title={t("manual.title")}>

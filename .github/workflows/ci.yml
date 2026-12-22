@@ -100,5 +100,5 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version: 24, cache: pnpm, cache-dependency-path: apps/desktop/pnpm-lock.yaml }
       - run: pnpm --dir apps/desktop install --frozen-lockfile
-      - run: pnpm --dir apps/desktop tauri build -- --locked
+      - run: node scripts/build-installer.mjs
       - run: node scripts/smoke-packaged.mjs target/release/cupo-desktop.exe --start-only

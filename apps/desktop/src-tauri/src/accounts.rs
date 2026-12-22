@@ -450,25 +450,37 @@ pub(crate) async fn connect_local(
     finish_adding(&app, core, account.id, connected).await
 }
 
-/// Shows what connecting Claude would change, without changing it.
+/// Shows what connecting Claude would change, without changing it. `None` when it is already connected.
 #[tauri::command]
 #[allow(clippy::needless_pass_by_value)] // Tauri gives the state by value.
 pub(crate) fn status_line_change(
     storage: State<'_, Storage>,
-) -> Result<StatusLineView, CommandError> {
+) -> Result<Option<StatusLineView>, CommandError> {
     let core = core(&storage)?;
-    let change = core
-        .claude
-        .as_ref()
-        .ok_or(CommandError::Provider)?
-        .preview()?;
+    let claude = core.claude.as_ref().ok_or(CommandError::Provider)?;
+    if claude.is_connected() {
+        return Ok(None);
+    }
+    let change = claude.preview()?;
     let file = change.file.to_string_lossy();
-    Ok(StatusLineView {
+    Ok(Some(StatusLineView {
         // Windows writes long paths with a prefix that nobody types.
         file: file.strip_prefix(r"\\?\").unwrap_or(&file).to_owned(),
         before: change.before,
         after: change.after,
-    })
+    }))
+}
+
+/// Puts Cupo again into the settings of Claude Code, for example after the user changed them.
+#[tauri::command]
+#[allow(clippy::needless_pass_by_value)] // Tauri gives the state by value.
+pub(crate) fn reconnect_status_line(storage: State<'_, Storage>) -> Result<(), CommandError> {
+    let core = core(&storage)?;
+    let claude = core.claude.as_ref().ok_or(CommandError::Provider)?;
+    if !claude.is_connected() {
+        claude.connect()?;
+    }
+    Ok(())
 }
 
 /// Undoes a new account whose connection failed, or reads its limits.

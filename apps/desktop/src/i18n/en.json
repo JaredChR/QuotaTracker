@@ -296,7 +296,9 @@
   "statusLine": {
     "change": "This line will be in the settings of Claude Code:",
     "none": "You have no status line now. This one shows nothing.",
-    "kept": "Your current status line stays visible: {{command}}"
+    "kept": "Your current status line stays visible: {{command}}",
+    "lost": "Claude Code no longer runs Cupo, so its values grow old. Someone changed its settings.",
+    "reconnect": "Change the settings again"
   },
   "alerts": {
     "title": "Alerts",
@@ -328,5 +330,10 @@
       "monthly": "monthly limit",
       "other": "limit {{label}}"
     }
+  },
+  "tool": {
+    "path": "Program: {{path}}",
+    "changed": "Before, Cupo ran another program: {{path}}. If you did not change it, check it before you go on.",
+    "accept": "I know this change"
   }
 }

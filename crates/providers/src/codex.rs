@@ -143,6 +143,12 @@ impl<P: ProfileStore> Codex<P> {
         })
     }
 
+    /// The program that this module runs, to show it to the user.
+    #[must_use]
+    pub fn tool(&self) -> Option<PathBuf> {
+        (self.find)().ok().map(|program| program.path().to_owned())
+    }
+
     /// Whether the CLI is installed where this module looks for it.
     ///
     /// # Errors

@@ -10,6 +10,7 @@ import type { AlertSettings } from "./generated/AlertSettings";
 import type { SignInCode } from "./generated/SignInCode";
 import type { StatusLineView } from "./generated/StatusLineView";
 import type { SyncResult } from "./generated/SyncResult";
+import type { ToolView } from "./generated/ToolView";
 
 export const getAppInfo = () => invoke<AppInfo>("app_info");
 export const getPreferences = () => invoke<Appearance>("get_preferences");
@@ -44,8 +45,12 @@ export const onSignInCode = (callback: (code: SignInCode) => void) =>
 /** For the tools that already have their account on this computer. Returns the new account. */
 export const connectLocal = (provider: string, alias: string) =>
   invoke<string>("connect_local", { provider, alias });
-/** What connecting Claude would change. It changes nothing. */
-export const statusLineChange = () => invoke<StatusLineView>("status_line_change");
+/** What connecting Claude would change. It changes nothing. `null` when it is already connected. */
+export const statusLineChange = () => invoke<StatusLineView | null>("status_line_change");
+export const reconnectStatusLine = () => invoke<undefined>("reconnect_status_line");
+/** The official program that the app runs for a provider. */
+export const getTool = (provider: string) => invoke<ToolView>("get_tool", { provider });
+export const acceptTool = (provider: string) => invoke<undefined>("accept_tool", { provider });
 export const signInAgain = (id: string) => invoke<undefined>("sign_in_again", { id });
 export const cancelSignIn = () => invoke<undefined>("cancel_sign_in");
 export const addManualAccount = (provider: string, alias: string, values: ManualValue[]) =>

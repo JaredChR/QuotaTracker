@@ -187,7 +187,22 @@ impl Claude {
         for name in [BINDING, USAGE] {
             remove(&self.dir.join(name)).map_err(failed)?;
         }
+        // A session that is still open can be running it.
+        let _ = remove(&self.dir.join(PROGRAM));
         Ok(())
+    }
+
+    /// Whether Claude Code still runs the program. The user can change its settings at any time.
+    #[must_use]
+    pub fn is_connected(&self) -> bool {
+        let connected = || {
+            let binding = read(&self.dir.join(BINDING)).ok()??;
+            let binding: Binding = serde_json::from_slice(&binding).ok()?;
+            let text = String::from_utf8(read(&binding.settings).ok()??).ok()?;
+            let settings = Settings::parse(&text)?;
+            Some(same(settings.status_line()?, &binding.after))
+        };
+        connected().unwrap_or(false)
     }
 
     /// Replaces the installed program after an update of the app. Without an account it does nothing.
@@ -533,7 +548,9 @@ mod tests {
                 settings,
                 "a preview changes nothing"
             );
+            assert!(!f.claude.is_connected());
             f.claude.connect().unwrap();
+            assert!(f.claude.is_connected());
             let text = f.settings().unwrap();
             let value: Value = serde_json::from_str(&text).unwrap();
             assert_eq!(value["statusLine"].to_string(), change.after);
@@ -541,6 +558,7 @@ mod tests {
             f.claude.disconnect().unwrap();
             assert_eq!(f.settings().as_deref(), settings);
             assert!(f.clean());
+            assert!(!f.claude.is_connected());
             // Also when there is nothing to do.
             f.claude.disconnect().unwrap();
         }

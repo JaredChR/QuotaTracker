@@ -154,7 +154,7 @@ for `codex` 0.175.0 (0.8 s), `copilot` 1.0.103 (2.4 s) and `agy` 1.6.1 (8.2 s), 
 | Area | Commands |
 |---|---|
 | Overview | `list_overview`, `sync_accounts` (one or all), `set_monitoring_paused` |
-| Accounts | `connect_with_key`, `replace_key`, `connect_with_browser`, `connect_local`, `status_line_change`, `sign_in_again`, `cancel_sign_in`, `add_manual_account`, `record_manual`, `update_account`, `delete_account` |
+| Accounts | `connect_with_key`, `replace_key`, `connect_with_browser`, `connect_local`, `status_line_change`, `reconnect_status_line`, `get_tool`, `accept_tool`, `sign_in_again`, `cancel_sign_in`, `add_manual_account`, `record_manual`, `update_account`, `delete_account` |
 | Alerts | `get_alert_settings`, `set_alert_settings`, `dismiss_alerts` |
 | App | `app_info`, `get_preferences`, `set_preferences`, `get_autostart`, `set_autostart`, `repair_storage`, `open_dashboard`, `hide_popover` |
 
@@ -183,6 +183,13 @@ true and not dismissed. Rules and reasons: ADR-0016.
 - Single instance; a second launch focuses the dashboard.
 - Autostart is optional and off by default.
 
+## Installer
+
+`node scripts/build-installer.mjs` builds the app, the status line program and the list of licences, and joins them in an
+NSIS installer for the current user. The uninstaller first runs the app with `--uninstall`, which takes it out of the
+settings of Claude Code. If the user also deletes the data, `--delete-data` closes each session and deletes each
+credential. An update does neither.
+
 ## Time
 
 UTC everywhere in Rust and SQLite. Local time only in presentation, using the current Windows time
@@ -193,13 +200,13 @@ zone. Durations are computed from UTC instants, so daylight saving changes canno
 Spike: empty Tauri 2.13.1 release build, one run, 2026-12-21. It is a floor, not a forecast.
 Phases 6 and 7: release build without accounts, `scripts/smoke-shell.ps1`, one run each, 2026-12-21 and 2026-12-22.
 
-| Metric | Budget | Spike | Phase 6 | Phase 7 |
-|---|---|---|---|---|
-| Tray only, working set | < 50 MB | 20.6 MB | 15.7 MB | 17.3 MB |
-| Dashboard open, private memory of the process tree | < 250 MB | 150.7 MB | 235 MB, with the popover hidden but still loaded | 224 MB, same case |
-| Idle CPU | < 0.5% average | 0.000% over 10 s | 0% of one core over 8 s | 0% |
-| Cold start to tray ready | < 1.5 s | not measured | 0.15 s | 0.19 s |
-| Installer | < 15 MB | 1.9 MB for the empty Phase 1 app | not measured | not measured |
+| Metric | Budget | Spike | Phase 6 | Phase 7 | Phase 10 |
+|---|---|---|---|---|---|
+| Tray only, working set | < 50 MB | 20.6 MB | 15.7 MB | 17.3 MB | 17.6 MB |
+| Dashboard open, private memory of the process tree | < 250 MB | 150.7 MB | 235 MB, with the popover hidden but still loaded | 224 MB, same case | 225 MB, same case |
+| Idle CPU | < 0.5% average | 0.000% over 10 s | 0% of one core over 8 s | 0% | 0% |
+| Cold start to tray ready | < 1.5 s | not measured | 0.15 s | 0.19 s | not repeated |
+| Installer | < 15 MB | 1.9 MB for the empty Phase 1 app | not measured | not measured | 4.8 MB |
 | UI interaction | < 100 ms | not applicable | not measured |
 | Database after one year | < 50 MB | 18.4 MB, synthetic worst case | unchanged |
 

@@ -78,7 +78,10 @@ fn backups(data: &Path) -> PathBuf {
 }
 
 impl Core {
-    async fn open(data: &Path, credentials: CredentialManager) -> Result<Self, OpenError> {
+    pub(crate) async fn open(
+        data: &Path,
+        credentials: CredentialManager,
+    ) -> Result<Self, OpenError> {
         let database = Database::open(&file(data), &backups(data), UtcDateTime::now()).await?;
         let opencode_go = OpenCodeGo::new(credentials, Arc::new(SystemClock))
             .ok()

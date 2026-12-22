@@ -9,13 +9,15 @@ Tests never use real quota, accounts or credentials.
 | Integration | Repositories, migrations, scheduler with a fake clock, account deletion | Temporary SQLite files |
 | Frontend | Components and states, en/es completeness | Vitest, Testing Library, axe |
 | End to end | Onboarding, add, sync, expire, delete | `tauri-driver` with fake adapters |
-| Security | Canary secrets, CSP, capabilities, tampered update | Packaged build |
+| Security | Canary secrets, CSP, capabilities | Packaged build |
 | Performance | Budgets in `architecture.md` | Scripted on a release build |
 
 ## Fake CLI
 
 `crates/cli-runner/fake-cli`: normal, slow, hang, hang with a child process, leave a child behind, crash, partial
 JSON, extra fields, wrong types, endless output, ANSI noise, "not signed in", old version, environment dump, echo.
+
+`crates/providers/fake-agy` and `fake-copilot` do the same for `agy usage` and for the Copilot CLI over its pipes.
 
 `crates/providers/fake-codex` speaks the protocol of `codex app-server`: signed in or not, offline, refused or endless
 sign-in, unknown address, plain-text credentials, old version, broken output.
@@ -50,6 +52,8 @@ sign-in, unknown address, plain-text credentials, old version, broken output.
 | Changes to the HTTP client | `cargo run -p cupo-desktop --example opencode_go -- check` must print `AuthExpired` |
 | Changes to the OpenCode Go adapter | Same command with `add <alias>`, `sync` and `remove <alias>`, compared with the official page |
 | Changes to the Codex adapter, or a new CLI version | `cargo run -p providers --example codex` (needs no account), then the numbers of a real account against the official page |
+| Changes to the installer | Build it, install it in a test folder with `CUPO_DATA_DIR` and `CLAUDE_CONFIG_DIR`, connect Claude, update, uninstall: the settings must be the original ones |
+| Each release | A notification of the installed app appears, and a click opens the window |
 | Changes to the prompt | `cargo run -p secrets --example prompt` with a made-up value |
 
 ## CI
@@ -58,6 +62,6 @@ Independent jobs run in parallel and all must pass: Rust format and clippy (`-D 
 frontend lint/types/tests, dependency audit (`cargo deny`, `cargo audit`, `pnpm audit`), secret scan
 (`gitleaks`), generated types and query metadata check, Windows build. Tests over 1 minute are split into
 shards, never skipped. End-to-end and performance suites run on each pull request to `main` and on tags.
-A tag also builds the installer with the updater signature.
+The Windows build makes the installer and does not publish it.
 
 Live provider checks are manual, documented, and run only by the account owner.

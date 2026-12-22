@@ -55,6 +55,8 @@ beforeEach(async () => {
   accounts = [];
   alerts = [];
   vi.mocked(ipc.onSignInCode).mockResolvedValue(() => undefined);
+  vi.mocked(ipc.statusLineChange).mockResolvedValue(null);
+  vi.mocked(ipc.getTool).mockResolvedValue({ path: "C:/tool.exe", before: null });
   vi.mocked(ipc.getAppInfo).mockResolvedValue(info);
   vi.mocked(ipc.getAutostart).mockResolvedValue(false);
   vi.mocked(ipc.getAlertSettings).mockResolvedValue({
@@ -340,6 +342,39 @@ describe("adding an account", () => {
     expect(screen.queryByRole("button", { name: "Sync" })).toBeNull();
     expect(screen.queryByRole("button", { name: /Sign in again|Replace key/ })).toBeNull();
     expect(screen.getByText(/its status line each time/)).toBeDefined();
+  });
+
+  it("says when the program or the settings of a provider changed", async () => {
+    const [first] = all();
+    const account = (provider: string) => ({
+      ...(first ?? expect.fail()),
+      id: provider,
+      alias: provider,
+      provider,
+    });
+    accounts = [account("openai-codex"), account("anthropic-claude")];
+    vi.mocked(ipc.getTool).mockResolvedValue({ path: "C:/b.exe", before: "C:/a.exe" });
+    vi.mocked(ipc.acceptTool).mockResolvedValue(undefined);
+    await start();
+    fireEvent.click(button("openai-codex"));
+    expect(await screen.findByText(/another program: C:\/a.exe/)).toBeDefined();
+    await expectAccessible();
+    fireEvent.click(button("I know this change"));
+    await waitFor(() => {
+      expect(screen.queryByText(/another program/)).toBeNull();
+    });
+    expect(screen.getByText("Program: C:/b.exe")).toBeDefined();
+
+    const change = { file: "C:/settings.json", before: null, after: "{}" };
+    vi.mocked(ipc.statusLineChange).mockResolvedValue(change);
+    vi.mocked(ipc.reconnectStatusLine).mockResolvedValue(undefined);
+    press("1");
+    fireEvent.click(button("anthropic-claude"));
+    expect(await screen.findByText(/no longer runs Cupo/)).toBeDefined();
+    fireEvent.click(button("Change the settings again"));
+    await waitFor(() => {
+      expect(screen.queryByText(/no longer runs Cupo/)).toBeNull();
+    });
   });
 
   it("records typed values and refuses the ones that are not numbers", async () => {

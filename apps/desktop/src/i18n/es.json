@@ -297,7 +297,9 @@
   "statusLine": {
     "change": "Esta línea quedará en la configuración de Claude Code:",
     "none": "Ahora no tienes barra de estado. Esta no muestra nada.",
-    "kept": "Tu barra de estado actual sigue visible: {{command}}"
+    "kept": "Tu barra de estado actual sigue visible: {{command}}",
+    "lost": "Claude Code ya no ejecuta Cupo, así que sus valores envejecen. Alguien cambió su configuración.",
+    "reconnect": "Cambiar la configuración de nuevo"
   },
   "alerts": {
     "title": "Alertas",
@@ -330,5 +332,10 @@
       "monthly": "límite mensual",
       "other": "límite {{label}}"
     }
+  },
+  "tool": {
+    "path": "Programa: {{path}}",
+    "changed": "Antes, Cupo ejecutaba otro programa: {{path}}. Si tú no lo cambiaste, compruébalo antes de seguir.",
+    "accept": "Conozco este cambio"
   }
 }

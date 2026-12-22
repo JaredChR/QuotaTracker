@@ -26,6 +26,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - GitHub Copilot: reads the monthly credits through the official CLI, with a separate profile for each account.
 - Alerts at 50, 75, 90 and 100% of use, when a limit that was almost used up starts again, when a session ends and when
   an account keeps failing. They appear in the overview and as grouped Windows notifications, with quiet hours.
+- Windows installer for the current user, with the licences of every library. Uninstalling restores the settings of
+  Claude Code and, if the user deletes the data, closes every session.
+- Each account shows the official program that Cupo runs, and warns when it changes.
 - An account can be deleted even when its provider session cannot be closed.
 - Command palette, optional start with Windows, and repair of damaged local data.
 

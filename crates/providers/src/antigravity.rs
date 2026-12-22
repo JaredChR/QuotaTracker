@@ -111,6 +111,12 @@ impl Antigravity {
         })
     }
 
+    /// The program that this module runs, to show it to the user.
+    #[must_use]
+    pub fn tool(&self) -> Option<PathBuf> {
+        (self.find)().ok().map(|program| program.path().to_owned())
+    }
+
     /// Whether the CLI is installed and has the command.
     ///
     /// # Errors
@@ -355,6 +361,11 @@ mod tests {
             ("\"remaining_fraction\": 1", "\"remaining_fraction\": 1.5"),
             ("\"remaining_fraction\": 1", "\"remaining_fraction\": \"1\""),
             ("\"groups\"", "\"sets\""),
+            // The same limit twice.
+            (
+                "\"buckets\": [",
+                r#""buckets": [{"id":"gemini-weekly","window":"weekly","remaining_fraction":1},"#,
+            ),
         ] {
             let text = REAL.replace(from, to);
             assert_ne!(text, REAL, "{from}");

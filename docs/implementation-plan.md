@@ -79,7 +79,8 @@ diff; en/es complete; keyboard accessible; docs and CHANGELOG updated; ADR for r
 ## 10. Audit, performance, packaging, updater
 - **Tasks:** threat model review, budgets, NSIS per-user installer, updater, licence report, user docs.
 - **Risks:** SmartScreen warning until signed; losing the updater key ends updates for installed users.
-- **Accept:** budgets met or changed by ADR; tampered update refused; clean uninstall.
+- **Accept:** budgets met or changed by ADR; clean uninstall.
+- **Moved out:** the updater waits for the signing key and the first release of the owner (ADR-0017).
 
 ## 11. v1.x
 History and Analytics, Smart Account Advisor, reset calendar, subscription costs, CSV/JSON export.

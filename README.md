@@ -9,7 +9,7 @@ resets.
 - **Honest.** Every number shows its source and age. Unknown is shown as unknown.
 - **Careful with credentials.** Official CLIs keep their own sessions; the app does not read their tokens.
 
-## Planned providers
+## Providers
 
 | Provider | How | Notes |
 |---|---|---|
@@ -24,6 +24,7 @@ Official CLIs talk to their own providers and may have their own telemetry.
 
 ## Documentation
 
+[User guide](docs/user-guide.md) · [Guía de uso](docs/guia-de-uso.md) ·
 [Feasibility](docs/provider-feasibility.md) · [Architecture](docs/architecture.md) ·
 [Integrations](docs/provider-integrations.md) · [Threat model](docs/threat-model.md) ·
 [Database](docs/database-design.md) · [Design system](docs/design-system.md) ·
