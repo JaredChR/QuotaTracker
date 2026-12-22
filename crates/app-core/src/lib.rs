@@ -2,7 +2,9 @@
 
 mod accounts;
 mod ports;
+mod schedule;
 mod secret;
+mod sync;
 
 pub use accounts::{
     AccountError, AccountService, DeletionError, DeletionReport, DeletionStep, NewAccount,
@@ -13,4 +15,9 @@ pub use ports::{
     QuotaRepository, RevokeError, SecretStore, SecretStoreError, SettingsRepository, StoreError,
     SyncErrorKind, SyncStatus,
 };
+pub use schedule::{Transport, is_due, next_after_failure, next_after_success};
 pub use secret::{InvalidSecret, Secret, SecretRef};
+pub use sync::{
+    Adapters, BoxFuture, Clock, ProviderAdapter, ProviderError, Refusal, SyncEngine, SyncOutcome,
+    SystemClock, Trigger,
+};

@@ -29,8 +29,8 @@ flowchart LR
 | `core-domain` | Types, invariants, reset and staleness rules. No I/O, no async, no clock access | nothing internal |
 | `app-core` | Use cases, scheduler, retry, circuit breaker, alert rules, port traits | `core-domain` |
 | `storage` | SQLx repositories, migrations, retention, profile directories | `core-domain`, `app-core` ports |
-| `secrets` | OS credential store and native prompt. Only crate with `unsafe` (ADR-0011) | `app-core` ports |
-| `cli-runner` | Safe execution of official CLIs, over pipes | nothing internal |
+| `secrets` | OS credential store and native prompt. Uses `unsafe` (ADR-0011) | `app-core` ports |
+| `cli-runner` | Safe execution of official CLIs, over pipes. Uses `unsafe` for Job Objects (ADR-0011) | nothing internal |
 | `providers` | One module per provider and the registry | `core-domain`, `app-core` ports, `cli-runner` |
 | `statusline-bridge` | Small binary invoked by Claude Code | `core-domain` |
 | `apps/desktop` | Composition root, Tauri commands, tray, windows, React UI | all |
@@ -93,52 +93,58 @@ reset since), `Unknown`.
 ## Adapter contract
 
 ```rust
-#[async_trait]
 pub trait ProviderAdapter: Send + Sync {
-    fn descriptor(&self) -> &ProviderDescriptor;      // id, names, allowed hosts, required CLI + version
-    fn capabilities(&self) -> &ProviderCapabilities;  // metrics, source class, reliability, consent text
-    async fn connect(&self, acc: &AccountRef, io: &dyn ConnectIo, cancel: CancellationToken) -> Result<AccountLink, ProviderError>;
-    async fn validate(&self, acc: &AccountRef) -> Result<ConnectionStatus, ProviderError>;
-    async fn fetch_quotas(&self, acc: &AccountRef) -> Result<Vec<QuotaMeasurement>, ProviderError>;
-    async fn revoke(&self, acc: &AccountRef) -> Result<RevokeReport, ProviderError>;
+    fn provider_id(&self) -> &ProviderId;
+    fn transport(&self) -> Transport;                 // Http | Cli | Push
+    fn fetch<'a>(&'a self, account: &'a Account) -> BoxFuture<'a, Result<Vec<QuotaMeasurement>, ProviderError>>;
+    fn revoke<'a>(&'a self, account: &'a Account) -> BoxFuture<'a, Result<(), ProviderError>>;
 }
 ```
 
-`ProviderError`: `AuthExpired`, `NotEntitled`, `RateLimited { retry_after }`, `CliMissing`,
-`CliOutdated { found, required }`, `Timeout`, `Offline`, `UnexpectedFormat { fingerprint }`,
-`Upstream { status }`, `Internal`. Errors never contain raw output; `fingerprint` is a hash of
-field names and types.
+Sign-in and descriptors (names, consent text, required CLI version) join the trait with the first adapter and the
+wizard that use them.
 
-An adapter receives only its own `AccountRef`, its secret handle and its profile directory.
+`ProviderError` is a `SyncErrorKind` plus an optional `retry_after`: `AuthExpired`, `NotEntitled`,
+`RateLimited`, `CliMissing`, `CliOutdated`, `Timeout`, `Offline`, `UnexpectedFormat`, `Upstream`,
+`Internal`. Errors never contain raw output.
+
+An adapter receives only its own `Account`.
 
 ## CLI runner
 
-1. Resolve the native executable to an absolute path. Reject shims (`.cmd`, `.ps1`), relative
-   paths and user-writable directories outside known install locations. For npm Codex, resolve the
-   vendored `codex.exe`.
-2. Fixed argument lists owned by the adapter. No shell, no user-supplied arguments.
-3. Start from an empty environment and add an allowlist (`SystemRoot`, `USERPROFILE`, `APPDATA`,
-   `LOCALAPPDATA`, `TEMP`, system `PATH`, proxy variables) plus adapter variables.
-4. Create the process suspended, assign it to a Job Object with kill-on-close, then resume it.
-5. `CREATE_NO_WINDOW`; working directory is an empty app-owned folder.
-6. Total deadline 45 s; output capped at 1 MiB; global concurrency of one CLI at a time.
-7. Pipes only; no pseudoconsole. ANSI sequences are removed before parsing.
+1. Accept only an absolute path to a native `.exe` on a local disk, inside an install location known to the
+   adapter, after resolving links. Shims (`.cmd`, `.ps1`) are refused. For npm Codex, use the vendored `codex.exe`.
+2. Constant arguments owned by the adapter. No shell, no user-supplied arguments.
+3. Start from an empty environment and add an allowlist (`SystemRoot`, `SystemDrive`, `USERPROFILE`, `APPDATA`,
+   `LOCALAPPDATA`, `TEMP`, `TMP`, proxy variables, a `PATH` with only Windows folders) plus adapter variables.
+4. Create the process suspended, assign it to a Job Object with kill-on-close, then resume it. The whole tree
+   ends with the execution, even if this app crashes.
+5. `CREATE_NO_WINDOW`; the working directory is an empty app-owned folder.
+6. Total deadline 45 s, not counting the wait for the turn; output capped at 1 MiB; one CLI at a time.
+7. Pipes only; no pseudoconsole. The error output is discarded. ANSI sequences can be removed before parsing.
 
-Spike evidence: `agy` 1.5.7 hung forever without a console (1.6.1 does not), and CLI start-up takes
-2-9 s, so both the deadline and serial execution are needed.
+Two forms: `run` for one answer (`agy usage --json`) and `open` for a conversation by lines
+(`codex app-server`).
+
+Evidence: `agy` 1.5.7 hung forever without a console (1.6.1 does not). Through this runner, `--version` works
+for `codex` 0.175.0 (0.8 s), `copilot` 1.0.103 (2.4 s) and `agy` 1.6.1 (8.2 s), one run each, 2026-12-21.
 
 ## Sync engine
 
-- Default interval 15 min for CLI adapters and 5 min for HTTP; minimum 5 min, configurable upwards.
-- Jitter of ±10%. Start-up syncs are spread out rather than simultaneous.
-- One in-flight request per account; a second trigger joins it.
-- Manual sync has a 30 s cooldown per account.
-- Backoff: 1, 2, 4, 8... min with full jitter, capped at 60 min. `Retry-After` always wins.
-- Circuit breaker per provider and account: opens after 5 consecutive failures, half-open after
-  30 min. `UnexpectedFormat` opens it immediately and marks the integration as degraded.
+- Default interval 15 min for CLI adapters and 5 min for HTTP. The user can only make it longer.
+- Jitter of ±10%. Accounts that are due together start 2 s apart.
+- One sync per account; a second request joins it and gets the same result.
+- 30 s cooldown per account, also for manual syncs.
+- Backoff: 1, 2, 4, 8 min, multiplied by a random factor from 0.5 to 1. `Retry-After` wins when it is longer,
+  and manual syncs respect it too.
+- Circuit breaker: from the fifth consecutive failure on, one attempt every 30 to 60 min. `UnexpectedFormat`
+  waits 30 min from the first failure. The state is only the stored failure count and next attempt, so a restart
+  does not reset it.
 - `AuthExpired`, `CliMissing`, `CliOutdated` and `NotEntitled` stop retries until the user acts.
-- An extra sync is scheduled 60 s after a known reset.
-- On resume from sleep or a clock change, schedules are recomputed.
+- A sync is scheduled 60 s after the next known reset, if that comes before the interval ends.
+- The schedule is read again at least every minute, so sleep and clock changes need no special event.
+- A panic or a hang in one adapter becomes a failure of that account and does not affect the others.
+- Deleting an account stops its running sync before closing the session.
 - Offline: keep the last measurement with its age.
 - Claude is push-based: the app watches the drop directory and has no polling.
 

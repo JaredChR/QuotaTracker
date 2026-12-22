@@ -14,8 +14,8 @@ Tests never use real quota, accounts or credentials.
 
 ## Fake CLI
 
-One test binary with modes: normal, slow, hang, hang with a child process, crash, partial JSON, extra
-fields, wrong types, 10 MiB output, ANSI noise, "not signed in", old version.
+`crates/cli-runner/fake-cli`: normal, slow, hang, hang with a child process, leave a child behind, crash, partial
+JSON, extra fields, wrong types, endless output, ANSI noise, "not signed in", old version, environment dump, echo.
 
 ## Required scenarios
 
@@ -41,6 +41,7 @@ fields, wrong types, 10 MiB output, ANSI noise, "not signed in", old version.
 | When | Check |
 |---|---|
 | Each release, and changes to CSP or IPC | `node scripts/smoke-packaged.mjs <exe>`. CI only checks that the app starts |
+| Changes to the runner, or a new CLI version | `cargo run -p cli-runner --example version -- <exe>` |
 | Changes to the prompt | `cargo run -p secrets --example prompt` with a made-up value |
 
 ## CI

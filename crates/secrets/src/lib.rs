@@ -1,6 +1,6 @@
 //! Access to the operating system credential store, and the native prompt that fills it.
 //!
-//! This is the only crate that may use `unsafe`, because Windows offers no safe API for this (ADR-0011).
+//! It uses `unsafe` because Windows offers no safe API for this (ADR-0011).
 #![cfg(windows)]
 
 mod prompt;
