@@ -34,7 +34,7 @@ export function Section({ title, children }: { title: string; children: ReactNod
   );
 }
 
-/** `cupo:~$ page`, the title of every window. */
+/** `argos:~$ page`, the title of every window. */
 export function Prompt({ page }: { page?: string }) {
   const { t } = useTranslation();
   return (

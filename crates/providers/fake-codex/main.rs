@@ -38,7 +38,7 @@ fn main() {
         // Real ones arrive at any moment.
         say(&json!({"method": "remoteControl/status/changed", "params": {"status": "x"}}));
         match request["method"].as_str().unwrap() {
-            "initialize" => say(&json!({"id": id, "result": {"userAgent": "cupo/0.0.0"}})),
+            "initialize" => say(&json!({"id": id, "result": {"userAgent": "argos/0.0.0"}})),
             "initialized" => {}
             "account/rateLimits/read" => match scenario.as_str() {
                 "offline" => say(&error(

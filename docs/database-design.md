@@ -1,6 +1,6 @@
 # Database design
 
-SQLite through SQLx with compile-time checked queries. File: `%LOCALAPPDATA%\<app id>\cupo.sqlite`.
+SQLite through SQLx with compile-time checked queries. File: `%LOCALAPPDATA%\<app id>\argos.sqlite`.
 No credentials are stored, only opaque references to the OS store.
 
 ```mermaid

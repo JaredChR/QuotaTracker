@@ -76,7 +76,7 @@ impl Fixture {
 }
 
 fn file(dir: &TempDir) -> PathBuf {
-    dir.path().join("data").join("cupo.sqlite")
+    dir.path().join("data").join("argos.sqlite")
 }
 
 async fn open(dir: &TempDir) -> Result<Database, OpenError> {
@@ -533,7 +533,7 @@ async fn a_damaged_file_is_kept_and_a_backup_can_replace_it() {
     let f = Fixture::new().await;
     f.account("a").await;
     f.db.close().await;
-    let backup = f.dir.path().join("cupo-000000000001.sqlite");
+    let backup = f.dir.path().join("argos-000000000001.sqlite");
     std::fs::copy(f.file(), &backup).unwrap();
 
     // A broken header and a page overwritten in the middle are different failures.
@@ -567,7 +567,7 @@ async fn a_backup_waits_until_the_file_is_free() {
 
     let f = Fixture::new().await;
     f.db.close().await;
-    let backup = f.dir.path().join("cupo-000000000001.sqlite");
+    let backup = f.dir.path().join("argos-000000000001.sqlite");
     std::fs::copy(f.file(), &backup).unwrap();
     let busy = std::fs::OpenOptions::new()
         .read(true)

@@ -1,6 +1,6 @@
 {
   "app": {
-    "name": "Cupo",
+    "name": "Argos",
     "version": "Version {{version}}"
   },
   "nav": {
@@ -76,15 +76,15 @@
   "storage": {
     "damaged": {
       "title": "The local data is damaged",
-      "body": "Cupo did not change the file, but it cannot show your accounts."
+      "body": "Argos did not change the file, but it cannot show your accounts."
     },
     "newer": {
-      "title": "A newer version of Cupo wrote this data",
+      "title": "A newer version of Argos wrote this data",
       "body": "Install the latest version to open it. Nothing was changed."
     },
     "unavailable": {
       "title": "The local data cannot be opened",
-      "body": "Another program may be using the file, or the disk may be full. Quit Cupo and open it again."
+      "body": "Another program may be using the file, or the disk may be full. Quit Argos and open it again."
     },
     "withBackup": "Changes made after the backup are lost. The damaged file is kept.",
     "withoutBackup": "There is no backup. If you start over, you must add your accounts and their keys again. The damaged file is kept.",
@@ -92,7 +92,7 @@
     "startOver": "Start over"
   },
   "tray": {
-    "open": "Open Cupo",
+    "open": "Open Argos",
     "quit": "Quit"
   },
   "prompt": {
@@ -104,8 +104,8 @@
   "load": {
     "loading": "Loading accounts…",
     "failedTitle": "Your accounts cannot be read",
-    "failedBody": "Nothing was changed. Quit Cupo from the tray icon and open it again.",
-    "openForMore": "Open Cupo to see what happened."
+    "failedBody": "Nothing was changed. Quit Argos from the tray icon and open it again.",
+    "openForMore": "Open Argos to see what happened."
   },
   "offline": {
     "title": "No connection.",
@@ -144,10 +144,10 @@
     "signInAgainTo": "Sign in again to {{name}}",
     "sourceOf": {
       "opencode-go": "The official OpenCode Go usage address, with the key of this account. The key is in Windows Credential Manager.",
-      "manual": "You typed these values. Cupo does not update them.",
+      "manual": "You typed these values. Argos does not update them.",
       "openai-codex": "The official Codex CLI, with a session only for this account. The CLI keeps it in Windows Credential Manager.",
-      "anthropic-claude": "Claude Code gives these values to its status line each time it answers you. If you only use Claude on the web or the phone, they grow old, and Cupo shows their age.",
-      "github-copilot": "The official Copilot CLI, with a profile only for this account. The CLI repeats an answer for a while; Cupo shows its real age.",
+      "anthropic-claude": "Claude Code gives these values to its status line each time it answers you. If you only use Claude on the web or the phone, they grow old, and Argos shows their age.",
+      "github-copilot": "The official Copilot CLI, with a profile only for this account. The CLI repeats an answer for a while; Argos shows its real age.",
       "google-antigravity": "The official command agy usage, with the session that you already have in Antigravity. Each group of models has its own limit."
     }
   },
@@ -177,9 +177,9 @@
     "cli_outdated": "The official tool is too old.",
     "timeout": "The provider did not answer in time.",
     "offline": "No connection.",
-    "unexpected_format": "The provider changed its answer. Look for a new version of Cupo.",
+    "unexpected_format": "The provider changed its answer. Look for a new version of Argos.",
     "upstream": "The provider has a problem.",
-    "internal": "Cupo could not finish the sync."
+    "internal": "Argos could not finish the sync."
   },
   "manual": {
     "title": "Update values",
@@ -202,29 +202,29 @@
       "google-antigravity": "Automatic. Limits of each group of models. Needs the Antigravity CLI, version 1.6.1 or newer."
     },
     "explain": {
-      "opencode-go": "Cupo reads the 5-hour, weekly and monthly limits from the official address every few minutes. Create a key only for Cupo in the OpenCode console (opencode.ai), so that you can revoke it on its own.",
-      "gemini-web": "Google shows these limits only in Gemini, under Settings, Usage limits. You type them here and Cupo shows their age.",
-      "manual": "You type the values and Cupo shows their age. Use it for a provider that Cupo cannot read yet.",
-      "openai-codex": "Cupo asks the official Codex CLI for the limits every 15 minutes or so. Each account has its own separate session, and your usual Codex session does not change.",
-      "anthropic-claude": "Claude Code gives your limits to its status line. Cupo adds a small program there that keeps only those percentages. It spends no quota and never sees your session. The first value arrives after the next answer of Claude Code.",
-      "github-copilot": "Cupo asks the official Copilot CLI for the credits every 15 minutes or so. It sends no prompt. The reset is on the first day of each month at 00:00 UTC, which is the rule of GitHub.",
-      "google-antigravity": "Cupo runs the official command agy usage every 15 minutes or so, with the session that you already have. It sends no prompt."
+      "opencode-go": "Argos reads the 5-hour, weekly and monthly limits from the official address every few minutes. Create a key only for Argos in the OpenCode console (opencode.ai), so that you can revoke it on its own.",
+      "gemini-web": "Google shows these limits only in Gemini, under Settings, Usage limits. You type them here and Argos shows their age.",
+      "manual": "You type the values and Argos shows their age. Use it for a provider that Argos cannot read yet.",
+      "openai-codex": "Argos asks the official Codex CLI for the limits every 15 minutes or so. Each account has its own separate session, and your usual Codex session does not change.",
+      "anthropic-claude": "Claude Code gives your limits to its status line. Argos adds a small program there that keeps only those percentages. It spends no quota and never sees your session. The first value arrives after the next answer of Claude Code.",
+      "github-copilot": "Argos asks the official Copilot CLI for the credits every 15 minutes or so. It sends no prompt. The reset is on the first day of each month at 00:00 UTC, which is the rule of GitHub.",
+      "google-antigravity": "Argos runs the official command agy usage every 15 minutes or so, with the session that you already have. It sends no prompt."
     },
     "name": "Name to recognise it",
     "nameOther": "Provider and account",
     "waiting": "Waiting for the Windows window…",
     "save": "Add account",
     "notice": {
-      "openai-codex": "About the terms: OpenAI lets local or open source apps that already use this access continue, and does not allow it for commercial services. It does not clearly mention new apps such as Cupo. Cupo only reads your limits.",
-      "github-copilot": "The Copilot CLI asks GitHub for broad permissions, which include your repositories and gists. Cupo cannot reduce them. The CLI keeps the session in Windows Credential Manager and Cupo never sees it.",
-      "google-antigravity": "About the terms: Google allows other programs to run its CLI without changes, and forbids using its session outside it. Cupo only runs the CLI. The terms do not mention this command, so Google could see it differently."
+      "openai-codex": "About the terms: OpenAI lets local or open source apps that already use this access continue, and does not allow it for commercial services. It does not clearly mention new apps such as Argos. Argos only reads your limits.",
+      "github-copilot": "The Copilot CLI asks GitHub for broad permissions, which include your repositories and gists. Argos cannot reduce them. The CLI keeps the session in Windows Credential Manager and Argos never sees it.",
+      "google-antigravity": "About the terms: Google allows other programs to run its CLI without changes, and forbids using its session outside it. Argos only runs the CLI. The terms do not mention this command, so Google could see it differently."
     },
     "help": {
-      "opencode-go": "Windows will ask for the key in its own window. Cupo checks it with OpenCode before saving it, and it never passes through this screen.",
-      "openai-codex": "The OpenAI page opens in your browser. The Codex CLI keeps the session in Windows Credential Manager; Cupo never sees your password or your tokens.",
-      "anthropic-claude": "Cupo keeps a copy of the file next to it, and undoes the change when you delete the account. It works for the account that Claude Code uses on this PC.",
-      "github-copilot": "The GitHub page opens in your browser and asks for a code that Cupo shows here. Check that the browser has the account that you want.",
-      "google-antigravity": "You need to be signed in to Antigravity already. Cupo does not sign in or out."
+      "opencode-go": "Windows will ask for the key in its own window. Argos checks it with OpenCode before saving it, and it never passes through this screen.",
+      "openai-codex": "The OpenAI page opens in your browser. The Codex CLI keeps the session in Windows Credential Manager; Argos never sees your password or your tokens.",
+      "anthropic-claude": "Argos keeps a copy of the file next to it, and undoes the change when you delete the account. It works for the account that Claude Code uses on this PC.",
+      "github-copilot": "The GitHub page opens in your browser and asks for a code that Argos shows here. Check that the browser has the account that you want.",
+      "google-antigravity": "You need to be signed in to Antigravity already. Argos does not sign in or out."
     },
     "connect": {
       "key": "Enter key",
@@ -245,7 +245,7 @@
       "opencode-go": "Deletes its key, its history and its local folder from this PC. It does not cancel your subscription or revoke the key at the provider.",
       "manual": "Deletes its values and its history from this PC. It does not cancel your subscription.",
       "openai-codex": "Closes its Codex session and deletes its history and its local folder from this PC. It does not cancel your subscription.",
-      "anthropic-claude": "Takes Cupo out of the settings of Claude Code, puts back the status line that you had, and deletes the history from this PC. It does not sign you out or cancel your subscription.",
+      "anthropic-claude": "Takes Argos out of the settings of Claude Code, puts back the status line that you had, and deletes the history from this PC. It does not sign you out or cancel your subscription.",
       "github-copilot": "Deletes its history and its local folder from this PC. The GitHub session can stay in Windows Credential Manager, because your normal Copilot could be using the same one. It does not cancel your plan.",
       "google-antigravity": "Deletes its history from this PC. Your Antigravity session does not change."
     }
@@ -280,12 +280,12 @@
     "cli_missing": "The official tool of {{provider}} was not found on this PC. Install it and try again.",
     "cli_outdated": "Your tool of {{provider}} is too old. Update it and try again.",
     "sign_in_failed": "The sign-in was not completed. Nothing was saved.",
-    "unprotected": "The tool of {{provider}} did not protect the session, so Cupo deleted it. Nothing was saved.",
+    "unprotected": "The tool of {{provider}} did not protect the session, so Argos deleted it. Nothing was saved.",
     "account_in_use": "You already added this {{provider}} account.",
     "other_account": "You signed in with a different account. Use the one of this entry, or add a new one.",
     "session_open": "The connection with {{provider}} could not be closed. If you delete the account anyway, its session or its settings can stay in this PC.",
     "theProvider": "The provider",
-    "claude_settings": "The settings of Claude Code could not be read or changed. Check that settings.json is valid and does not already have Cupo.",
+    "claude_settings": "The settings of Claude Code could not be read or changed. Check that settings.json is valid and does not already have Argos.",
     "status_line_off": "Your settings of Claude Code turn off every status line (disableAllHooks).",
     "invalid_time": "That time is not valid.",
     "invalid_plan": "Check the name, the price and the date of the plan.",
@@ -300,7 +300,7 @@
     "change": "This line will be in the settings of Claude Code:",
     "none": "You have no status line now. This one shows nothing.",
     "kept": "Your current status line stays visible: {{command}}",
-    "lost": "Claude Code no longer runs Cupo, so its values grow old. Someone changed its settings.",
+    "lost": "Claude Code no longer runs Argos, so its values grow old. Someone changed its settings.",
     "reconnect": "Change the settings again"
   },
   "alerts": {
@@ -323,7 +323,7 @@
     "exhausted": "The {{limit}} is used up",
     "reset": "The {{limit}} started again",
     "signedOut": "Its session ended. Sign in again",
-    "failing": "It cannot be updated. Open Cupo to see why",
+    "failing": "It cannot be updated. Open Argos to see why",
     "several": "{{count}} alerts",
     "more": "And {{count}} more",
     "limit": {
@@ -336,7 +336,7 @@
   },
   "tool": {
     "path": "Program: {{path}}",
-    "changed": "Before, Cupo ran another program: {{path}}. If you did not change it, check it before you go on.",
+    "changed": "Before, Argos ran another program: {{path}}. If you did not change it, check it before you go on.",
     "accept": "I know this change"
   },
   "advisor": {
@@ -370,12 +370,12 @@
       "reserved": "only your reserve is left",
       "other_model": "has no limit for that model"
     },
-    "help": "The provider that goes first for each task. Cupo recommends with fixed rules on this PC and never switches accounts.",
+    "help": "The provider that goes first for each task. Argos recommends with fixed rules on this PC and never switches accounts.",
     "noPreference": "no preference"
   },
   "rule": {
     "title": "When to recommend it",
-    "help": "Below the reserve, Cupo stops recommending this account.",
+    "help": "Below the reserve, Argos stops recommending this account.",
     "reserve": "Reserve (%)",
     "priority": "Priority",
     "priorities": {

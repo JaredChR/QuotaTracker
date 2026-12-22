@@ -28,7 +28,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
   an account keeps failing. They appear in the overview and as grouped Windows notifications, with quiet hours.
 - Windows installer for the current user, with the licences of every library. Uninstalling restores the settings of
   Claude Code and, if the user deletes the data, closes every session.
-- Each account shows the official program that Cupo runs, and warns when it changes.
+- Each account shows the official program that Argos runs, and warns when it changes.
 - Insights: highest use by day, week and month, peak hours, times used up, an estimate with its range, a calendar of
   resets and renewals, spending by currency, and export to CSV and JSON without account names.
 - Recommendation of an account for each kind of task, with the reason, from fixed rules on this PC.

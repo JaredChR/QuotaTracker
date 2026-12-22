@@ -40,8 +40,8 @@ pnpm --dir apps/desktop typecheck
 pnpm --dir apps/desktop test
 pnpm --dir apps/desktop tauri dev
 node scripts/build-installer.mjs
-node scripts/smoke-packaged.mjs target/release/cupo-desktop.exe
-pwsh scripts/smoke-shell.ps1 target/release/cupo-desktop.exe
+node scripts/smoke-packaged.mjs target/release/argos-desktop.exe
+pwsh scripts/smoke-shell.ps1 target/release/argos-desktop.exe
 ```
 
 After changing a query or a migration, update the offline metadata (needs `sqlx-cli` and a `DATABASE_URL` that

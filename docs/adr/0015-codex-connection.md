@@ -5,7 +5,7 @@ Status: accepted by the owner with Phase 8a · 2026-12-22
 **Terms.** The app-server documentation (https://learn.chatgpt.com/docs/app-server, "Auth endpoints", read on
 2026-12-22) says that a local or open-source application already built on app-server authentication can continue
 using it, recommends Sign in with ChatGPT, and says that it was never permitted for commercial or hosted services.
-Cupo is local, open source and not commercial, but new, so the text does not clearly cover it. Sign in with ChatGPT
+Argos is local, open source and not commercial, but new, so the text does not clearly cover it. Sign in with ChatGPT
 documents no way to read the remaining quota. The owner decided to continue, with these conditions: the connection is
 optional, only reads limits, shows this notice before connecting, and is removed if OpenAI does not allow it. Read the
 terms again before each release.

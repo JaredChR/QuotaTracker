@@ -161,7 +161,7 @@ async fn back_up(pool: &SqlitePool, dir: &Path, now: UtcDateTime) -> Result<(), 
 fn free_name(dir: &Path, now: UtcDateTime, extension: &str) -> io::Result<PathBuf> {
     let mut seconds = now.unix_timestamp();
     loop {
-        let path = dir.join(format!("cupo-{seconds:012}.{extension}"));
+        let path = dir.join(format!("argos-{seconds:012}.{extension}"));
         if !path.try_exists()? {
             return Ok(path);
         }
@@ -185,7 +185,7 @@ pub fn list_backups(dir: &Path) -> io::Result<Vec<PathBuf>> {
             .and_then(|n| n.to_str())
             .unwrap_or_default();
         let stamp = name
-            .strip_prefix("cupo-")
+            .strip_prefix("argos-")
             .and_then(|n| n.strip_suffix(".sqlite"));
         if stamp.is_some_and(|s| s.len() == 12 && s.bytes().all(|b| b.is_ascii_digit())) {
             backups.push(path);

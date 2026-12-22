@@ -16,7 +16,7 @@ Evidence and URLs: `provider-feasibility.md`. This document fixes the behaviour 
 | Transport | HTTPS `GET https://opencode.ai/inference/go/v1/usage`; redirects disabled |
 | Allowed hosts | `opencode.ai` |
 | Auth | Bearer API key from the OS store |
-| Headers | `User-Agent: cupo/<version>` |
+| Headers | `User-Agent: argos/<version>` |
 | Timeouts | connect 5 s, total 15 s |
 | Mapping | `rolling` → `Rolling{300}`, `weekly` → `Weekly`, `monthly` → `Monthly`; `percent` → used |
 | Reset | Exact. If `rolling.percent == 0`, reset is `Unknown(WindowNotStarted)` |

@@ -2,7 +2,7 @@
 
 [English](user-guide.md)
 
-Cupo muestra cuánto te queda en cada suscripción de IA y cuándo se restablece cada límite. Solo observa: nunca cambia de
+Argos muestra cuánto te queda en cada suscripción de IA y cuándo se restablece cada límite. Solo observa: nunca cambia de
 cuenta ni envía un prompt.
 
 ## Instalar
@@ -17,11 +17,11 @@ Pulsa Ctrl+N y elige el proveedor.
 
 | Proveedor | Antes | Qué ocurre |
 |---|---|---|
-| Claude | Usa Claude Code en este PC | Ves la línea que Cupo agrega a la configuración de Claude Code y la aceptas. Los valores llegan cuando Claude Code responde |
+| Claude | Usa Claude Code en este PC | Ves la línea que Argos agrega a la configuración de Claude Code y la aceptas. Los valores llegan cuando Claude Code responde |
 | Codex | `npm install -g @openai/codex` | Se abre la página de OpenAI. Una sesión por cuenta |
-| GitHub Copilot | `winget install GitHub.Copilot` | Se abre la página de GitHub y pide el código que muestra Cupo |
+| GitHub Copilot | `winget install GitHub.Copilot` | Se abre la página de GitHub y pide el código que muestra Argos |
 | Antigravity | `agy` 1.6.1 o posterior, con la sesión iniciada | No hay que iniciar sesión |
-| OpenCode Go | Crea una clave para Cupo | Windows te pide la clave |
+| OpenCode Go | Crea una clave para Argos | Windows te pide la clave |
 | Gemini web y otros | - | Escribes los valores |
 
 Para la segunda cuenta de un proveedor, entra con la otra cuenta en el navegador o usa una ventana privada.
@@ -35,7 +35,7 @@ Para la segunda cuenta de un proveedor, entra con la otra cuenta en el navegador
 ## Qué cuenta usar
 
 El resumen recomienda una cuenta para lo que vas a hacer y dice por qué. En Ajustes eliges qué proveedor va primero en
-cada tarea. En la página de una cuenta pones su reserva y su prioridad. Cupo nunca cambia de cuenta.
+cada tarea. En la página de una cuenta pones su reserva y su prioridad. Argos nunca cambia de cuenta.
 
 ## Análisis
 
@@ -47,16 +47,16 @@ cada tarea. En la página de una cuenta pones su reserva y su prioridad. Cupo nu
 ## Alertas
 
 En Ajustes eliges los porcentajes, los resets, los problemas y el horario de silencio. Windows muestra las
-notificaciones solo si Cupo se instaló con su instalador.
+notificaciones solo si Argos se instaló con su instalador.
 
 ## Tus datos
 
-Todo está en `%LOCALAPPDATA%\dev.cupo.desktop`. Las claves y sesiones están en el Administrador de credenciales de
-Windows. Cupo no tiene servidor ni telemetría. Los programas oficiales hablan con sus propios proveedores.
+Todo está en `%LOCALAPPDATA%\dev.argos.desktop`. Las claves y sesiones están en el Administrador de credenciales de
+Windows. Argos no tiene servidor ni telemetría. Los programas oficiales hablan con sus propios proveedores.
 
 ## Desinstalar
 
-Usa la Configuración de Windows. Cupo restaura la configuración de Claude Code. Si además borras los datos, cierra las
+Usa la Configuración de Windows. Argos restaura la configuración de Claude Code. Si además borras los datos, cierra las
 sesiones que abrió. Una sesión de Copilot puede quedar en Windows, porque tu Copilot habitual podría usar la misma.
 
 ## Teclas

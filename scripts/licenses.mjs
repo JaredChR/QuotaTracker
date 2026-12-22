@@ -6,7 +6,7 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 const TARGET = "x86_64-pc-windows-msvc";
-const PROGRAMS = ["cupo-desktop", "statusline-bridge"];
+const PROGRAMS = ["argos-desktop", "statusline-bridge"];
 const run = (command, args, options = {}) =>
   execFileSync(command, args, { encoding: "utf8", maxBuffer: 256 * 1024 * 1024, ...options });
 
@@ -71,6 +71,6 @@ const list = all.map((p) => `${p.name} | ${p.license || "see its text"} | ${p.ur
 const bodies = [...shared].map(([text, names]) => `${"=".repeat(80)}\n${names.join("\n")}\n\n${text}`);
 writeFileSync(
   output,
-  `Cupo includes these libraries.\n\n${list.join("\n")}\n\n${bodies.join("\n\n")}\n`.replaceAll("\n", "\r\n"),
+  `Argos includes these libraries.\n\n${list.join("\n")}\n\n${bodies.join("\n\n")}\n`.replaceAll("\n", "\r\n"),
 );
 console.log(`${all.length} libraries, ${all.filter((p) => p.texts.length === 0).length} without their own text`);

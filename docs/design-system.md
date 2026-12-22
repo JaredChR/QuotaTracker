@@ -92,3 +92,10 @@ Short and lower case where it is data, as in a console. The texts are in `apps/d
 repeat them.
 
 Strings live in locale files and use i18next plurals. CI fails on missing keys or hardcoded text.
+
+## Logo
+
+An eye, for Argos, the watchman of many eyes. Its iris is a quota gauge of eight parts and its pupil is the block cursor
+of a console. Colours: `#5ee0a8`, `#1f4736`, `#d9fbea` and `#070a08`.
+`apps/desktop/icon.svg` is the source for 40 px and more; `icon-small.svg` has a plain ring for 16 to 32 px. Both make
+`src-tauri/icons`; the ICO has 16, 20, 24, 32, 40, 48, 64 and 256 px.

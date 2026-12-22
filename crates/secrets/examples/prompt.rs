@@ -4,7 +4,7 @@
 #[cfg(windows)]
 fn main() {
     let text = secrets::PromptText {
-        title: "Cupo",
+        title: "Argos",
         message: "Manual check. Enter any made-up value, never a real key.",
         account: "Example account",
     };

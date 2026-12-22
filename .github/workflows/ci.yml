@@ -101,4 +101,4 @@ jobs:
         with: { node-version: 24, cache: pnpm, cache-dependency-path: apps/desktop/pnpm-lock.yaml }
       - run: pnpm --dir apps/desktop install --frozen-lockfile
       - run: node scripts/build-installer.mjs
-      - run: node scripts/smoke-packaged.mjs target/release/cupo-desktop.exe --start-only
+      - run: node scripts/smoke-packaged.mjs target/release/argos-desktop.exe --start-only

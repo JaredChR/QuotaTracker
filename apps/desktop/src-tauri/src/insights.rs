@@ -772,7 +772,7 @@ pub(crate) async fn export_history(
             serde_json::to_string_pretty(&rows).map_err(|_| CommandError::Export)?,
         ),
     };
-    let stem = format!("cupo-{}", UtcDateTime::now().date());
+    let stem = format!("argos-{}", UtcDateTime::now().date());
     let path = write_new(&dir, &stem, extension, &text).map_err(|_| CommandError::Export)?;
     Ok(path.to_string_lossy().into_owned())
 }
@@ -946,10 +946,10 @@ mod tests {
         );
 
         let dir = tempfile::tempdir().unwrap();
-        let write = |text| write_new(dir.path(), "cupo", "csv", text).unwrap();
+        let write = |text| write_new(dir.path(), "argos", "csv", text).unwrap();
         let (first, second) = (write("1"), write("2"));
         assert_eq!(std::fs::read_to_string(first).unwrap(), "1");
-        assert!(second.ends_with("cupo-2.csv"));
+        assert!(second.ends_with("argos-2.csv"));
     }
 
     #[test]

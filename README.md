@@ -1,6 +1,6 @@
-# Cupo
+# <img src="apps/desktop/icon.svg" alt="" width="40" align="center"> Argos
 
-> Provisional name. Status: **early development, no usable release yet.**
+> Status: **early development, no usable release yet.**
 
 A local-first Windows app that shows how much quota is left in each of your AI subscriptions and when it
 resets.

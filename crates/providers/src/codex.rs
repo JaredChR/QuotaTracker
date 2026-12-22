@@ -234,7 +234,7 @@ impl<P: ProfileStore> Codex<P> {
         let session = runner.open(command).await.map_err(run_error)?;
         let mut talk = Talk { session, last: 0 };
         let client = json!({ "clientInfo": {
-            "name": "cupo", "title": "Cupo", "version": env!("CARGO_PKG_VERSION"),
+            "name": "argos", "title": "Argos", "version": env!("CARGO_PKG_VERSION"),
         }});
         // A CLI without this command ends at once.
         talk.call::<Value>("initialize", client)

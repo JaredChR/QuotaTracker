@@ -49,10 +49,10 @@ sign-in, unknown address, plain-text credentials, old version, broken output.
 | Each release, and changes to the tray or the windows | `pwsh scripts/smoke-shell.ps1 <exe>` |
 | Changes to components | `pnpm --dir apps/desktop dev`, then `/dev/gallery.html` in both themes and at 420 px |
 | Changes to the runner, or a new CLI version | `cargo run -p cli-runner --example version -- <exe>` |
-| Changes to the HTTP client | `cargo run -p cupo-desktop --example opencode_go -- check` must print `AuthExpired` |
+| Changes to the HTTP client | `cargo run -p argos-desktop --example opencode_go -- check` must print `AuthExpired` |
 | Changes to the OpenCode Go adapter | Same command with `add <alias>`, `sync` and `remove <alias>`, compared with the official page |
 | Changes to the Codex adapter, or a new CLI version | `cargo run -p providers --example codex` (needs no account), then the numbers of a real account against the official page |
-| Changes to the installer | Build it, install it in a test folder with `CUPO_DATA_DIR` and `CLAUDE_CONFIG_DIR`, connect Claude, update, uninstall: the settings must be the original ones |
+| Changes to the installer | Build it, install it in a test folder with `ARGOS_DATA_DIR` and `CLAUDE_CONFIG_DIR`, connect Claude, update, uninstall: the settings must be the original ones |
 | Each release | A notification of the installed app appears, and a click opens the window |
 | Changes to the prompt | `cargo run -p secrets --example prompt` with a made-up value |
 

@@ -36,7 +36,7 @@ const PROGRAM: &str = "statusline-bridge.exe";
 const USAGE: &str = "usage.json";
 const BINDING: &str = "binding.json";
 /// Next to the settings and not in the data of this app: it can hold keys of the user, as the settings can.
-const BACKUP: &str = "settings.json.cupo-backup";
+const BACKUP: &str = "settings.json.argos-backup";
 
 /// Adapter of `Claude`. There is one account, the one of Claude Code on this computer.
 pub struct Claude {
@@ -395,7 +395,7 @@ fn read(path: &Path) -> io::Result<Option<Vec<u8>>> {
 /// Replaces a file at once, so that nobody reads half of it.
 fn write(path: &Path, bytes: &[u8]) -> io::Result<()> {
     let mut temporary = path.as_os_str().to_owned();
-    temporary.push(".cupo-tmp");
+    temporary.push(".argos-tmp");
     let temporary = PathBuf::from(temporary);
     let result = fs::write(&temporary, bytes).and_then(|()| fs::rename(&temporary, path));
     if result.is_err() {

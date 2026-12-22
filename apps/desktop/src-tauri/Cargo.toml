@@ -1,5 +1,5 @@
 [package]
-name = "cupo-desktop"
+name = "argos-desktop"
 description = "Local-first AI quota tracker"
 version.workspace = true
 edition.workspace = true

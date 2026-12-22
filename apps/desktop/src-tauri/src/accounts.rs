@@ -369,7 +369,7 @@ async fn ask(
     let alias = alias.to_owned();
     let secret = tauri::async_runtime::spawn_blocking(move || {
         let text = PromptText {
-            title: "Cupo",
+            title: "Argos",
             message: &message,
             account: &alias,
         };
@@ -471,7 +471,7 @@ pub(crate) fn status_line_change(
     }))
 }
 
-/// Puts Cupo again into the settings of Claude Code, for example after the user changed them.
+/// Puts Argos again into the settings of Claude Code, for example after the user changed them.
 #[tauri::command]
 #[allow(clippy::needless_pass_by_value)] // Tauri gives the state by value.
 pub(crate) fn reconnect_status_line(storage: State<'_, Storage>) -> Result<(), CommandError> {

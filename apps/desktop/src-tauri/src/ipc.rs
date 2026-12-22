@@ -167,7 +167,7 @@ fn made_at(backup: &Path) -> Option<i64> {
     let seconds: i64 = backup
         .file_stem()?
         .to_str()?
-        .strip_prefix("cupo-")?
+        .strip_prefix("argos-")?
         .parse()
         .ok()?;
     seconds.checked_mul(1000)
@@ -285,7 +285,7 @@ mod tests {
     #[test]
     fn the_date_of_a_backup_is_in_its_name() {
         assert_eq!(
-            made_at(Path::new("x/cupo-000000000012.sqlite")),
+            made_at(Path::new("x/argos-000000000012.sqlite")),
             Some(12_000)
         );
         assert_eq!(made_at(Path::new("x/other.sqlite")), None);

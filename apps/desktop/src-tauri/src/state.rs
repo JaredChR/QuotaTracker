@@ -70,7 +70,7 @@ impl Storage {
 }
 
 fn file(data: &Path) -> PathBuf {
-    data.join("cupo.sqlite")
+    data.join("argos.sqlite")
 }
 
 fn backups(data: &Path) -> PathBuf {

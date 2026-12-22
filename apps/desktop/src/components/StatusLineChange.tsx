@@ -6,7 +6,7 @@ import { reconnectStatusLine, statusLineChange } from "../ipc";
 import { errorCode, useCommand } from "../overview";
 import { Button, FormError } from "./console";
 
-/** `undefined` while it loads, and `null` when Claude Code already runs Cupo. */
+/** `undefined` while it loads, and `null` when Claude Code already runs Argos. */
 function useStatusLineChange() {
   const [change, setChange] = useState<StatusLineView | null>();
   const [error, setError] = useState<ReturnType<typeof errorCode>>();
@@ -39,7 +39,7 @@ export function StatusLineChange({ onReady }: { onReady: () => void }) {
   return change ? <Change change={change} /> : null;
 }
 
-/** Offers to connect again when Claude Code does not run Cupo any more. */
+/** Offers to connect again when Claude Code does not run Argos any more. */
 export function StatusLineRepair() {
   const { t } = useTranslation();
   const { change, setChange, error } = useStatusLineChange();

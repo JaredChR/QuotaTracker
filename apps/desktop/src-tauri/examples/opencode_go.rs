@@ -1,7 +1,7 @@
 //! Developer command: real `OpenCode Go` accounts through the real services, without the interface.
 //! It has its own database in `.dev-data`. Keys are typed in the Windows prompt and are never printed.
 //!
-//! `cargo run -p cupo-desktop --example opencode_go -- check | add <alias> | sync | remove <alias>`
+//! `cargo run -p argos-desktop --example opencode_go -- check | add <alias> | sync | remove <alias>`
 #![allow(clippy::print_stdout)]
 
 #[cfg(windows)]
@@ -19,7 +19,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let data = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../.dev-data");
     let database = Database::open(
-        &data.join("cupo.sqlite"),
+        &data.join("argos.sqlite"),
         &data.join("backups"),
         UtcDateTime::now(),
     )
@@ -48,7 +48,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         // Proves the connection and the certificate check with a made-up key. "AuthExpired" is the good answer.
         ["check"] => {
             let made_up =
-                app_core::Secret::new("cupo-made-up-key").map_err(|e| format!("{e:?}"))?;
+                app_core::Secret::new("argos-made-up-key").map_err(|e| format!("{e:?}"))?;
             println!(
                 "answer to a made-up key: {:?}",
                 adapter.verify(&made_up).await.map_err(|e| e.kind)
@@ -97,7 +97,7 @@ async fn add(
         color: "teal".into(),
     };
     let text = secrets::PromptText {
-        title: "Cupo",
+        title: "Argos",
         message: "Paste the OpenCode Go API key of this account.",
         account: alias,
     };

@@ -403,7 +403,7 @@ describe("adding an account", () => {
       { account: first?.id ?? "", subscription, reserve: 0, priority: 2 },
       { account: second?.id ?? "", subscription: null, reserve: 0, priority: 2 },
     ]);
-    vi.mocked(ipc.exportHistory).mockResolvedValue("C:/Downloads/cupo.csv");
+    vi.mocked(ipc.exportHistory).mockResolvedValue("C:/Downloads/argos.csv");
     await start();
     press("3");
     expect(await screen.findByText(/Could run out from/)).toBeDefined();
@@ -425,7 +425,7 @@ describe("adding an account", () => {
     fireEvent.pointerEnter(column ?? document.body);
     expect(chart?.querySelector("[data-readout]")?.textContent).toContain("no data");
     fireEvent.click(button("Export CSV"));
-    expect(await screen.findByText("Saved in C:/Downloads/cupo.csv")).toBeDefined();
+    expect(await screen.findByText("Saved in C:/Downloads/argos.csv")).toBeDefined();
     expect(ipc.exportHistory).toHaveBeenCalledWith("csv");
   });
 
@@ -516,10 +516,10 @@ describe("adding an account", () => {
     vi.mocked(ipc.reconnectStatusLine).mockResolvedValue(undefined);
     press("1");
     fireEvent.click(button("anthropic-claude"));
-    expect(await screen.findByText(/no longer runs Cupo/)).toBeDefined();
+    expect(await screen.findByText(/no longer runs Argos/)).toBeDefined();
     fireEvent.click(button("Change the settings again"));
     await waitFor(() => {
-      expect(screen.queryByText(/no longer runs Cupo/)).toBeNull();
+      expect(screen.queryByText(/no longer runs Argos/)).toBeNull();
     });
   });
 
@@ -724,7 +724,7 @@ describe("Popover", () => {
     vi.mocked(ipc.openDashboard).mockResolvedValue(undefined);
     vi.mocked(ipc.hidePopover).mockResolvedValue(undefined);
     render(<Popover />);
-    fireEvent.click(button("Open Cupo"));
+    fireEvent.click(button("Open Argos"));
     fireEvent.keyDown(window, { key: "Escape" });
     expect(ipc.openDashboard).toHaveBeenCalledOnce();
     expect(ipc.hidePopover).toHaveBeenCalledOnce();

@@ -24,7 +24,7 @@ use crate::state::Storage;
 /// Starts only the tray icon. Used when Windows starts the app.
 const TRAY_ONLY: &str = "--tray";
 /// Keeps the data somewhere else, so that automatic checks never touch the data or the keys of the user.
-const DATA_DIR: &str = "CUPO_DATA_DIR";
+const DATA_DIR: &str = "ARGOS_DATA_DIR";
 
 /// Work that ends with the app.
 struct Background(Vec<JoinHandle<()>>);

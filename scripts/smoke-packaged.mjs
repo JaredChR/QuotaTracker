@@ -1,5 +1,5 @@
 // Opens a release build and checks the real webview: content, IPC, CSP and blocked commands.
-// Usage: node scripts/smoke-packaged.mjs <path to cupo-desktop.exe> [screenshot.png | --start-only]
+// Usage: node scripts/smoke-packaged.mjs <path to argos-desktop.exe> [screenshot.png | --start-only]
 // --start-only checks that the app starts its webview and stays open. CI uses it because the debugging
 // port does not answer on GitHub's Windows runners; the full check runs locally before each release.
 import { spawn, spawnSync } from "node:child_process";
@@ -12,14 +12,14 @@ const { version } = JSON.parse(readFileSync(new URL("../apps/desktop/package.jso
 const startOnly = option === "--start-only";
 const screenshot = startOnly ? undefined : option;
 const port = 9333;
-const data = mkdtempSync(path.join(tmpdir(), "cupo-smoke-"));
+const data = mkdtempSync(path.join(tmpdir(), "argos-smoke-"));
 const app = spawn(exe, [], {
   env: {
     ...process.env,
     WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${port}`,
     WEBVIEW2_USER_DATA_FOLDER: path.join(data, "webview"),
     // Never the data of the user.
-    CUPO_DATA_DIR: data,
+    ARGOS_DATA_DIR: data,
   },
 });
 let stage = "waiting for the webview";

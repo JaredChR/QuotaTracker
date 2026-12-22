@@ -1,6 +1,6 @@
 # Architecture
 
-Status: approved at Gate 2 (2026-12-21). Product name "Cupo" is provisional.
+Status: approved at Gate 2 (2026-12-21). Product name "Argos" is provisional.
 
 ## Goals and constraints
 

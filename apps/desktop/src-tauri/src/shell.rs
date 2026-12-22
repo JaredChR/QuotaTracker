@@ -42,7 +42,7 @@ pub(crate) struct PopoverState {
 /// Creates the tray icon.
 pub(crate) fn create_tray(app: &AppHandle, locale: Locale) -> tauri::Result<()> {
     let mut tray = TrayIconBuilder::with_id(TRAY)
-        .tooltip("Cupo")
+        .tooltip("Argos")
         .menu(&menu(app, locale)?)
         .show_menu_on_left_click(false)
         .on_menu_event(|app, event| match event.id().as_ref() {
@@ -96,7 +96,7 @@ pub(crate) fn open_dashboard(app: &AppHandle) -> tauri::Result<()> {
         return window.set_focus();
     }
     WebviewWindowBuilder::new(app, DASHBOARD, WebviewUrl::App("index.html".into()))
-        .title("Cupo")
+        .title("Argos")
         .inner_size(1000.0, 720.0)
         .min_inner_size(420.0, 480.0)
         .center()
@@ -135,7 +135,7 @@ fn toggle_popover(app: &AppHandle, icon: Rect) -> tauri::Result<()> {
     }
     let window =
         WebviewWindowBuilder::new(app, POPOVER, WebviewUrl::App("index.html#popover".into()))
-            .title("Cupo")
+            .title("Argos")
             .inner_size(POPOVER_SIZE.0, POPOVER_SIZE.1)
             .resizable(false)
             .maximizable(false)

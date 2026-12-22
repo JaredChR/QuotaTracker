@@ -6,7 +6,7 @@ import { acceptTool, getTool } from "../ipc";
 import { useCommand } from "../overview";
 import { Button, FormError } from "./console";
 
-/** The official program that Cupo runs, and a warning when it is not the one of before. */
+/** The official program that Argos runs, and a warning when it is not the one of before. */
 export function Tool({ provider }: { provider: string }) {
   const { t } = useTranslation();
   const { busy, error, run } = useCommand(provider);
