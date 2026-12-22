@@ -1,6 +1,6 @@
 # ADR-0016: Alerts and Windows notifications
 
-Status: accepted, pending owner review · 2026-12-22
+Status: accepted · 2026-12-22
 
 **Context.** The app must tell about thresholds, resets, ended sessions and persistent errors, once each, grouped, and
 not at night. Tauri 2 has a notification plugin, but its desktop part cannot react to a click.
