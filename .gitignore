@@ -15,5 +15,6 @@ dist/
 
 # Spike runtime data (isolated CLI homes, raw output)
 /spikes/.local/
+/.dev-data/
 /apps/desktop/src-tauri/gen/
 /spikes/tauri-tray/gen/

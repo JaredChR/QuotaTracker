@@ -17,6 +17,7 @@ tauri = { version = "2.13", features = ["isolation"] }
 [dev-dependencies]
 app-core = { path = "../../../crates/app-core" }
 core-domain = { path = "../../../crates/core-domain" }
+providers = { path = "../../../crates/providers" }
 secrets = { path = "../../../crates/secrets" }
 storage = { path = "../../../crates/storage" }
 tempfile = "3"

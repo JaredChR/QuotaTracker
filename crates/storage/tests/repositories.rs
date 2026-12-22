@@ -46,10 +46,19 @@ impl Fixture {
 
     async fn count(&self, table: &'static str) -> i64 {
         let sql = sqlx::AssertSqlSafe(format!("SELECT count(*) FROM {table}"));
-        sqlx::query_scalar(sql)
-            .fetch_one(&mut self.raw().await)
-            .await
-            .unwrap()
+        let mut raw = self.raw().await;
+        let count = sqlx::query_scalar(sql).fetch_one(&mut raw).await.unwrap();
+        raw.close().await.unwrap();
+        count
+    }
+
+    /// Pretends that another version of the app wrote the file. Closing the connection explicitly matters:
+    /// a dropped one is closed later, in the background, and still changes the files.
+    async fn set_version(&self, version: i64) {
+        let mut raw = self.raw().await;
+        let query = sqlx::query("UPDATE _sqlx_migrations SET version = ?").bind(version);
+        query.execute(&mut raw).await.unwrap();
+        raw.close().await.unwrap();
     }
 
     async fn account(&self, alias: &str) -> AccountId {
@@ -480,10 +489,7 @@ async fn data_survives_reopening_without_needless_backups() {
 async fn a_newer_database_is_not_touched() {
     let f = Fixture::new().await;
     f.account("a").await;
-    sqlx::query("UPDATE _sqlx_migrations SET version = 9999")
-        .execute(&mut f.raw().await)
-        .await
-        .unwrap();
+    f.set_version(9999).await;
     f.db.close().await;
     let before = std::fs::read(f.file()).unwrap();
     assert!(matches!(open(&f.dir).await, Err(OpenError::NewerVersion)));
@@ -496,10 +502,7 @@ async fn a_pending_migration_makes_a_backup_and_three_are_kept() {
     f.account("a").await;
     // Pretend that the file comes from before migration 1. Applying it again fails, which also shows
     // that a failed migration leaves the data and the backup in place.
-    sqlx::query("UPDATE _sqlx_migrations SET version = 0")
-        .execute(&mut f.raw().await)
-        .await
-        .unwrap();
+    f.set_version(0).await;
     f.db.close().await;
     let backups = f.dir.path().join("backups");
     std::fs::create_dir(&backups).unwrap();
@@ -544,4 +547,28 @@ async fn a_damaged_file_is_kept_and_a_backup_can_replace_it() {
         assert_eq!(db.list_accounts().await.unwrap().len(), 1);
         db.close().await;
     }
+}
+
+/// An antivirus or a backup program can have the file open for a moment.
+#[cfg(windows)]
+#[tokio::test]
+async fn a_backup_waits_until_the_file_is_free() {
+    use std::os::windows::fs::OpenOptionsExt;
+
+    let f = Fixture::new().await;
+    f.db.close().await;
+    let backup = f.dir.path().join("cupo-000000000001.sqlite");
+    std::fs::copy(f.file(), &backup).unwrap();
+    let busy = std::fs::OpenOptions::new()
+        .read(true)
+        .share_mode(0)
+        .open(f.file())
+        .unwrap();
+    let release = std::thread::spawn(move || {
+        std::thread::sleep(std::time::Duration::from_millis(300));
+        drop(busy);
+    });
+    restore_backup(&f.file(), &backup, at(T0)).unwrap();
+    release.join().unwrap();
+    assert!(open(&f.dir).await.is_ok());
 }

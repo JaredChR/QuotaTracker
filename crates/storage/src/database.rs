@@ -1,6 +1,7 @@
 use std::{
     fs, io,
     path::{Path, PathBuf},
+    thread,
     time::Duration,
 };
 
@@ -194,6 +195,29 @@ pub fn list_backups(dir: &Path) -> io::Result<Vec<PathBuf>> {
     Ok(backups)
 }
 
+/// Renames a file. Windows refuses while another program, such as an antivirus, has it open, and that
+/// usually lasts a moment, so it is tried for two seconds.
+fn rename(from: &Path, to: &Path) -> io::Result<()> {
+    const ATTEMPTS: u32 = 40;
+    for _ in 1..ATTEMPTS {
+        match fs::rename(from, to) {
+            Err(error) if is_in_use(&error) => thread::sleep(Duration::from_millis(50)),
+            result => return result,
+        }
+    }
+    fs::rename(from, to)
+}
+
+fn is_in_use(error: &io::Error) -> bool {
+    const ACCESS_DENIED: i32 = 5;
+    const SHARING_VIOLATION: i32 = 32;
+    cfg!(windows)
+        && matches!(
+            error.raw_os_error(),
+            Some(ACCESS_DENIED | SHARING_VIOLATION)
+        )
+}
+
 /// Replaces a damaged database with a backup. The damaged file is kept, and its new path is returned.
 /// The database must be closed.
 ///
@@ -205,14 +229,14 @@ pub fn restore_backup(file: &Path, backup: &Path, now: UtcDateTime) -> io::Resul
     // Copy first: if the disk is full, nothing has changed yet.
     let incoming = file.with_extension("restoring");
     fs::copy(backup, &incoming)?;
-    fs::rename(file, &kept)?;
+    rename(file, &kept)?;
     for suffix in ["-wal", "-shm"] {
         // These belong to the damaged file and must not be applied to the backup.
         let side = |path: &Path| PathBuf::from(format!("{}{suffix}", path.display()));
         if side(file).try_exists()? {
-            fs::rename(side(file), side(&kept))?;
+            rename(&side(file), &side(&kept))?;
         }
     }
-    fs::rename(incoming, file)?;
+    rename(&incoming, file)?;
     Ok(kept)
 }

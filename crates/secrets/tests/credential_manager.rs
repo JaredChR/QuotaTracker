@@ -10,7 +10,11 @@ struct Entry(SecretRef);
 
 impl Drop for Entry {
     fn drop(&mut self) {
-        let _ = CredentialManager.delete(self.0);
+        let result = CredentialManager.delete(self.0);
+        // A second panic would hide the first one.
+        if !std::thread::panicking() {
+            result.unwrap();
+        }
     }
 }
 
@@ -63,4 +67,27 @@ fn the_longest_credential_fits() {
         )
         .unwrap();
     assert_eq!(read(&entry), Some(long));
+}
+
+/// Without the lock of the store, about one deletion in ten was undone by Windows.
+#[test]
+fn deleted_entries_do_not_come_back() {
+    let threads: Vec<_> = (0..4)
+        .map(|_| {
+            std::thread::spawn(|| {
+                let secret = Secret::new("other").ok().unwrap();
+                let references: Vec<_> = (0..8).map(|_| SecretRef::random()).collect();
+                for reference in &references {
+                    CredentialManager.write(*reference, &secret).unwrap();
+                    CredentialManager.delete(*reference).unwrap();
+                }
+                references
+            })
+        })
+        .collect();
+    for thread in threads {
+        for reference in thread.join().unwrap() {
+            assert!(CredentialManager.read(reference).unwrap().is_none());
+        }
+    }
 }

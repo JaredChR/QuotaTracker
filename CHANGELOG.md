@@ -13,3 +13,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - Accounts can be added and deleted safely in the core: credentials live only in Windows Credential Manager.
 - Sync engine with limits for every provider, and a runner that starts official CLIs in a restricted environment and
   never leaves a process behind.
+- OpenCode Go: reads the 5-hour, weekly and monthly limits of each account. There is no interface for it yet.
+
+### Fixed
+- A credential deleted while another one was written could come back.
+- A backup can be restored while another program has the damaged file open for a moment.

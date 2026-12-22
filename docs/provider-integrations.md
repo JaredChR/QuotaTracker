@@ -20,7 +20,10 @@ Evidence and URLs: `provider-feasibility.md`. This document fixes the behaviour 
 | Timeouts | connect 5 s, total 15 s |
 | Mapping | `rolling` → `Rolling{300}`, `weekly` → `Weekly`, `monthly` → `Monthly`; `percent` → used |
 | Reset | Exact. If `rolling.percent == 0`, reset is `Unknown(WindowNotStarted)` |
-| Errors | 401 → `AuthExpired`; 403 → `NotEntitled`; 429 → `RateLimited`; 5xx → `Upstream` |
+| Status | `ok` or `rate-limited`. The second means that the limit is used up, so it is stored as 100% used |
+| Missing data | A missing window or `resetsAt` is `Unknown`; no window at all, or any other `status`, is `UnexpectedFormat` |
+| Errors | 401 → `AuthExpired`; 403 → `NotEntitled`; 429 → `RateLimited`; 5xx → `Upstream`; other codes and redirects → `UnexpectedFormat` |
+| Not documented | 429, `Retry-After`, 5xx and the body of 401. The rows above are our reading of the HTTP standard |
 
 Connect: explain where to create a key → native Windows prompt → validate → store. The user is
 advised to create a key only for this app so it can be revoked on its own.

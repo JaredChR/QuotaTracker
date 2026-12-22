@@ -42,6 +42,8 @@ JSON, extra fields, wrong types, endless output, ANSI noise, "not signed in", ol
 |---|---|
 | Each release, and changes to CSP or IPC | `node scripts/smoke-packaged.mjs <exe>`. CI only checks that the app starts |
 | Changes to the runner, or a new CLI version | `cargo run -p cli-runner --example version -- <exe>` |
+| Changes to the HTTP client | `cargo run -p cupo-desktop --example opencode_go -- check` must print `AuthExpired` |
+| Changes to the OpenCode Go adapter | Same command with `add <alias>`, `sync` and `remove <alias>`, compared with the official page |
 | Changes to the prompt | `cargo run -p secrets --example prompt` with a made-up value |
 
 ## CI

@@ -1,0 +1,13 @@
+{
+  "usage": {
+    "rolling": {
+      "status": "ok",
+      "percent": 30,
+      "resetsAt": "soon"
+    },
+    "monthly": {
+      "status": "ok",
+      "percent": 50
+    }
+  }
+}

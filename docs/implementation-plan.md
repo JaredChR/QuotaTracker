@@ -57,6 +57,8 @@ diff; en/es complete; keyboard accessible; docs and CHANGELOG updated; ADR for r
 
 ## 7. Overview, Accounts, wizard, manual entry
 - **Goal:** the main question is answered without a click.
+- **Also:** at start-up, delete stored credentials that belong to no account (risk R9). The developer command must
+  use another name for its entries first.
 - **Accept:** all states from the wireframes exist; add and delete work with the keyboard only.
 
 ## 8. Remaining adapters
