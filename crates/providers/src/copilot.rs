@@ -31,8 +31,8 @@ use crate::cli::{self, Find, SIGN_IN_TIME, SignInError, internal, parse, remove_
 
 /// Identifier of `GitHub Copilot`.
 pub const COPILOT: &str = "github-copilot";
-/// Three times the default interval, so that one failed sync does not mark the value as old.
-const STALE_AFTER: Duration = Duration::minutes(45);
+/// The CLI repeats an answer for 46 to 85 minutes, so a shorter time would call a normal value old.
+const STALE_AFTER: Duration = Duration::minutes(90);
 /// The official page where the user types the code.
 const SIGN_IN_PAGE: &str = "https://github.com/login/device";
 /// Where the CLI keeps a token if Windows cannot. Otherwise it only says who signed in.
@@ -491,12 +491,13 @@ mod tests {
         let m = read(REAL, NOW).unwrap();
         assert_eq!(m.validity().observed_at(), utc_datetime!(2026-12-22 11:50));
         assert_eq!(m.freshness(NOW), Freshness::Fresh);
-        assert_eq!(
-            read(REAL, utc_datetime!(2026-12-22 13:00))
-                .unwrap()
-                .freshness(utc_datetime!(2026-12-22 13:00)),
-            Freshness::Stale
-        );
+        // The CLI repeats its answer for up to 85 minutes, which is normal.
+        for (now, expected) in [
+            (utc_datetime!(2026-12-22 13:15), Freshness::Fresh),
+            (utc_datetime!(2026-12-22 13:21), Freshness::Stale),
+        ] {
+            assert_eq!(read(REAL, now).unwrap().freshness(now), expected);
+        }
         // From another month it says nothing about this one.
         let january = utc_datetime!(2027-01-01 0:05);
         assert!(read(REAL, january).unwrap().current(january).is_none());

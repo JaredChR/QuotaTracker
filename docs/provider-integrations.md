@@ -74,7 +74,7 @@ advised to create a key only for this app so it can be revoked on its own.
 | Observed at | `resetDate`, never later than now; see below |
 
 - `resetDate` is not the reset. With 1.0.103 it is the time when the CLI asked GitHub, and the CLI repeats that answer
-  for a while, also without a connection (seen on 2026-12-22). It is therefore used as the age of the value. If GitHub
+  for 46 to 85 minutes, also without a connection (measured once on 2026-12-22). A value is old after 90 minutes. It is therefore used as the age of the value. If GitHub
   changes it into a real reset, it will be in the future and the answer will count as new.
 - Any `authType` other than `user` is an isolation failure and aborts the sync.
 - An account without a monthly limit (`isUnlimitedEntitlement`, or no snapshot) gives `NotEntitled`: there is no
