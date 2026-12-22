@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE account SET alias = ?, color = ?, paused = ? WHERE id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 4
+    },
+    "nullable": []
+  },
+  "hash": "a87a04d3225aa1fb206a96396a1dfe997f1516d036f390af360e67c0789b43fe"
+}

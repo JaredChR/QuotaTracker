@@ -1,6 +1,6 @@
 # Instructions for agents
 
-Current stage: **implementation, Phase 1 of `docs/implementation-plan.md`.** The owner reviews each phase
+Current stage: **implementation, Phase 2 of `docs/implementation-plan.md`.** The owner reviews each phase
 before the next one starts.
 Speak Spanish with the owner. Code, commits and technical docs are in English. UI strings are en/es.
 
@@ -42,6 +42,17 @@ pnpm --dir apps/desktop tauri dev
 pnpm --dir apps/desktop tauri build
 node scripts/smoke-packaged.mjs target/release/cupo-desktop.exe
 ```
+
+After changing a query or a migration, update the offline metadata (needs `sqlx-cli` and a `DATABASE_URL` that
+points to a scratch SQLite file):
+
+```
+sqlx database create
+sqlx migrate run --source crates/storage/migrations
+cargo sqlx prepare --workspace
+```
+
+Never edit a migration that was part of a release.
 
 ## Conventions
 

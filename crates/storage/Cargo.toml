@@ -7,5 +7,18 @@ rust-version.workspace = true
 license.workspace = true
 publish.workspace = true
 
+[dependencies]
+app-core = { path = "../app-core" }
+core-domain = { path = "../core-domain" }
+sqlx = { version = "0.9.1", default-features = false, features = ["macros", "migrate", "runtime-tokio", "sqlite"] }
+thiserror = "2"
+time = { version = "0.3.47", default-features = false, features = ["alloc"] }
+tokio = { version = "1", features = ["rt"] }
+
+[dev-dependencies]
+tempfile = "3"
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
+uuid = { version = "1", features = ["v4"] }
+
 [lints]
 workspace = true

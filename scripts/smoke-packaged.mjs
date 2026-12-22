@@ -14,14 +14,23 @@ const app = spawn(exe, [], {
     WEBVIEW2_USER_DATA_FOLDER: mkdtempSync(path.join(tmpdir(), "cupo-smoke-")),
   },
 });
+let stage = "waiting for the webview";
 const stop = (code) => {
+  app.removeAllListeners("exit");
   spawnSync("taskkill", ["/PID", String(app.pid), "/T", "/F"]);
   process.exit(code);
 };
+app.on("exit", (code) => {
+  console.error(`The app closed on its own with code ${code} while ${stage}`);
+  process.exit(1);
+});
+// The first start of WebView2 on a clean machine is slow.
 setTimeout(() => {
-  console.error("Timed out");
+  console.error(`Timed out while ${stage}`);
+  const { stdout } = spawnSync("tasklist", ["/FI", "IMAGENAME eq msedgewebview2.exe"], { encoding: "utf8" });
+  console.error(stdout);
   stop(1);
-}, 40_000);
+}, 90_000);
 
 let page;
 while (!page) {
@@ -29,6 +38,7 @@ while (!page) {
   const targets = await fetch(`http://127.0.0.1:${port}/json`).then((r) => r.json(), () => []);
   page = targets.find((t) => t.type === "page");
 }
+stage = "connecting to the page";
 const ws = new WebSocket(page.webSocketDebuggerUrl);
 await new Promise((r) => (ws.onopen = r));
 const pending = new Map();
@@ -55,6 +65,7 @@ const evaluate = async (expression) =>
 const settle = (promise) =>
   `Promise.race([${promise}.then(() => "allowed", () => "blocked"), new Promise(r => setTimeout(r, 3000, "blocked"))])`;
 
+stage = "checking the page";
 await new Promise((r) => setTimeout(r, 2500));
 const text = await evaluate("document.body.innerText");
 const checks = {

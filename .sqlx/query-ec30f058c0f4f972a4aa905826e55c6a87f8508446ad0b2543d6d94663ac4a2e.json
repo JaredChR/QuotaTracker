@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE quota_snapshot SET observed_at = ?, stale_after = ? WHERE id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": []
+  },
+  "hash": "ec30f058c0f4f972a4aa905826e55c6a87f8508446ad0b2543d6d94663ac4a2e"
+}

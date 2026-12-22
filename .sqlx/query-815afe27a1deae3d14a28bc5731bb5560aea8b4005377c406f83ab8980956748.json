@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO quota_snapshot (window_id, first_observed_at, observed_at, stale_after, used_micros,\n                   limit_micros, remaining_micros, unknown_reason, resets_at, reset_precision,\n                   reset_unknown_reason, source_class)\n                 VALUES (?1, ?2, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 11
+    },
+    "nullable": []
+  },
+  "hash": "815afe27a1deae3d14a28bc5731bb5560aea8b4005377c406f83ab8980956748"
+}

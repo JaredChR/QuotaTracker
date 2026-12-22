@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO quota_window (account_id, window_key, kind, window_minutes, scope, unit, pool_id)\n         VALUES (?, ?, ?, ?, ?, ?, ?)\n         ON CONFLICT (account_id, window_key) DO UPDATE SET kind = excluded.kind,\n           window_minutes = excluded.window_minutes, scope = excluded.scope, unit = excluded.unit,\n           pool_id = excluded.pool_id, listed = 1\n         RETURNING id",
+  "describe": {
+    "columns": [
+      {
+        "name": "id",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "quota_window",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 7
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "3686630944a78859ed978879a2b84d8d5b358627df2aa7d3575b77a72bfa28bb"
+}

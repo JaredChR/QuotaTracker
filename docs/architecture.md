@@ -44,41 +44,46 @@ flowchart LR
 pub enum Known<T> { Known(T), Unknown(UnknownReason) }
 pub enum UnknownReason { NotReported, NotSupported, NeverSynced, ParseFailed, WindowNotStarted }
 
+pub struct Amount(i64);           // non-negative millionths
 pub enum Unit { Percent, Tokens, Requests, Credits, Messages, Custom(String) }
-pub enum SourceClass { Official, Local, Undocumented, Estimated, Manual, Unavailable }
-pub enum WindowKind { Rolling { minutes: u32 }, Weekly, Monthly, Other(String) }
-pub enum ResetPrecision { Exact, Approximate, Unknown }
+pub enum SourceClass { Official, Local, Estimated, Manual }
+pub enum WindowKind { Rolling { minutes: u32 }, Weekly, Monthly, Other }
+pub enum Scope { Product, ModelGroup(String) }
+pub struct Reset { at: UtcDateTime, precision: ResetPrecision /* Exact | Approximate */ }
 
-pub struct QuotaMeasurement {
-    pub account_id: AccountId,
-    pub window_key: WindowKey,        // stable per provider, e.g. "codex/300"
-    pub window: WindowKind,
-    pub scope: Scope,                 // Product | ModelGroup(name) | Pool(PoolId)
-    pub unit: Unit,
-    pub used: Known<Decimal>,
-    pub limit: Known<Decimal>,
-    pub remaining: Known<Decimal>,
-    pub resets_at: Known<DateTime<Utc>>,
-    pub reset_precision: ResetPrecision,
-    pub source_class: SourceClass,
-    pub observed_at: DateTime<Utc>,
-    pub stale_after: DateTime<Utc>,
+pub struct QuotaWindow {
+    key: WindowKey,               // stable per provider, e.g. "codex/300"
+    kind: WindowKind,
+    scope: Scope,
+    unit: Unit,
+    pool: Option<PoolId>,         // set when the limit is shared
+}
+
+pub struct QuotaMeasurement {     // private fields, validated constructor
+    account_id: AccountId,
+    window: QuotaWindow,
+    reading: Known<Reading>,      // used, limit, remaining; at least one amount
+    reset: Known<Reset>,
+    source: SourceClass,
+    validity: Validity,           // observed_at, stale_after
 }
 ```
 
 Invariants, enforced by constructors:
 
-- Percent values outside 0-100 are rejected as `ParseFailed`, not clamped.
+- Percent values outside 0-100 are rejected, not clamped; adapters report them as `ParseFailed`.
 - `remaining` is derived only when `used` and `limit` are both known in the same unit. For
   `Percent`, the limit is 100 by definition.
 - After `resets_at` passes, the old value is not shown as current. The view becomes
   "reset, waiting for sync". The app never assumes 0% used.
 - Measurements in one `QuotaPool` are displayed and counted once.
-- `Undocumented` cannot be constructed by an adapter in v1; a registry test enforces it.
+- There is no `Undocumented` source class, so an adapter cannot use one (ADR-0005).
 
 **Availability.** An account is only as available as its tightest window, so summaries use the lowest
 known percent left among the windows that apply, and name that window. If any applicable window is
-unknown or stale, the summary says so. Accounts are sorted inside one provider: available first, then
+unknown or stale, the summary says so. When limits are split by model group, the best group decides, because
+the account is still usable through it. An exhausted account is usable again at the last reset of its
+exhausted windows. Accounts are sorted inside one provider: available first, then
 by highest availability, then nearest reset, then exhausted, then unknown. Providers are never ranked
 against each other.
 
@@ -172,7 +177,7 @@ Spike: empty Tauri 2.13.1 release build, one run, 2026-12-21. It is a floor, not
 | Cold start to tray ready | < 1.5 s | not measured |
 | Installer | < 15 MB | 1.9 MB for the empty Phase 1 app |
 | UI interaction | < 100 ms | not applicable |
-| Database after one year | < 50 MB | not measured |
+| Database after one year | < 50 MB | 18.4 MB, synthetic worst case |
 
 The dashboard budget uses **private memory**. Adding the working sets of all seven processes gave
 334.4 MB because pages shared by WebView2 are counted several times. CLI processes during a sync are

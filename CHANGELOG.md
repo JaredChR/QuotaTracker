@@ -8,3 +8,5 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - Provider feasibility study, design documents and decision records.
 - Project skeleton: Rust workspace, Tauri shell with isolation and strict CSP, React frontend in English and
   Spanish, and quality checks in CI.
+- Quota model with explicit unknown values, freshness and availability rules, and a local SQLite database with
+  backups before each migration.

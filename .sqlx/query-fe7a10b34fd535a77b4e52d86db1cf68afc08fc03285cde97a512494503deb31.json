@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "DELETE FROM quota_snapshot WHERE observed_at < ?\n             AND id NOT IN (SELECT max(id) FROM quota_snapshot GROUP BY window_id)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": []
+  },
+  "hash": "fe7a10b34fd535a77b4e52d86db1cf68afc08fc03285cde97a512494503deb31"
+}

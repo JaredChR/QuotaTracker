@@ -1,0 +1,431 @@
+use app_core::{QuotaRepository, StoreError, SyncErrorKind, SyncStatus};
+use core_domain::{
+    AccountId, Amount, Amounts, Known, PoolId, QuotaMeasurement, QuotaWindow, Reading, Reset,
+    ResetPrecision, Scope, SourceClass, Unit, UnknownReason, Validity, WindowKey, WindowKind,
+};
+use sqlx::SqliteConnection;
+use time::UtcDateTime;
+
+use crate::{Database, domain_error, instant, store_error};
+
+/// Equal values observed within this time extend the previous row. After a longer gap nobody knows
+/// what happened in between, so a new row starts.
+const MAX_GAP_SECONDS: i64 = 3600;
+
+/// Stored form of the part of a measurement that changes over time.
+#[derive(PartialEq, Eq)]
+struct Values {
+    used: Option<i64>,
+    limit: Option<i64>,
+    remaining: Option<i64>,
+    unknown_reason: Option<String>,
+    resets_at: Option<i64>,
+    reset_precision: Option<String>,
+    reset_unknown_reason: Option<String>,
+    source: String,
+}
+
+impl Values {
+    fn from_domain(m: &QuotaMeasurement) -> Self {
+        let amounts = m
+            .last_reading()
+            .known()
+            .map(Reading::amounts)
+            .unwrap_or_default();
+        let reason = |r: Option<UnknownReason>| r.map(|r| r.as_str().to_owned());
+        let reset = m.reset().known();
+        Self {
+            used: amounts.used.map(Amount::micros),
+            limit: amounts.limit.map(Amount::micros),
+            remaining: amounts.remaining.map(Amount::micros),
+            unknown_reason: reason(m.last_reading().unknown_reason()),
+            resets_at: reset.map(|r| r.at.unix_timestamp()),
+            reset_precision: reset.map(|r| precision_text(r.precision).to_owned()),
+            reset_unknown_reason: reason(m.reset().unknown_reason()),
+            source: source_text(m.source()).to_owned(),
+        }
+    }
+
+    fn reading(&self, unit: Unit) -> Result<Known<Reading>, StoreError> {
+        if let Some(reason) = &self.unknown_reason {
+            return Ok(Known::Unknown(parse_reason(reason)?));
+        }
+        let amount = |micros: Option<i64>| {
+            micros
+                .map(Amount::from_micros)
+                .transpose()
+                .map_err(domain_error)
+        };
+        let amounts = Amounts {
+            used: amount(self.used)?,
+            limit: amount(self.limit)?,
+            remaining: amount(self.remaining)?,
+        };
+        Reading::new(unit, amounts)
+            .map(Known::Known)
+            .map_err(domain_error)
+    }
+
+    fn reset(&self) -> Result<Known<Reset>, StoreError> {
+        match (
+            self.resets_at,
+            self.reset_precision.as_deref(),
+            &self.reset_unknown_reason,
+        ) {
+            (Some(at), Some(precision), None) => Ok(Known::Known(Reset {
+                at: instant(at)?,
+                precision: parse_precision(precision)?,
+            })),
+            (None, None, Some(reason)) => Ok(Known::Unknown(parse_reason(reason)?)),
+            _ => Err(StoreError::InvalidData),
+        }
+    }
+}
+
+impl QuotaRepository for Database {
+    async fn record_success(
+        &self,
+        id: AccountId,
+        measurements: &[QuotaMeasurement],
+        at: UtcDateTime,
+        next_attempt_at: Option<UtcDateTime>,
+    ) -> Result<(), StoreError> {
+        if measurements.iter().any(|m| m.account_id() != id) {
+            return Err(StoreError::InvalidData);
+        }
+        let account = id.to_string();
+        let (at, next) = (
+            at.unix_timestamp(),
+            next_attempt_at.map(UtcDateTime::unix_timestamp),
+        );
+        let mut tx = self.writer.begin().await.map_err(|e| store_error(&e))?;
+        sqlx::query!(
+            "INSERT INTO sync_status (account_id, last_attempt_at, last_success_at, next_attempt_at)
+             VALUES (?1, ?2, ?2, ?3)
+             ON CONFLICT (account_id) DO UPDATE SET last_attempt_at = excluded.last_attempt_at,
+               last_success_at = excluded.last_success_at, next_attempt_at = excluded.next_attempt_at,
+               failure_count = 0, error_kind = NULL",
+            account,
+            at,
+            next
+        )
+        .execute(&mut *tx)
+        .await
+        .map_err(|e| store_error(&e))?;
+        sqlx::query!(
+            "UPDATE quota_window SET listed = 0 WHERE account_id = ?",
+            account
+        )
+        .execute(&mut *tx)
+        .await
+        .map_err(|e| store_error(&e))?;
+        for m in measurements {
+            record(&mut tx, &account, m)
+                .await
+                .map_err(|e| store_error(&e))?;
+        }
+        tx.commit().await.map_err(|e| store_error(&e))
+    }
+
+    async fn record_failure(
+        &self,
+        id: AccountId,
+        error: SyncErrorKind,
+        at: UtcDateTime,
+        next_attempt_at: Option<UtcDateTime>,
+    ) -> Result<(), StoreError> {
+        let (account, error) = (id.to_string(), error.as_str());
+        let (at, next) = (
+            at.unix_timestamp(),
+            next_attempt_at.map(UtcDateTime::unix_timestamp),
+        );
+        sqlx::query!(
+            "INSERT INTO sync_status (account_id, last_attempt_at, failure_count, error_kind, next_attempt_at)
+             VALUES (?, ?, 1, ?, ?)
+             ON CONFLICT (account_id) DO UPDATE SET last_attempt_at = excluded.last_attempt_at,
+               failure_count = failure_count + 1, error_kind = excluded.error_kind,
+               next_attempt_at = excluded.next_attempt_at",
+            account,
+            at,
+            error,
+            next
+        )
+        .execute(&self.writer)
+        .await
+        .map_err(|e| store_error(&e))?;
+        Ok(())
+    }
+
+    async fn latest_measurements(&self) -> Result<Vec<QuotaMeasurement>, StoreError> {
+        let rows = sqlx::query!(
+            r#"SELECT w.account_id, w.window_key, w.kind, w.window_minutes, w.scope, w.unit, w.pool_id,
+                 s.observed_at, s.stale_after, s.used_micros, s.limit_micros, s.remaining_micros, s.unknown_reason,
+                 s.resets_at, s.reset_precision, s.reset_unknown_reason, s.source_class
+               FROM quota_window w
+               JOIN quota_snapshot s ON s.id = (SELECT max(id) FROM quota_snapshot WHERE window_id = w.id)
+               WHERE w.listed = 1 ORDER BY w.account_id, w.id"#
+        )
+        .fetch_all(&self.reader)
+        .await
+        .map_err(|e| store_error(&e))?;
+        rows.into_iter()
+            .map(|row| {
+                let unit = Unit::parse(&row.unit).map_err(domain_error)?;
+                let values = Values {
+                    used: row.used_micros,
+                    limit: row.limit_micros,
+                    remaining: row.remaining_micros,
+                    unknown_reason: row.unknown_reason,
+                    resets_at: row.resets_at,
+                    reset_precision: row.reset_precision,
+                    reset_unknown_reason: row.reset_unknown_reason,
+                    source: row.source_class,
+                };
+                let window = QuotaWindow {
+                    key: WindowKey::new(row.window_key).map_err(domain_error)?,
+                    kind: parse_kind(&row.kind, row.window_minutes)?,
+                    scope: Scope::parse(&row.scope).map_err(domain_error)?,
+                    unit: unit.clone(),
+                    pool: row
+                        .pool_id
+                        .map(PoolId::new)
+                        .transpose()
+                        .map_err(domain_error)?,
+                };
+                QuotaMeasurement::new(
+                    AccountId::parse(&row.account_id).map_err(domain_error)?,
+                    window,
+                    values.reading(unit)?,
+                    values.reset()?,
+                    parse_source(&values.source)?,
+                    Validity::new(instant(row.observed_at)?, instant(row.stale_after)?)
+                        .map_err(domain_error)?,
+                )
+                .map_err(domain_error)
+            })
+            .collect()
+    }
+
+    async fn sync_status(&self, id: AccountId) -> Result<SyncStatus, StoreError> {
+        let id = id.to_string();
+        let row = sqlx::query!(
+            "SELECT last_attempt_at, last_success_at, failure_count, error_kind, next_attempt_at
+             FROM sync_status WHERE account_id = ?",
+            id
+        )
+        .fetch_optional(&self.reader)
+        .await
+        .map_err(|e| store_error(&e))?;
+        let Some(row) = row else {
+            return Ok(SyncStatus::default());
+        };
+        Ok(SyncStatus {
+            last_attempt_at: Some(instant(row.last_attempt_at)?),
+            last_success_at: row.last_success_at.map(instant).transpose()?,
+            failure_count: u32::try_from(row.failure_count).map_err(|_| StoreError::InvalidData)?,
+            error: row
+                .error_kind
+                .map(|kind| SyncErrorKind::parse(&kind).ok_or(StoreError::InvalidData))
+                .transpose()?,
+            next_attempt_at: row.next_attempt_at.map(instant).transpose()?,
+        })
+    }
+
+    async fn prune_history(&self, cutoff: UtcDateTime) -> Result<u64, StoreError> {
+        let cutoff = cutoff.unix_timestamp();
+        let result = sqlx::query!(
+            "DELETE FROM quota_snapshot WHERE observed_at < ?
+             AND id NOT IN (SELECT max(id) FROM quota_snapshot GROUP BY window_id)",
+            cutoff
+        )
+        .execute(&self.writer)
+        .await
+        .map_err(|e| store_error(&e))?;
+        Ok(result.rows_affected())
+    }
+}
+
+async fn record(
+    db: &mut SqliteConnection,
+    account: &str,
+    m: &QuotaMeasurement,
+) -> Result<(), sqlx::Error> {
+    let window = m.window();
+    let (key, (kind, minutes)) = (window.key.as_str(), kind_columns(window.kind));
+    let (scope, unit) = (window.scope.to_text(), window.unit.to_text());
+    let pool = window.pool.as_ref().map(PoolId::as_str);
+    let window_id = sqlx::query_scalar!(
+        "INSERT INTO quota_window (account_id, window_key, kind, window_minutes, scope, unit, pool_id)
+         VALUES (?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT (account_id, window_key) DO UPDATE SET kind = excluded.kind,
+           window_minutes = excluded.window_minutes, scope = excluded.scope, unit = excluded.unit,
+           pool_id = excluded.pool_id, listed = 1
+         RETURNING id",
+        account,
+        key,
+        kind,
+        minutes,
+        scope,
+        unit,
+        pool
+    )
+    .fetch_one(&mut *db)
+    .await?;
+
+    let new = Values::from_domain(m);
+    let observed_at = m.validity().observed_at().unix_timestamp();
+    let stale_after = m.validity().stale_after().unix_timestamp();
+    let previous = sqlx::query!(
+        "SELECT id, observed_at, used_micros, limit_micros, remaining_micros, unknown_reason, resets_at,
+           reset_precision, reset_unknown_reason, source_class
+         FROM quota_snapshot WHERE window_id = ? ORDER BY id DESC LIMIT 1",
+        window_id
+    )
+    .fetch_optional(&mut *db)
+    .await?
+    .map(|row| {
+        let values = Values {
+            used: row.used_micros,
+            limit: row.limit_micros,
+            remaining: row.remaining_micros,
+            unknown_reason: row.unknown_reason,
+            resets_at: row.resets_at,
+            reset_precision: row.reset_precision,
+            reset_unknown_reason: row.reset_unknown_reason,
+            source: row.source_class,
+        };
+        (row.id, row.observed_at, values)
+    });
+
+    let was_exhausted = previous
+        .as_ref()
+        .is_some_and(|(_, _, old)| old.remaining == Some(0));
+    match previous {
+        // The same observation was read again, for example an unchanged status line file.
+        Some((_, at, old)) if at == observed_at && old == new => return Ok(()),
+        Some((id, at, old))
+            if (0..=MAX_GAP_SECONDS).contains(&(observed_at - at)) && old == new =>
+        {
+            sqlx::query!(
+                "UPDATE quota_snapshot SET observed_at = ?, stale_after = ? WHERE id = ?",
+                observed_at,
+                stale_after,
+                id
+            )
+            .execute(&mut *db)
+            .await?;
+        }
+        _ => {
+            sqlx::query!(
+                "INSERT INTO quota_snapshot (window_id, first_observed_at, observed_at, stale_after, used_micros,
+                   limit_micros, remaining_micros, unknown_reason, resets_at, reset_precision,
+                   reset_unknown_reason, source_class)
+                 VALUES (?1, ?2, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
+                window_id,
+                observed_at,
+                stale_after,
+                new.used,
+                new.limit,
+                new.remaining,
+                new.unknown_reason,
+                new.resets_at,
+                new.reset_precision,
+                new.reset_unknown_reason,
+                new.source
+            )
+            .execute(&mut *db)
+            .await?;
+        }
+    }
+    if new.unknown_reason.is_none() {
+        let newly_exhausted = i64::from(new.remaining == Some(0) && !was_exhausted);
+        aggregate(db, window_id, observed_at, new.used, newly_exhausted).await?;
+    }
+    Ok(())
+}
+
+/// Updates the daily row. Samples without a value never reach it, so they cannot count as zero.
+async fn aggregate(
+    db: &mut SqliteConnection,
+    window_id: i64,
+    observed_at: i64,
+    used: Option<i64>,
+    newly_exhausted: i64,
+) -> Result<(), sqlx::Error> {
+    sqlx::query!(
+        "INSERT INTO quota_daily (window_id, day_utc, max_used_micros, last_used_micros, exhausted_count, samples)
+         VALUES (?1, date(?2, 'unixepoch'), ?3, ?3, ?4, 1)
+         ON CONFLICT (window_id, day_utc) DO UPDATE SET
+           max_used_micros = coalesce(max(max_used_micros, excluded.max_used_micros), max_used_micros,
+             excluded.max_used_micros),
+           last_used_micros = coalesce(excluded.last_used_micros, last_used_micros),
+           exhausted_count = exhausted_count + excluded.exhausted_count,
+           samples = samples + 1",
+        window_id,
+        observed_at,
+        used,
+        newly_exhausted
+    )
+    .execute(db)
+    .await?;
+    Ok(())
+}
+
+const fn kind_columns(kind: WindowKind) -> (&'static str, Option<u32>) {
+    match kind {
+        WindowKind::Rolling { minutes } => ("rolling", Some(minutes)),
+        WindowKind::Weekly => ("weekly", None),
+        WindowKind::Monthly => ("monthly", None),
+        WindowKind::Other => ("other", None),
+    }
+}
+
+fn parse_kind(kind: &str, minutes: Option<i64>) -> Result<WindowKind, StoreError> {
+    match (kind, minutes) {
+        ("rolling", Some(minutes)) => u32::try_from(minutes)
+            .map(|minutes| WindowKind::Rolling { minutes })
+            .map_err(|_| StoreError::InvalidData),
+        ("weekly", None) => Ok(WindowKind::Weekly),
+        ("monthly", None) => Ok(WindowKind::Monthly),
+        ("other", None) => Ok(WindowKind::Other),
+        _ => Err(StoreError::InvalidData),
+    }
+}
+
+const fn precision_text(precision: ResetPrecision) -> &'static str {
+    match precision {
+        ResetPrecision::Exact => "exact",
+        ResetPrecision::Approximate => "approximate",
+    }
+}
+
+fn parse_precision(text: &str) -> Result<ResetPrecision, StoreError> {
+    match text {
+        "exact" => Ok(ResetPrecision::Exact),
+        "approximate" => Ok(ResetPrecision::Approximate),
+        _ => Err(StoreError::InvalidData),
+    }
+}
+
+const fn source_text(source: SourceClass) -> &'static str {
+    match source {
+        SourceClass::Official => "official",
+        SourceClass::Local => "local",
+        SourceClass::Estimated => "estimated",
+        SourceClass::Manual => "manual",
+    }
+}
+
+fn parse_source(text: &str) -> Result<SourceClass, StoreError> {
+    match text {
+        "official" => Ok(SourceClass::Official),
+        "local" => Ok(SourceClass::Local),
+        "estimated" => Ok(SourceClass::Estimated),
+        "manual" => Ok(SourceClass::Manual),
+        _ => Err(StoreError::InvalidData),
+    }
+}
+
+fn parse_reason(text: &str) -> Result<UnknownReason, StoreError> {
+    UnknownReason::parse(text).ok_or(StoreError::InvalidData)
+}

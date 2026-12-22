@@ -40,7 +40,7 @@ fields, wrong types, 10 MiB output, ANSI noise, "not signed in", old version.
 
 Independent jobs run in parallel and all must pass: Rust format and clippy (`-D warnings`), Rust tests,
 frontend lint/types/tests, dependency audit (`cargo deny`, `cargo audit`, `pnpm audit`), secret scan
-(`gitleaks`), generated types and migrations check, Windows build. Tests over 1 minute are split into
+(`gitleaks`), generated types and query metadata check, Windows build. Tests over 1 minute are split into
 shards, never skipped. End-to-end and performance suites run on each pull request to `main` and on tags.
 A tag also builds the installer with the updater signature.
 

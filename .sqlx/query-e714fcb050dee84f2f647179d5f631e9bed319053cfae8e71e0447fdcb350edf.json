@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO sync_status (account_id, last_attempt_at, last_success_at, next_attempt_at)\n             VALUES (?1, ?2, ?2, ?3)\n             ON CONFLICT (account_id) DO UPDATE SET last_attempt_at = excluded.last_attempt_at,\n               last_success_at = excluded.last_success_at, next_attempt_at = excluded.next_attempt_at,\n               failure_count = 0, error_kind = NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": []
+  },
+  "hash": "e714fcb050dee84f2f647179d5f631e9bed319053cfae8e71e0447fdcb350edf"
+}

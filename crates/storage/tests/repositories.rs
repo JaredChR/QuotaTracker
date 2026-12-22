@@ -1,0 +1,547 @@
+//! Repository behaviour on real temporary database files.
+
+#![allow(clippy::unwrap_used)] // Helpers of a test crate are not covered by `allow-unwrap-in-tests`.
+
+use std::path::PathBuf;
+
+use app_core::{
+    Account, AccountChanges, AccountRepository, QuotaRepository, SettingsRepository, StoreError,
+    SyncErrorKind,
+};
+use core_domain::{
+    AccountId, Alias, Amount, Amounts, Known, PoolId, ProviderId, QuotaMeasurement, QuotaWindow,
+    Reading, Reset, ResetPrecision, Scope, SourceClass, Unit, UnknownReason, Validity, WindowKey,
+    WindowKind,
+};
+use sqlx::{Connection, SqliteConnection, sqlite::SqliteConnectOptions};
+use storage::{Database, OpenError, list_backups, restore_backup};
+use tempfile::TempDir;
+use time::UtcDateTime;
+
+const DAY: i64 = 86_400;
+const T0: i64 = 1_800_000_000 - 1_800_000_000 % DAY;
+
+struct Fixture {
+    dir: TempDir,
+    db: Database,
+}
+
+impl Fixture {
+    async fn new() -> Self {
+        let dir = TempDir::new().unwrap();
+        let db = open(&dir).await.unwrap();
+        Self { dir, db }
+    }
+
+    fn file(&self) -> PathBuf {
+        file(&self.dir)
+    }
+
+    /// Independent connection, to inspect what is really stored.
+    async fn raw(&self) -> SqliteConnection {
+        SqliteConnection::connect_with(&SqliteConnectOptions::new().filename(self.file()))
+            .await
+            .unwrap()
+    }
+
+    async fn count(&self, table: &'static str) -> i64 {
+        let sql = sqlx::AssertSqlSafe(format!("SELECT count(*) FROM {table}"));
+        sqlx::query_scalar(sql)
+            .fetch_one(&mut self.raw().await)
+            .await
+            .unwrap()
+    }
+
+    async fn account(&self, alias: &str) -> AccountId {
+        let account = account(alias);
+        self.db.add_account(&account).await.unwrap();
+        account.id
+    }
+
+    async fn record(&self, id: AccountId, measurements: &[QuotaMeasurement], seconds: i64) {
+        self.db
+            .record_success(id, measurements, at(seconds), None)
+            .await
+            .unwrap();
+    }
+}
+
+fn file(dir: &TempDir) -> PathBuf {
+    dir.path().join("data").join("cupo.sqlite")
+}
+
+async fn open(dir: &TempDir) -> Result<Database, OpenError> {
+    Database::open(&file(dir), &dir.path().join("backups"), at(T0)).await
+}
+
+fn at(seconds: i64) -> UtcDateTime {
+    UtcDateTime::from_unix_timestamp(seconds).unwrap()
+}
+
+fn account(alias: &str) -> Account {
+    Account {
+        id: AccountId::new(uuid::Uuid::new_v4()),
+        provider_id: ProviderId::new("codex").unwrap(),
+        alias: Alias::new(alias).unwrap(),
+        color: "teal".into(),
+        secret_ref: None,
+        identity_hash: Some(format!("hash of {alias}")),
+        paused: false,
+        created_at: at(T0),
+    }
+}
+
+fn window(key: &str, unit: Unit) -> QuotaWindow {
+    QuotaWindow {
+        key: WindowKey::new(key).unwrap(),
+        kind: WindowKind::Rolling { minutes: 300 },
+        scope: Scope::Product,
+        unit,
+        pool: None,
+    }
+}
+
+fn measure(
+    id: AccountId,
+    window: QuotaWindow,
+    reading: Known<Reading>,
+    observed: i64,
+) -> QuotaMeasurement {
+    let reset = Known::Known(Reset {
+        at: at(T0 + 400 * DAY),
+        precision: ResetPrecision::Exact,
+    });
+    let validity = Validity::new(at(observed), at(observed + 600)).unwrap();
+    QuotaMeasurement::new(id, window, reading, reset, SourceClass::Official, validity).unwrap()
+}
+
+fn used(id: AccountId, percent: u32, observed: i64) -> QuotaMeasurement {
+    let used = Some(Amount::from_f64(percent.into()).unwrap());
+    let reading = Reading::new(
+        Unit::Percent,
+        Amounts {
+            used,
+            ..Amounts::default()
+        },
+    )
+    .unwrap();
+    measure(
+        id,
+        window("codex/300", Unit::Percent),
+        Known::Known(reading),
+        observed,
+    )
+}
+
+fn unknown(id: AccountId, observed: i64) -> QuotaMeasurement {
+    measure(
+        id,
+        window("codex/300", Unit::Percent),
+        Known::Unknown(UnknownReason::ParseFailed),
+        observed,
+    )
+}
+
+#[tokio::test]
+async fn accounts_round_trip_and_reject_duplicates() {
+    let f = Fixture::new().await;
+    let mut first = account("Personal");
+    first.secret_ref = Some("cupo/1".into());
+    f.db.add_account(&first).await.unwrap();
+    assert_eq!(f.db.list_accounts().await.unwrap(), [first.clone()]);
+
+    let same_alias = Account {
+        identity_hash: None,
+        ..account("Personal")
+    };
+    assert_eq!(
+        f.db.add_account(&same_alias).await,
+        Err(StoreError::Duplicate)
+    );
+    let same_identity = Account {
+        identity_hash: first.identity_hash.clone(),
+        ..account("Other")
+    };
+    assert_eq!(
+        f.db.add_account(&same_identity).await,
+        Err(StoreError::Duplicate)
+    );
+
+    let changes = AccountChanges {
+        alias: Alias::new("Trabajo ñ").unwrap(),
+        color: "plum".into(),
+        paused: true,
+    };
+    f.db.update_account(first.id, &changes).await.unwrap();
+    let stored = f.db.list_accounts().await.unwrap().remove(0);
+    assert_eq!(
+        (stored.alias, stored.color, stored.paused),
+        (changes.alias.clone(), changes.color.clone(), true)
+    );
+
+    let missing = AccountId::new(uuid::Uuid::new_v4());
+    assert_eq!(
+        f.db.update_account(missing, &changes).await,
+        Err(StoreError::NotFound)
+    );
+    assert_eq!(
+        f.db.delete_account(missing).await,
+        Err(StoreError::NotFound)
+    );
+}
+
+#[tokio::test]
+async fn deleting_an_account_leaves_no_rows_and_no_text_in_the_files() {
+    const CANARY: &str = "canary-alias-7f3a";
+    let f = Fixture::new().await;
+    let id = f.account(CANARY).await;
+    let kept = f.account("Other").await;
+    f.record(id, &[used(id, 100, T0)], T0).await;
+    f.record(kept, &[used(kept, 5, T0)], T0).await;
+    f.db.record_failure(id, SyncErrorKind::Timeout, at(T0), None)
+        .await
+        .unwrap();
+    let mut raw = f.raw().await;
+    let text = id.to_string();
+    sqlx::query("INSERT INTO subscription (account_id, plan) VALUES (?, 'plus')")
+        .bind(&text)
+        .execute(&mut raw)
+        .await
+        .unwrap();
+    sqlx::query("INSERT INTO alert_event (account_id, window_id, kind, dedup_key, raised_at) VALUES (?, 1, 'x', 'x', 1)")
+        .bind(&text)
+        .execute(&mut raw)
+        .await
+        .unwrap();
+    raw.close().await.unwrap();
+
+    f.db.delete_account(id).await.unwrap();
+
+    for (table, rows) in [
+        ("account", 1),
+        ("quota_window", 1),
+        ("quota_snapshot", 1),
+        ("quota_daily", 1),
+        ("sync_status", 1),
+        ("subscription", 0),
+        ("alert_event", 0),
+    ] {
+        assert_eq!(f.count(table).await, rows, "{table}");
+    }
+    f.db.close().await;
+    for entry in std::fs::read_dir(f.file().parent().unwrap()).unwrap() {
+        let bytes = std::fs::read(entry.unwrap().path()).unwrap();
+        assert!(!bytes.windows(CANARY.len()).any(|w| w == CANARY.as_bytes()));
+    }
+}
+
+#[tokio::test]
+async fn every_kind_of_measurement_survives_storage() {
+    let f = Fixture::new().await;
+    let id = f.account("a").await;
+    let credits = |used, limit| Amounts {
+        used,
+        limit,
+        remaining: None,
+    };
+    let some = |micros| Some(Amount::from_micros(micros).unwrap());
+    let validity = Validity::new(at(T0), at(T0)).unwrap();
+    let build = |window, reading, reset, source| {
+        QuotaMeasurement::new(id, window, reading, reset, source, validity).unwrap()
+    };
+    let approximate = Known::Known(Reset {
+        at: at(T0 + 5),
+        precision: ResetPrecision::Approximate,
+    });
+    let all = vec![
+        used(id, 0, T0),
+        build(
+            QuotaWindow {
+                kind: WindowKind::Monthly,
+                scope: Scope::ModelGroup("Claude: GPT".into()),
+                pool: Some(PoolId::new("shared").unwrap()),
+                ..window("limit-unknown", Unit::Credits)
+            },
+            Known::Known(Reading::new(Unit::Credits, credits(some(1), None)).unwrap()),
+            Known::Unknown(UnknownReason::WindowNotStarted),
+            SourceClass::Local,
+        ),
+        build(
+            QuotaWindow {
+                kind: WindowKind::Weekly,
+                ..window("overspent", Unit::Custom("x".into()))
+            },
+            Known::Known(
+                Reading::new(Unit::Custom("x".into()), credits(some(i64::MAX), some(3))).unwrap(),
+            ),
+            approximate,
+            SourceClass::Manual,
+        ),
+        build(
+            QuotaWindow {
+                kind: WindowKind::Other,
+                ..window("nothing", Unit::Tokens)
+            },
+            Known::Unknown(UnknownReason::NotReported),
+            Known::Unknown(UnknownReason::NotReported),
+            SourceClass::Estimated,
+        ),
+    ];
+    f.record(id, &all, T0).await;
+    assert_eq!(f.db.latest_measurements().await.unwrap(), all);
+}
+
+#[tokio::test]
+async fn equal_values_extend_one_row_and_gaps_start_another() {
+    let f = Fixture::new().await;
+    let id = f.account("a").await;
+    for minute in 0..5 {
+        f.record(id, &[used(id, 10, T0 + minute * 300)], T0).await;
+    }
+    assert_eq!(f.count("quota_snapshot").await, 1);
+    let span: (i64, i64) =
+        sqlx::query_as("SELECT first_observed_at, observed_at FROM quota_snapshot")
+            .fetch_one(&mut f.raw().await)
+            .await
+            .unwrap();
+    assert_eq!(span, (T0, T0 + 1200));
+
+    // The same observation read again adds nothing, however late.
+    f.record(id, &[used(id, 10, T0 + 1200)], T0 + 9000).await;
+    f.record(id, &[used(id, 11, T0 + 1500)], T0).await;
+    assert_eq!(f.count("quota_snapshot").await, 2);
+    f.record(id, &[used(id, 11, T0 + 1500 + 3601)], T0).await;
+    assert_eq!(f.count("quota_snapshot").await, 3);
+}
+
+#[tokio::test]
+async fn after_the_clock_moves_back_the_newest_reading_still_wins() {
+    let f = Fixture::new().await;
+    let id = f.account("a").await;
+    f.record(id, &[used(id, 10, T0 + 5000)], T0).await;
+    let corrected = used(id, 20, T0);
+    f.record(id, std::slice::from_ref(&corrected), T0).await;
+    assert_eq!(f.db.latest_measurements().await.unwrap(), [corrected]);
+}
+
+#[tokio::test]
+async fn windows_that_are_no_longer_reported_are_hidden_but_kept() {
+    let f = Fixture::new().await;
+    let id = f.account("a").await;
+    let old = measure(
+        id,
+        window("old", Unit::Percent),
+        Known::Unknown(UnknownReason::NotReported),
+        T0,
+    );
+    f.record(id, &[used(id, 1, T0), old.clone()], T0).await;
+    f.record(id, &[used(id, 1, T0 + 60)], T0).await;
+    assert_eq!(
+        f.db.latest_measurements().await.unwrap(),
+        [used(id, 1, T0 + 60)]
+    );
+    f.record(id, &[used(id, 1, T0 + 60), old], T0).await;
+    assert_eq!(f.db.latest_measurements().await.unwrap().len(), 2);
+    assert_eq!(f.count("quota_window").await, 2);
+}
+
+#[tokio::test]
+async fn a_failure_keeps_the_last_value_and_a_success_clears_it() {
+    let f = Fixture::new().await;
+    let id = f.account("a").await;
+    assert_eq!(
+        f.db.sync_status(id).await.unwrap(),
+        app_core::SyncStatus::default()
+    );
+    f.record(id, &[used(id, 40, T0)], T0).await;
+    for i in 1..=2 {
+        let next = Some(at(T0 + 100));
+        f.db.record_failure(id, SyncErrorKind::AuthExpired, at(T0 + i), next)
+            .await
+            .unwrap();
+    }
+    let status = f.db.sync_status(id).await.unwrap();
+    assert_eq!(
+        (status.failure_count, status.error),
+        (2, Some(SyncErrorKind::AuthExpired))
+    );
+    assert_eq!(
+        (status.last_attempt_at, status.last_success_at),
+        (Some(at(T0 + 2)), Some(at(T0)))
+    );
+    assert_eq!(status.next_attempt_at, Some(at(T0 + 100)));
+    assert_eq!(
+        f.db.latest_measurements().await.unwrap(),
+        [used(id, 40, T0)]
+    );
+
+    f.record(id, &[used(id, 41, T0 + 9)], T0 + 9).await;
+    let status = f.db.sync_status(id).await.unwrap();
+    assert_eq!(
+        (status.failure_count, status.error, status.next_attempt_at),
+        (0, None, None)
+    );
+
+    let missing = AccountId::new(uuid::Uuid::new_v4());
+    let result =
+        f.db.record_failure(missing, SyncErrorKind::Offline, at(T0), None)
+            .await;
+    assert_eq!(result, Err(StoreError::NotFound));
+}
+
+#[tokio::test]
+async fn a_measurement_of_another_account_is_refused() {
+    let f = Fixture::new().await;
+    let (a, b) = (f.account("a").await, f.account("b").await);
+    let result =
+        f.db.record_success(a, &[used(a, 1, T0), used(b, 2, T0)], at(T0), None)
+            .await;
+    assert_eq!(result, Err(StoreError::InvalidData));
+    assert_eq!(f.count("quota_window").await, 0);
+    assert_eq!(f.count("sync_status").await, 0);
+}
+
+#[tokio::test]
+async fn daily_rows_never_count_unknown_as_a_value() {
+    let f = Fixture::new().await;
+    let id = f.account("a").await;
+    f.record(id, &[unknown(id, T0)], T0).await;
+    assert_eq!(f.count("quota_daily").await, 0);
+    let day = [(100, 1), (100, 2), (30, 3), (100, 4), (60, 5)];
+    for (percent, second) in day {
+        f.record(id, &[used(id, percent, T0 + second)], T0).await;
+    }
+    f.record(id, &[unknown(id, T0 + 6)], T0).await;
+    f.record(id, &[used(id, 2, T0 + DAY)], T0).await;
+    let rows: Vec<(i64, i64, i64, i64)> = sqlx::query_as(
+        "SELECT max_used_micros, last_used_micros, exhausted_count, samples FROM quota_daily ORDER BY day_utc",
+    )
+    .fetch_all(&mut f.raw().await)
+    .await
+    .unwrap();
+    assert_eq!(
+        rows,
+        [
+            (100_000_000, 60_000_000, 2, 5),
+            (2_000_000, 2_000_000, 0, 1)
+        ]
+    );
+}
+
+#[tokio::test]
+async fn pruning_keeps_the_latest_value_and_the_daily_rows() {
+    let f = Fixture::new().await;
+    let id = f.account("a").await;
+    for day in 0..3 {
+        f.record(
+            id,
+            &[used(id, 10 + u32::try_from(day).unwrap(), T0 + day * DAY)],
+            T0,
+        )
+        .await;
+    }
+    assert_eq!(f.db.prune_history(at(T0 + DAY)).await.unwrap(), 1);
+    assert_eq!(f.db.prune_history(at(T0 + 300 * DAY)).await.unwrap(), 1);
+    assert_eq!(
+        f.db.latest_measurements().await.unwrap(),
+        [used(id, 12, T0 + 2 * DAY)]
+    );
+    assert_eq!(f.count("quota_daily").await, 3);
+}
+
+#[tokio::test]
+async fn settings_are_replaced() {
+    let f = Fixture::new().await;
+    assert_eq!(f.db.setting("theme").await.unwrap(), None);
+    f.db.set_setting("theme", "dark").await.unwrap();
+    f.db.set_setting("theme", "'; DROP TABLE setting; --")
+        .await
+        .unwrap();
+    assert_eq!(
+        f.db.setting("theme").await.unwrap().as_deref(),
+        Some("'; DROP TABLE setting; --")
+    );
+}
+
+#[tokio::test]
+async fn data_survives_reopening_without_needless_backups() {
+    let f = Fixture::new().await;
+    f.account("a").await;
+    f.db.close().await;
+    let db = open(&f.dir).await.unwrap();
+    assert_eq!(db.list_accounts().await.unwrap().len(), 1);
+    assert_eq!(
+        list_backups(&f.dir.path().join("backups")).unwrap(),
+        Vec::<PathBuf>::new()
+    );
+}
+
+#[tokio::test]
+async fn a_newer_database_is_not_touched() {
+    let f = Fixture::new().await;
+    f.account("a").await;
+    sqlx::query("UPDATE _sqlx_migrations SET version = 9999")
+        .execute(&mut f.raw().await)
+        .await
+        .unwrap();
+    f.db.close().await;
+    let before = std::fs::read(f.file()).unwrap();
+    assert!(matches!(open(&f.dir).await, Err(OpenError::NewerVersion)));
+    assert_eq!(std::fs::read(f.file()).unwrap(), before);
+}
+
+#[tokio::test]
+async fn a_pending_migration_makes_a_backup_and_three_are_kept() {
+    let f = Fixture::new().await;
+    f.account("a").await;
+    // Pretend that the file comes from before migration 1. Applying it again fails, which also shows
+    // that a failed migration leaves the data and the backup in place.
+    sqlx::query("UPDATE _sqlx_migrations SET version = 0")
+        .execute(&mut f.raw().await)
+        .await
+        .unwrap();
+    f.db.close().await;
+    let backups = f.dir.path().join("backups");
+    std::fs::create_dir(&backups).unwrap();
+    std::fs::write(backups.join("mine.sqlite"), "user file").unwrap();
+    for _ in 0..5 {
+        assert!(open(&f.dir).await.is_err());
+    }
+    let found = list_backups(&backups).unwrap();
+    assert_eq!(found.len(), 3);
+    assert!(found[0] > found[1]);
+    assert!(backups.join("mine.sqlite").exists());
+    let mut copy = SqliteConnection::connect_with(&SqliteConnectOptions::new().filename(&found[0]))
+        .await
+        .unwrap();
+    let rows: i64 = sqlx::query_scalar("SELECT count(*) FROM account")
+        .fetch_one(&mut copy)
+        .await
+        .unwrap();
+    assert_eq!((rows, f.count("account").await), (1, 1));
+}
+
+#[tokio::test]
+async fn a_damaged_file_is_kept_and_a_backup_can_replace_it() {
+    let f = Fixture::new().await;
+    f.account("a").await;
+    f.db.close().await;
+    let backup = f.dir.path().join("cupo-000000000001.sqlite");
+    std::fs::copy(f.file(), &backup).unwrap();
+
+    // A broken header and a page overwritten in the middle are different failures.
+    let healthy = std::fs::read(f.file()).unwrap();
+    let mut torn = healthy.clone();
+    torn[4096..].fill(0xAB);
+    for damaged in [vec![0xAB; 8192], torn] {
+        std::fs::write(f.file(), &damaged).unwrap();
+        assert!(matches!(open(&f.dir).await, Err(OpenError::Damaged)));
+        assert_eq!(std::fs::read(f.file()).unwrap(), damaged);
+
+        let kept = restore_backup(&f.file(), &backup, at(T0)).unwrap();
+        assert_eq!(std::fs::read(kept).unwrap(), damaged);
+        let db = open(&f.dir).await.unwrap();
+        assert_eq!(db.list_accounts().await.unwrap().len(), 1);
+        db.close().await;
+    }
+}

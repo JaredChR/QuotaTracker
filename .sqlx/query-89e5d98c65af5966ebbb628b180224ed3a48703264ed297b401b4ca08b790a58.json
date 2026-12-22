@@ -1,0 +1,218 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT w.account_id, w.window_key, w.kind, w.window_minutes, w.scope, w.unit, w.pool_id,\n                 s.observed_at, s.stale_after, s.used_micros, s.limit_micros, s.remaining_micros, s.unknown_reason,\n                 s.resets_at, s.reset_precision, s.reset_unknown_reason, s.source_class\n               FROM quota_window w\n               JOIN quota_snapshot s ON s.id = (SELECT max(id) FROM quota_snapshot WHERE window_id = w.id)\n               WHERE w.listed = 1 ORDER BY w.account_id, w.id",
+  "describe": {
+    "columns": [
+      {
+        "name": "account_id",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "quota_window",
+            "name": "account_id"
+          }
+        }
+      },
+      {
+        "name": "window_key",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "quota_window",
+            "name": "window_key"
+          }
+        }
+      },
+      {
+        "name": "kind",
+        "ordinal": 2,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "quota_window",
+            "name": "kind"
+          }
+        }
+      },
+      {
+        "name": "window_minutes",
+        "ordinal": 3,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "quota_window",
+            "name": "window_minutes"
+          }
+        }
+      },
+      {
+        "name": "scope",
+        "ordinal": 4,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "quota_window",
+            "name": "scope"
+          }
+        }
+      },
+      {
+        "name": "unit",
+        "ordinal": 5,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "quota_window",
+            "name": "unit"
+          }
+        }
+      },
+      {
+        "name": "pool_id",
+        "ordinal": 6,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "quota_window",
+            "name": "pool_id"
+          }
+        }
+      },
+      {
+        "name": "observed_at",
+        "ordinal": 7,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "quota_snapshot",
+            "name": "observed_at"
+          }
+        }
+      },
+      {
+        "name": "stale_after",
+        "ordinal": 8,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "quota_snapshot",
+            "name": "stale_after"
+          }
+        }
+      },
+      {
+        "name": "used_micros",
+        "ordinal": 9,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "quota_snapshot",
+            "name": "used_micros"
+          }
+        }
+      },
+      {
+        "name": "limit_micros",
+        "ordinal": 10,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "quota_snapshot",
+            "name": "limit_micros"
+          }
+        }
+      },
+      {
+        "name": "remaining_micros",
+        "ordinal": 11,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "quota_snapshot",
+            "name": "remaining_micros"
+          }
+        }
+      },
+      {
+        "name": "unknown_reason",
+        "ordinal": 12,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "quota_snapshot",
+            "name": "unknown_reason"
+          }
+        }
+      },
+      {
+        "name": "resets_at",
+        "ordinal": 13,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "quota_snapshot",
+            "name": "resets_at"
+          }
+        }
+      },
+      {
+        "name": "reset_precision",
+        "ordinal": 14,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "quota_snapshot",
+            "name": "reset_precision"
+          }
+        }
+      },
+      {
+        "name": "reset_unknown_reason",
+        "ordinal": 15,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "quota_snapshot",
+            "name": "reset_unknown_reason"
+          }
+        }
+      },
+      {
+        "name": "source_class",
+        "ordinal": 16,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "quota_snapshot",
+            "name": "source_class"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 0
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      true,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false
+    ]
+  },
+  "hash": "89e5d98c65af5966ebbb628b180224ed3a48703264ed297b401b4ca08b790a58"
+}
