@@ -73,6 +73,20 @@
     "start": "Start",
     "autostart": "Start with Windows, only in the tray"
   },
+  "updates": {
+    "title": "Updates",
+    "ask": "Look for new versions once a day?",
+    "yes": "Yes",
+    "no": "No",
+    "automatic": "Look for new versions once a day",
+    "privacy": "Argos only asks GitHub and sends nothing about your accounts. It never installs anything without your click.",
+    "check": "Look now",
+    "checking": "Looking…",
+    "latest": "You have the latest version. Checked: {{date}}",
+    "available": "There is a new version: {{version}}",
+    "install": "Install {{version}} and restart",
+    "installing": "Downloading and checking the signature…"
+  },
   "storage": {
     "damaged": {
       "title": "The local data is damaged",
@@ -289,7 +303,9 @@
     "status_line_off": "Your settings of Claude Code turn off every status line (disableAllHooks).",
     "invalid_time": "That time is not valid.",
     "invalid_plan": "Check the name, the price and the date of the plan.",
-    "export": "The file could not be written in your Downloads folder."
+    "export": "The file could not be written in your Downloads folder.",
+    "update_failed": "The new version could not be obtained. Argos did not change. Try again later.",
+    "update_refused": "The new version has no valid signature, so Argos did not install it. Do not install it by hand."
   },
   "signIn": {
     "waiting": "Complete the sign-in in your browser.",

@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { AdvisorSettings } from "./components/Advisor";
 import { AlertSettings } from "./components/AlertSettings";
 import { Choice, FormError, Section } from "./components/console";
+import { UpdateSettings, type useUpdates } from "./components/Updates";
 import type { Preferences } from "./generated/Preferences";
 import { changeLocale } from "./i18n";
 import { getAutostart, setAutostart, setPreferences } from "./ipc";
@@ -14,10 +15,12 @@ const LANGUAGES = ["auto", "es", "en"] as const;
 
 interface Props {
   preferences: Preferences;
+  updates: ReturnType<typeof useUpdates>;
+  now: number;
   onChange: (preferences: Preferences) => void;
 }
 
-export function Settings({ preferences, onChange }: Props) {
+export function Settings({ preferences, updates, now, onChange }: Props) {
   const { t } = useTranslation();
   const [result, setResult] = useState<"saved" | "failed">();
 
@@ -60,6 +63,9 @@ export function Settings({ preferences, onChange }: Props) {
       </Section>
       <Section title={t("settings.start")}>
         <Autostart />
+      </Section>
+      <Section title={t("updates.title")}>
+        <UpdateSettings updates={updates} now={now} />
       </Section>
     </>
   );

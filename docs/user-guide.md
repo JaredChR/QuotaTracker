@@ -50,6 +50,11 @@ first for each task. On the page of an account you set its reserve and its prior
 In Settings you choose the percentages, the resets, the problems and the quiet hours. Windows shows notifications
 only when Argos was installed with its installer.
 
+## Updates
+
+Argos asks once whether to look for new versions every day. You can change it in Settings, or look now. It only asks
+GitHub, and installs a version only after your click and with a valid signature.
+
 ## Your data
 
 Everything is in `%LOCALAPPDATA%\dev.argos.desktop`. Keys and sessions are in Windows Credential Manager. Argos has no

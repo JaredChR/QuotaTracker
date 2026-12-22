@@ -19,6 +19,7 @@ import type { SignInCode } from "./generated/SignInCode";
 import type { StatusLineView } from "./generated/StatusLineView";
 import type { SyncResult } from "./generated/SyncResult";
 import type { ToolView } from "./generated/ToolView";
+import type { UpdateView } from "./generated/UpdateView";
 
 export const getAppInfo = () => invoke<AppInfo>("app_info");
 export const getPreferences = () => invoke<Appearance>("get_preferences");
@@ -29,6 +30,14 @@ export const hidePopover = () => invoke<undefined>("hide_popover");
 export const getAutostart = () => invoke<boolean>("get_autostart");
 export const setAutostart = (enabled: boolean) => invoke<undefined>("set_autostart", { enabled });
 export const repairStorage = () => invoke<undefined>("repair_storage");
+/** What is already known about new versions. It does not use the network. */
+export const getUpdates = () => invoke<UpdateView>("get_updates");
+export const setAutomaticUpdates = (enabled: boolean) =>
+  invoke<undefined>("set_automatic_updates", { enabled });
+export const checkUpdates = () => invoke<UpdateView>("check_updates");
+/** Closes the app, installs the version that was found and opens the app again. */
+export const installUpdate = () => invoke<undefined>("install_update");
+export const onUpdateChanged = (callback: () => void) => listen("update_changed", callback);
 
 export const listOverview = () => invoke<Overview>("list_overview");
 /** Calls back each time the overview changes. Returns how to stop. */

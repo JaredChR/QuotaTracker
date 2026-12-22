@@ -66,6 +66,12 @@ beforeEach(async () => {
     ),
   );
   vi.mocked(ipc.getAutostart).mockResolvedValue(false);
+  vi.mocked(ipc.getUpdates).mockResolvedValue({
+    automatic: false,
+    available: null,
+    checkedAt: null,
+  });
+  vi.mocked(ipc.onUpdateChanged).mockResolvedValue(() => undefined);
   vi.mocked(ipc.getAlertSettings).mockResolvedValue({
     notify: true,
     thresholds: [50, 75, 90, 100],
@@ -521,6 +527,43 @@ describe("adding an account", () => {
     await waitFor(() => {
       expect(screen.queryByText(/no longer runs Argos/)).toBeNull();
     });
+  });
+
+  it("asks once about the daily check, and only with accounts", async () => {
+    const undecided = { automatic: null, available: null, checkedAt: null };
+    vi.mocked(ipc.getUpdates).mockResolvedValue(undecided);
+    vi.mocked(ipc.setAutomaticUpdates).mockResolvedValue(undefined);
+    const { unmount } = await start();
+    expect(screen.queryByText("Look for new versions once a day?")).toBeNull();
+    unmount();
+    accounts = all();
+    await start();
+    expect(await screen.findByText("Look for new versions once a day?")).toBeDefined();
+    await expectAccessible();
+    fireEvent.click(button("No"));
+    await waitFor(() => {
+      expect(screen.queryByText("Look for new versions once a day?")).toBeNull();
+    });
+    expect(ipc.setAutomaticUpdates).toHaveBeenCalledExactlyOnceWith(false);
+    expect(ipc.checkUpdates).not.toHaveBeenCalled();
+  });
+
+  it("finds a new version and installs it only after a click", async () => {
+    const found = { automatic: false, available: "0.2.0", checkedAt: Date.now() };
+    vi.mocked(ipc.checkUpdates).mockRejectedValueOnce("offline").mockResolvedValueOnce(found);
+    vi.mocked(ipc.installUpdate).mockRejectedValue("update_refused");
+    await start();
+    press("4");
+    fireEvent.click(await screen.findByRole("button", { name: "Look now" }));
+    expect(await screen.findByText(/no connection/)).toBeDefined();
+    fireEvent.click(button("Look now"));
+    expect(await screen.findByText("There is a new version: 0.2.0")).toBeDefined();
+    await expectAccessible();
+    // It stays visible on the other pages.
+    press("1");
+    expect(ipc.installUpdate).not.toHaveBeenCalled();
+    fireEvent.click(button("Install 0.2.0 and restart"));
+    expect(await screen.findByText(/no valid signature/)).toBeDefined();
   });
 
   it("records typed values and refuses the ones that are not numbers", async () => {

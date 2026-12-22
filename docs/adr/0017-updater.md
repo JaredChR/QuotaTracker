@@ -1,19 +1,31 @@
 # ADR-0017: Automatic updates
 
-Status: proposed, waits for the owner · 2026-12-22
+Status: accepted by the owner, who created the key · 2026-12-22
 
-**Context.** ADR-0008 chose the Tauri updater with its own signing key. The key identifies every future version: whoever
-has it can install programs on each computer with the app, and losing it ends the updates. Creating it, keeping it and
-publishing releases are decisions of the owner. So Phase 10 does not include the updater.
+**Context.** ADR-0008 chose the Tauri updater with its own signing key. Whoever has the key can install programs on each
+computer with the app, and losing it ends the updates.
 
-**Proposal.**
-- `tauri-plugin-updater` 2 with one address: `latest.json` of the latest release on GitHub. It adds `github.com` and
-  the host of its downloads to the network surface.
-- The app asks once a day, off until the user accepts it, and never installs without a click.
-- The owner creates the key with a password on their own computer (`pnpm tauri signer generate`), keeps an offline copy,
-  and adds it to a protected GitHub environment. Only the public half is in the repository.
-- Before the first release: test that a changed installer and one signed with another key are refused.
+**Decision.**
+- `tauri-plugin-updater` 2 asks one address: `latest.json` of the latest release of this repository. The app asks the
+  user once whether to look every day; until then, and after a "no", it only looks when the user clicks.
+- It never installs without a click.
+- The signature must be of the owner's key and must include the version (`requireSignedVersion`). `latest.json` itself is
+  not signed, so without this an old installer could pass as a new one.
+- `latest.json` cannot choose the address either: only releases of this repository, over HTTPS, and only redirects to the
+  two hosts from which GitHub serves them.
+- The page has no access to the plugin. It has four commands, without parameters except on or off.
+- GitHub builds without secrets. A second job, which needs the approval of the owner, signs the finished installer and
+  makes a draft. The owner publishes it. See `docs/releasing.md`.
+
+**Alternatives.** Signing only on the computer of the owner keeps the key out of GitHub, but each release then depends on
+that computer and on doing every step right by hand. Building and signing in one job would show the key to the code of
+every dependency.
+
+**Consequences.** New dependencies with network and native code: the plugin, `minisign-verify` and `ring`. New hosts:
+`github.com`, `release-assets.githubusercontent.com` and `objects.githubusercontent.com`; GitHub sees the IP address.
+Windows still warns about the first installation, because this signature is not Authenticode.
 
 The first version is 0.1.0 (decided by the owner on 2026-12-22).
 
-**Until then.** The user downloads each new installer. It keeps the data and the connection with Claude Code (tested).
+Sources (2026-12-22): source code of `tauri-plugin-updater` 2.14.1 · https://v2.tauri.app/plugin/updater/ · the redirect of
+a public GitHub release.

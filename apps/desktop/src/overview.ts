@@ -111,6 +111,8 @@ const ERRORS: Record<CommandError, true> = {
   autostart: true,
   invalid_plan: true,
   export: true,
+  update_failed: true,
+  update_refused: true,
 };
 
 /** The cause of a failed command. Anything unexpected is a defect, not a cause of the user. */

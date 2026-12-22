@@ -37,6 +37,10 @@ fn main() {
         "get_autostart",
         "set_autostart",
         "repair_storage",
+        "get_updates",
+        "set_automatic_updates",
+        "check_updates",
+        "install_update",
         "open_dashboard",
         "hide_popover",
     ]);

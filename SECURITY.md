@@ -12,7 +12,7 @@ vulnerabilities, and never include tokens, keys or full CLI output.
 - The app stores one kind of secret, OpenCode API keys, in Windows Credential Manager.
 - Official CLIs keep their own sessions.
 - All app requests use verified TLS and a host allowlist. Traffic from official CLIs is outside it.
-- There is no automatic update yet. When there is one, it will require a valid signature.
+- Updates are optional, need a click, and are refused without the signature of the owner for that exact version.
 
 ## Not protected
 

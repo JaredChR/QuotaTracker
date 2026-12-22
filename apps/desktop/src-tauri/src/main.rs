@@ -12,6 +12,7 @@ mod state;
 mod texts;
 mod tools;
 mod uninstall;
+mod updates;
 
 use std::path::PathBuf;
 
@@ -47,7 +48,9 @@ fn main() -> tauri::Result<()> {
             MacosLauncher::LaunchAgent,
             Some(vec![TRAY_ONLY]),
         ))
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(shell::PopoverState::default())
+        .manage(updates::Updates::default())
         .invoke_handler(tauri::generate_handler![
             ipc::app_info,
             ipc::get_preferences,
@@ -85,7 +88,11 @@ fn main() -> tauri::Result<()> {
             insights::list_plans,
             insights::set_subscription,
             insights::set_account_rule,
-            insights::export_history
+            insights::export_history,
+            updates::get_updates,
+            updates::set_automatic_updates,
+            updates::check_updates,
+            updates::install_update
         ])
         .setup(|app| Ok(start(app)?))
         .build(context)?;
@@ -126,6 +133,7 @@ fn start(app: &App) -> tauri::Result<()> {
         tasks.extend(core.run(handle));
     }
     app.manage(storage);
+    tasks.push(tauri::async_runtime::spawn(updates::watch(handle.clone())));
     app.manage(Background(tasks));
     let cleaner = handle.clone();
     tauri::async_runtime::spawn(async move {

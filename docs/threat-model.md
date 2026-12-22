@@ -30,7 +30,7 @@ B5 Claude Code ↔ bridge ↔ drop file · B6 build and release pipeline.
 | T13 | T | Forged or malformed drop file | B5 | Folder of the user, size limit, strict schema, plausible time range | Contract tests with bad files |
 | T14 | T | Damage to Claude Code settings | B5 | Preview, consent, backup, atomic write, conditional restore | Round-trip tests |
 | T15 | T | Malicious dependency | B6 | Lockfiles, `cargo deny`, `cargo audit`, `pnpm audit`, install scripts off by default, pinned actions | CI |
-| T16 | T E | Malicious update | B6 | There is no automatic update until the owner creates its key (ADR-0017). Then: mandatory signature, HTTPS, key kept outside the repository | Tampered-update test, with the updater |
+| T16 | T E | Malicious update | B6 | Signature of the owner that includes the version; HTTPS; only releases of this repository; installs only after a click; the key is in a protected environment that the build job cannot read (ADR-0017) | Tests with a changed installer, another key, an old version and another address |
 | T17 | T E | Path traversal or link attack on delete | B4 | Canonicalise, require parent, refuse reparse points | Tests with junctions |
 | T18 | T | Provider returns false or changed data | B2 B3 | Strict parsing, `Unknown` on doubt, degraded state | Contract tests |
 | T19 | R | User cannot tell what the app did | all | Each account shows its last value, its age, its source and the cause of the last failure. There is no log of the past | UI tests |
@@ -56,7 +56,7 @@ never text from a provider.
 ## Review of Phase 10
 
 On 2026-12-22 each row was compared with the code. Three promises did not exist and the table now says what is true:
-there is no log to redact (T04), no history of syncs (T19) and no updater (T16). New rows: T21.
+there is no log to redact (T04), no history of syncs (T19) and, at that time, no updater (T16). New rows: T21.
 
 ## Residual risks: what this model does not protect against
 

@@ -49,6 +49,11 @@ cada tarea. En la página de una cuenta pones su reserva y su prioridad. Argos n
 En Ajustes eliges los porcentajes, los resets, los problemas y el horario de silencio. Windows muestra las
 notificaciones solo si Argos se instaló con su instalador.
 
+## Actualizaciones
+
+Argos pregunta una vez si quieres buscar versiones nuevas cada día. Puedes cambiarlo en Ajustes o buscar en el momento.
+Solo consulta a GitHub, e instala una versión solo tras tu clic y con una firma válida.
+
 ## Tus datos
 
 Todo está en `%LOCALAPPDATA%\dev.argos.desktop`. Las claves y sesiones están en el Administrador de credenciales de

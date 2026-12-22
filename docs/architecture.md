@@ -158,8 +158,10 @@ for `codex` 0.175.0 (0.8 s), `copilot` 1.0.103 (2.4 s) and `agy` 1.6.1 (8.2 s), 
 | Alerts | `get_alert_settings`, `set_alert_settings`, `dismiss_alerts` |
 | Insights | `list_limits`, `limit_history`, `recommend`, `get_advisor`, `set_advisor`, `list_plans`, `set_subscription`, `set_account_rule`, `export_history` |
 | App | `app_info`, `get_preferences`, `set_preferences`, `get_autostart`, `set_autostart`, `repair_storage`, `open_dashboard`, `hide_popover` |
+| Updates | `get_updates`, `set_automatic_updates`, `check_updates`, `install_update` |
 
-Event: `overview_changed`, without data. The page then calls `list_overview`, and also once a minute.
+Events: `update_changed` and `overview_changed`, without data. After the second, the page calls
+`list_overview`, and also once a minute.
 
 `connect_with_key` and `replace_key` do not receive a key: Rust opens the Windows prompt. `connect_with_browser` and
 `sign_in_again` open the page of the provider and wait until the official CLI has a session; the event `sign_in_code`
@@ -191,6 +193,11 @@ NSIS installer for the current user. The uninstaller first runs the app with `--
 settings of Claude Code. If the user also deletes the data, `--delete-data` closes each session and deletes each
 credential. An update does neither.
 
+## Updates
+
+Off until the user accepts them. `updates.rs` asks GitHub once a day, or after a click, and decides which addresses are
+allowed; the plugin checks the signature and starts the installer. Reasons: ADR-0017. Releases: `docs/releasing.md`.
+
 ## Time
 
 UTC everywhere in Rust and SQLite. Local time only in presentation, using the current Windows time
@@ -207,7 +214,7 @@ Phases 6 and 7: release build without accounts, `scripts/smoke-shell.ps1`, one r
 | Dashboard open, private memory of the process tree | < 250 MB | 150.7 MB | 235 MB, with the popover hidden but still loaded | 224 MB, same case | 225 MB, same case |
 | Idle CPU | < 0.5% average | 0.000% over 10 s | 0% of one core over 8 s | 0% | 0% |
 | Cold start to tray ready | < 1.5 s | not measured | 0.15 s | 0.19 s | not repeated |
-| Installer | < 15 MB | 1.9 MB for the empty Phase 1 app | not measured | not measured | 4.8 MB |
+| Installer | < 15 MB | 1.9 MB for the empty Phase 1 app | not measured | not measured | 4.8 MB; 5.2 MB with the updater |
 | UI interaction | < 100 ms | not applicable | not measured |
 | Database after one year | < 50 MB | 18.4 MB, synthetic worst case | unchanged |
 

@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 
 import { Button, ErrorState, FormError, Prompt } from "./components/console";
 import { type Action, Palette } from "./components/Palette";
+import { UpdateNotice, useUpdates } from "./components/Updates";
 import type { AppInfo } from "./generated/AppInfo";
 import type { Overview } from "./generated/Overview";
 import type { Preferences } from "./generated/Preferences";
@@ -29,6 +30,7 @@ export function App({ initial }: { initial: Preferences }) {
   const [preferences, setPreferences] = useState(initial);
   const [palette, setPalette] = useState(false);
   const info = useAppInfo();
+  const updates = useUpdates();
   const { overview, failed } = useOverview(now);
   const { syncing, message, sync } = useSync();
   const header = useRef<HTMLElement>(null);
@@ -159,8 +161,19 @@ export function App({ initial }: { initial: Preferences }) {
               </Button>
             </div>
           )}
+          {page.name !== "settings" && (
+            <UpdateNotice
+              updates={updates}
+              ask={page.name === "overview" && (overview?.accounts.length ?? 0) > 0}
+            />
+          )}
           {page.name === "settings" ? (
-            <Settings preferences={preferences} onChange={setPreferences} />
+            <Settings
+              preferences={preferences}
+              updates={updates}
+              now={now}
+              onChange={setPreferences}
+            />
           ) : overview === undefined ? (
             !failed && <p role="status">{t("load.loading")}</p>
           ) : page.name === "overview" ? (

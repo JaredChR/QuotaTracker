@@ -119,6 +119,10 @@ pub(crate) enum CommandError {
     InvalidPlan,
     /// The file could not be written.
     Export,
+    /// The new version could not be found, downloaded or started.
+    UpdateFailed,
+    /// The new version is not signed by the owner, or comes from somewhere else.
+    UpdateRefused,
 }
 
 fn storage_state(storage: &Storage) -> StorageState {

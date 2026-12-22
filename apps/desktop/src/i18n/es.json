@@ -74,6 +74,20 @@
     "start": "Inicio",
     "autostart": "Iniciar con Windows, solo en la bandeja"
   },
+  "updates": {
+    "title": "Actualizaciones",
+    "ask": "¿Buscar versiones nuevas una vez al día?",
+    "yes": "Sí",
+    "no": "No",
+    "automatic": "Buscar versiones nuevas una vez al día",
+    "privacy": "Argos solo pregunta a GitHub y no envía datos de tus cuentas. Nunca instala nada sin tu clic.",
+    "check": "Buscar ahora",
+    "checking": "Buscando…",
+    "latest": "Tienes la última versión. Comprobado: {{date}}",
+    "available": "Hay una versión nueva: {{version}}",
+    "install": "Instalar {{version}} y reiniciar",
+    "installing": "Descargando y comprobando la firma…"
+  },
   "storage": {
     "damaged": {
       "title": "Los datos locales están dañados",
@@ -290,7 +304,9 @@
     "status_line_off": "Tu configuración de Claude Code desactiva todas las barras de estado (disableAllHooks).",
     "invalid_time": "Esa hora no es válida.",
     "invalid_plan": "Revisa el nombre, el precio y la fecha del plan.",
-    "export": "No se pudo escribir el archivo en tu carpeta Descargas."
+    "export": "No se pudo escribir el archivo en tu carpeta Descargas.",
+    "update_failed": "No se pudo obtener la versión nueva. Argos no cambió. Prueba más tarde.",
+    "update_refused": "La versión nueva no tiene una firma válida, así que Argos no la instaló. No la instales a mano."
   },
   "signIn": {
     "waiting": "Completa el inicio de sesión en tu navegador.",
