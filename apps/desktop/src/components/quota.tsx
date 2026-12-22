@@ -1,17 +1,22 @@
-import { BadgeCheck, Ban, Calculator, Clock, PencilLine, TriangleAlert } from "lucide-react";
+import {
+  BadgeCheck,
+  Ban,
+  Calculator,
+  Clock,
+  HardDrive,
+  PencilLine,
+  TriangleAlert,
+} from "lucide-react";
 import { useTranslation } from "react-i18next";
 
-import {
-  type AccountView,
-  type Freshness,
-  type Level,
-  levelOf,
-  type QuotaView,
-  type Source,
-  type WindowName,
-} from "../model";
+import type { AccountView } from "../generated/AccountView";
+import type { FreshnessView } from "../generated/FreshnessView";
+import type { QuotaView } from "../generated/QuotaView";
+import type { SourceView } from "../generated/SourceView";
+import type { WindowName } from "../generated/WindowName";
+import { type Level, levelOf } from "../model";
 import { formatDuration, formatMoment } from "../time";
-import { Section } from "./console";
+import { Button, Section } from "./console";
 
 const TEXT: Record<Level, string> = {
   ok: "text-ok",
@@ -106,7 +111,7 @@ export function FreshnessBadge({
   observedAt,
   now,
 }: {
-  freshness: Freshness;
+  freshness: FreshnessView;
   observedAt: number | null;
   now: number;
 }) {
@@ -128,9 +133,14 @@ export function FreshnessBadge({
   return <span className="text-muted">{recent ? t("fresh.now") : t("fresh.ago", { age })}</span>;
 }
 
-const SOURCE_ICON = { official: BadgeCheck, estimated: Calculator, manual: PencilLine };
+const SOURCE_ICON = {
+  official: BadgeCheck,
+  local: HardDrive,
+  estimated: Calculator,
+  manual: PencilLine,
+};
 
-export function SourceBadge({ source }: { source: Source }) {
+export function SourceBadge({ source }: { source: SourceView }) {
   const { t } = useTranslation();
   const Icon = SOURCE_ICON[source];
   return (
@@ -141,7 +151,7 @@ export function SourceBadge({ source }: { source: Source }) {
   );
 }
 
-function QuotaLine({ quota, now }: { quota: QuotaView; now: number }) {
+export function QuotaLine({ quota, now }: { quota: QuotaView; now: number }) {
   const nameOf = useWindowName();
   return (
     <li className="flex flex-wrap items-center gap-x-3.5 gap-y-0.5">
@@ -159,40 +169,91 @@ function QuotaLine({ quota, now }: { quota: QuotaView; now: number }) {
   );
 }
 
-export function AccountRow({ account, now }: { account: AccountView; now: number }) {
+/** What went wrong in the last sync. The last values stay on screen with their age. */
+export function SyncProblemText({ account }: { account: AccountView }) {
+  const { t } = useTranslation();
+  if (account.error === null) return null;
+  return (
+    <p className="text-critical">
+      <span aria-hidden="true">{"! "}</span>
+      {t(`problem.${account.error}`)}
+    </p>
+  );
+}
+
+interface AccountRowProps {
+  account: AccountView;
+  now: number;
+  /** Makes the name a button that opens the account. */
+  onOpen?: ((id: string) => void) | undefined;
+}
+
+export function AccountRow({ account, now, onOpen }: AccountRowProps) {
+  const { t } = useTranslation();
   return (
     <article className="flex flex-wrap gap-x-5 gap-y-1.5" aria-labelledby={`account-${account.id}`}>
-      <div className="flex max-w-full flex-[1_1_160px] flex-col gap-0.5">
-        <h3 id={`account-${account.id}`} className="font-semibold break-words">
-          {account.alias}
+      <div className="flex max-w-full flex-[1_1_160px] flex-col items-start gap-0.5">
+        <h3 id={`account-${account.id}`} className="max-w-full font-semibold break-words">
+          {onOpen === undefined ? (
+            account.alias
+          ) : (
+            <button
+              type="button"
+              className="max-w-full cursor-pointer text-left break-words hover:underline"
+              onClick={() => {
+                onOpen(account.id);
+              }}
+            >
+              {account.alias}
+            </button>
+          )}
         </h3>
         <div className="flex flex-col text-xs">
           <FreshnessBadge freshness={account.freshness} observedAt={account.observedAt} now={now} />
           {account.source !== "official" && <SourceBadge source={account.source} />}
+          {account.paused && <span className="text-muted">{t("account.paused")}</span>}
         </div>
       </div>
-      <ul className="flex min-w-0 flex-[999_1_300px] flex-col gap-1.5">
-        {account.windows.map((quota) => (
-          <QuotaLine key={quota.id} quota={quota} now={now} />
-        ))}
-      </ul>
+      <div className="flex min-w-0 flex-[999_1_300px] flex-col gap-1.5">
+        {account.windows.length > 0 ? (
+          <ul className="flex flex-col gap-1.5">
+            {account.windows.map((quota) => (
+              <QuotaLine key={quota.id} quota={quota} now={now} />
+            ))}
+          </ul>
+        ) : (
+          account.error === null && <p className="text-muted">{t("account.noData")}</p>
+        )}
+        <SyncProblemText account={account} />
+        {account.error === "auth_expired" && onOpen !== undefined && (
+          <div>
+            <Button
+              aria-label={t("account.replaceKeyOf", { name: account.alias })}
+              onClick={() => {
+                onOpen(account.id);
+              }}
+            >
+              {t("account.replaceKey")}
+            </Button>
+          </div>
+        )}
+      </div>
     </article>
   );
 }
 
-export function ProviderGroup({
-  name,
-  accounts,
-  now,
-}: {
+interface ProviderGroupProps {
   name: string;
   accounts: AccountView[];
   now: number;
-}) {
+  onOpen?: (id: string) => void;
+}
+
+export function ProviderGroup({ name, accounts, now, onOpen }: ProviderGroupProps) {
   return (
     <Section title={name}>
       {accounts.map((account) => (
-        <AccountRow key={account.id} account={account} now={now} />
+        <AccountRow key={account.id} account={account} now={now} onOpen={onOpen} />
       ))}
     </Section>
   );

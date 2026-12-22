@@ -64,7 +64,7 @@ local, rotate at 5 MB and keep three files.
 - R6 `zeroize` reduces exposure in memory but cannot remove copies made by the OS or libraries.
 - R7 Until releases have Authenticode signatures, users cannot verify the publisher in Windows.
 - R9 Windows can bring back a deleted credential if another program writes to Credential Manager at the same
-  instant (ADR-0011). The entry stays encrypted for the same Windows user. Phase 7 adds a check at start-up that
-  deletes entries without an account.
+  instant (ADR-0011). The entry stays encrypted for the same Windows user. At each start the app
+  deletes its entries that belong to no account.
 
 The app is not claimed to be invulnerable.

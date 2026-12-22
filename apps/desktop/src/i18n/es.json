@@ -7,16 +7,21 @@
     "label": "Principal",
     "overview": "Resumen",
     "accounts": "Cuentas",
-    "settings": "Ajustes"
+    "settings": "Ajustes",
+    "add": "Agregar cuenta"
   },
   "empty": {
     "title": "Mira cuánta cuota te queda",
-    "body": "Aún no se pueden agregar cuentas. Todo quedará en este PC."
+    "body": "Agrega una cuenta para empezar. Todo queda en este PC.",
+    "action": "Agregar cuenta"
   },
   "status": {
     "accounts_one": "{{count}} cuenta",
     "accounts_many": "{{count}} cuentas",
-    "accounts_other": "{{count}} cuentas"
+    "accounts_other": "{{count}} cuentas",
+    "exhausted": "Agotadas: {{count}}",
+    "critical": "Casi agotadas: {{count}}",
+    "unknown": "Sin dato: {{count}}"
   },
   "quota": {
     "left": "{{percent}}% libre",
@@ -40,12 +45,14 @@
     "ago": "hace {{age}}",
     "stale": "antiguo, hace {{age}}",
     "expired": "reset, falta sincronizar",
-    "never": "nunca sincronizada"
+    "never": "nunca sincronizada",
+    "old": "antiguo"
   },
   "source": {
     "official": "Oficial",
     "estimated": "Estimado",
-    "manual": "Manual"
+    "manual": "Manual",
+    "local": "Local"
   },
   "settings": {
     "appearance": "Apariencia",
@@ -62,12 +69,14 @@
       "es": "Español"
     },
     "saved": "Guardado",
-    "failed": "No se pudo guardar. No cambió nada."
+    "failed": "No se pudo guardar. No cambió nada.",
+    "start": "Inicio",
+    "autostart": "Iniciar con Windows, solo en la bandeja"
   },
   "storage": {
     "damaged": {
       "title": "Los datos locales están dañados",
-      "body": "Cupo no modificó el archivo. Tus cuentas no se pueden mostrar hasta restaurar una copia de seguridad."
+      "body": "Cupo no modificó el archivo, pero no puede mostrar tus cuentas."
     },
     "newer": {
       "title": "Una versión más nueva de Cupo escribió estos datos",
@@ -76,10 +85,157 @@
     "unavailable": {
       "title": "No se pueden abrir los datos locales",
       "body": "Quizá otro programa usa el archivo o el disco está lleno. Sal de Cupo y vuelve a abrirlo."
-    }
+    },
+    "withBackup": "Se pierden los cambios posteriores a la copia. El archivo dañado se conserva.",
+    "withoutBackup": "No hay copia de seguridad. Si empiezas de cero, tendrás que agregar otra vez tus cuentas y sus claves. El archivo dañado se conserva.",
+    "restore": "Restaurar la copia de {{date}}",
+    "startOver": "Empezar de cero"
   },
   "tray": {
     "open": "Abrir Cupo",
     "quit": "Salir"
+  },
+  "prompt": {
+    "opencodeGo": "Pega la clave API de OpenCode Go de esta cuenta. El nombre de usuario es solo una etiqueta."
+  },
+  "provider": {
+    "other": "Otros proveedores"
+  },
+  "load": {
+    "loading": "Cargando cuentas…",
+    "failedTitle": "No se pueden leer tus cuentas",
+    "failedBody": "No se modificó nada. Sal de Cupo desde el icono de la bandeja y vuelve a abrirlo.",
+    "openForMore": "Abre Cupo para ver qué pasó."
+  },
+  "offline": {
+    "title": "Sin conexión.",
+    "body": "Ves los últimos datos y su antigüedad."
+  },
+  "overview": {
+    "useNow": "Usa ahora",
+    "nothingToUse": "Ninguna cuenta tiene cuota conocida disponible.",
+    "nextResets": "Próximos resets",
+    "noResets": "No hay resets conocidos.",
+    "incomplete": "{{name}}, falta algún límite"
+  },
+  "accounts": {
+    "name": "Cuenta",
+    "provider": "Proveedor",
+    "state": "Estado",
+    "actions": "Acciones",
+    "open": "abrir",
+    "openNamed": "Abrir {{name}}",
+    "add": "Agregar cuenta",
+    "connected": "Conectada"
+  },
+  "account": {
+    "paused": "En pausa",
+    "noData": "Aún no hay datos",
+    "back": "Volver a cuentas",
+    "pause": "Pausar",
+    "resume": "Reanudar",
+    "replaceKey": "Cambiar clave",
+    "source": "De dónde sale el dato",
+    "sourceOpencode": "La dirección oficial de uso de OpenCode Go, con la clave de esta cuenta. La clave está en el Administrador de credenciales de Windows.",
+    "sourceManual": "Tú escribiste estos valores. Cupo no los actualiza.",
+    "name": "Nombre",
+    "newName": "Nombre de la cuenta",
+    "rename": "Guardar nombre",
+    "replaceKeyOf": "Cambiar clave de {{name}}"
+  },
+  "sync": {
+    "action": "Sincronizar",
+    "all": "Sincronizar todo",
+    "running": "Sincronizando…",
+    "updated": "Todo al día",
+    "failed": "Alguna cuenta no se pudo sincronizar",
+    "rate_limited": "El proveedor pidió esperar",
+    "too_soon": "Se sincronizó hace un momento. Espera 30 segundos.",
+    "skipped": "No se sincronizó nada",
+    "nothing": "No hay cuentas que sincronizar"
+  },
+  "monitoring": {
+    "paused": "La sincronización automática está en pausa.",
+    "pause": "Pausar la sincronización automática",
+    "resume": "Reanudar la sincronización automática",
+    "pauseShort": "Pausar",
+    "resumeShort": "Reanudar"
+  },
+  "problem": {
+    "auth_expired": "La clave ya no es válida. Cámbiala.",
+    "not_entitled": "Este plan no incluye datos de uso.",
+    "rate_limited": "El proveedor pidió esperar.",
+    "cli_missing": "La herramienta oficial no está instalada.",
+    "cli_outdated": "La herramienta oficial es muy antigua.",
+    "timeout": "El proveedor no respondió a tiempo.",
+    "offline": "Sin conexión.",
+    "unexpected_format": "El proveedor cambió su respuesta. Busca una versión nueva de Cupo.",
+    "upstream": "El proveedor tiene un problema.",
+    "internal": "Cupo no pudo terminar la sincronización."
+  },
+  "manual": {
+    "title": "Actualizar valores",
+    "help": "Copia lo que muestra la página del proveedor. Deja vacío lo que no aparezca. Si muestra lo usado, réstalo de 100.",
+    "left": "% libre",
+    "reset": "Reset el",
+    "save": "Guardar valores"
+  },
+  "add": {
+    "cancel": "Cancelar",
+    "back": "Otro proveedor",
+    "chooseProvider": "Elige el proveedor",
+    "about": {
+      "opencode-go": "Automático. Límites de 5 horas, semana y mes, con reset exacto.",
+      "gemini-web": "Manual. Google no ofrece una forma de leer estos límites.",
+      "manual": "Manual. Para cualquier otra cuenta."
+    },
+    "explain": {
+      "opencode-go": "Cupo lee los límites de 5 horas, semana y mes de la dirección oficial cada pocos minutos. Crea una clave solo para Cupo en la consola de OpenCode (opencode.ai), así podrás revocarla por separado.",
+      "gemini-web": "Google solo muestra estos límites dentro de Gemini, en Configuración, Límites de uso. Tú los escribes aquí y Cupo muestra su antigüedad.",
+      "manual": "Tú escribes los valores y Cupo muestra su antigüedad. Úsalo con un proveedor que Cupo aún no puede leer."
+    },
+    "name": "Nombre para reconocerla",
+    "nameOther": "Proveedor y cuenta",
+    "keyHelp": "Windows pedirá la clave en su propia ventana. Cupo la comprueba con OpenCode antes de guardarla, y nunca pasa por esta pantalla.",
+    "enterKey": "Escribir clave",
+    "waiting": "Esperando la ventana de Windows…",
+    "save": "Agregar cuenta"
+  },
+  "delete": {
+    "title": "Eliminar cuenta",
+    "body": "Borra de este PC su clave, su historial y su carpeta local. No cancela tu suscripción ni revoca la clave en el proveedor.",
+    "bodyManual": "Borra de este PC sus valores y su historial. No cancela tu suscripción.",
+    "action": "Eliminar cuenta…",
+    "question": "¿Eliminar {{name}}? No se puede deshacer.",
+    "cancel": "Cancelar",
+    "confirm": "Eliminar"
+  },
+  "palette": {
+    "title": "Comandos",
+    "hint": "Escribe un comando o una cuenta",
+    "nothing": "No hay coincidencias.",
+    "go": "Ir a {{page}}"
+  },
+  "error": {
+    "unknown": "Algo inesperado falló. Inténtalo de nuevo.",
+    "storage": "No se pudieron cambiar los datos locales.",
+    "window": "Windows no pudo mostrar la ventana.",
+    "not_found": "Esta cuenta ya no existe.",
+    "duplicate": "Ya tienes una cuenta con este nombre.",
+    "invalid_name": "Escribe un nombre de hasta 60 caracteres.",
+    "cancelled": "Cerraste la ventana. No se guardó nada.",
+    "busy": "Ya hay una ventana esperando una clave.",
+    "invalid_key": "Ese texto no puede ser una clave. Cópiala otra vez, sin espacios.",
+    "key_in_use": "Otra cuenta ya usa esta clave.",
+    "key_rejected": "OpenCode no acepta esta clave. No se guardó nada.",
+    "not_entitled": "Esta clave no tiene plan OpenCode Go. No se guardó nada.",
+    "offline": "No hay conexión para comprobar la clave. No se guardó nada.",
+    "provider": "OpenCode no respondió como se esperaba. No se guardó nada.",
+    "credentials": "Windows no pudo guardar la clave.",
+    "no_values": "Escribe el porcentaje de al menos un límite.",
+    "invalid_percent": "Cada porcentaje debe ser un número entero de 0 a 100.",
+    "invalid_reset": "El reset debe ser futuro y caber en la duración de su límite.",
+    "deletion_stopped": "No se pudo eliminar la cuenta por completo. Sigue en la lista; inténtalo de nuevo.",
+    "autostart": "Windows no aceptó el cambio."
   }
 }

@@ -1,0 +1,208 @@
+import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+
+import { Button, Field, FormError, INPUT, Section } from "../components/console";
+import { ManualForm } from "../components/ManualForm";
+import { AccountRow, SourceBadge } from "../components/quota";
+import type { AccountView } from "../generated/AccountView";
+import { deleteAccount, recordManual, replaceKey, updateAccount } from "../ipc";
+import { useCommand } from "../overview";
+import { limitsOf } from "./AddAccountPage";
+import { useProviderName } from "./OverviewPage";
+
+interface Props {
+  account: AccountView;
+  now: number;
+  syncing: boolean;
+  onSync: (id: string) => void;
+  onBack: () => void;
+}
+
+export function AccountPage({ account, now, syncing, onSync, onBack }: Props) {
+  const { t } = useTranslation();
+  const nameOf = useProviderName();
+  const command = useCommand();
+  const { id, alias, paused, manual } = account;
+  return (
+    <>
+      <div className="flex flex-wrap gap-2">
+        <Button onClick={onBack}>{t("account.back")}</Button>
+        {!manual && (
+          <>
+            <Button
+              primary
+              disabled={syncing || paused}
+              onClick={() => {
+                onSync(id);
+              }}
+            >
+              {t("sync.action")}
+            </Button>
+            <Button
+              disabled={command.busy}
+              onClick={() => {
+                command.run(() => updateAccount(id, alias, !paused));
+              }}
+            >
+              {t(paused ? "account.resume" : "account.pause")}
+            </Button>
+            <Button
+              disabled={command.busy}
+              onClick={() => {
+                command.run(() => replaceKey(id));
+              }}
+            >
+              {t("account.replaceKey")}
+            </Button>
+          </>
+        )}
+      </div>
+      <FormError text={command.error} />
+      <Section title={nameOf(account.provider)}>
+        <AccountRow account={account} now={now} />
+      </Section>
+      <Section title={t("account.source")}>
+        <SourceBadge source={account.source} />
+        <p className="max-w-prose text-muted">
+          {t(manual ? "account.sourceManual" : "account.sourceOpencode")}
+        </p>
+      </Section>
+      {manual && (
+        <Section title={t("manual.title")}>
+          <Readings account={account} />
+        </Section>
+      )}
+      <Section title={t("account.name")}>
+        <Rename key={alias} account={account} />
+      </Section>
+      <Section title={t("delete.title")}>
+        <Delete account={account} onDeleted={onBack} />
+      </Section>
+    </>
+  );
+}
+
+function Readings({ account }: { account: AccountView }) {
+  const { t } = useTranslation();
+  const { busy, error, run } = useCommand();
+  const [saved, setSaved] = useState(false);
+  return (
+    <>
+      <ManualForm
+        limits={limitsOf(account.provider)}
+        windows={account.windows}
+        busy={busy}
+        error={error}
+        submit={t("manual.save")}
+        onSubmit={(values) => {
+          setSaved(false);
+          run(
+            () => recordManual(account.id, values),
+            () => {
+              setSaved(true);
+            },
+          );
+        }}
+      />
+      <p role="status" className="text-muted">
+        {saved && t("settings.saved")}
+      </p>
+    </>
+  );
+}
+
+function Rename({ account }: { account: AccountView }) {
+  const { t } = useTranslation();
+  const { busy, error, run } = useCommand();
+  const [alias, setAlias] = useState(account.alias);
+  return (
+    <form
+      className="flex flex-col items-start gap-2"
+      onSubmit={(event) => {
+        event.preventDefault();
+        run(() => updateAccount(account.id, alias, account.paused));
+      }}
+    >
+      <Field label={t("account.newName")}>
+        <input
+          className={INPUT}
+          maxLength={60}
+          value={alias}
+          onChange={(event) => {
+            setAlias(event.target.value);
+          }}
+        />
+      </Field>
+      <FormError text={error} />
+      <Button type="submit" disabled={busy || alias.trim() === account.alias}>
+        {t("account.rename")}
+      </Button>
+    </form>
+  );
+}
+
+function Delete({ account, onDeleted }: { account: AccountView; onDeleted: () => void }) {
+  const { t } = useTranslation();
+  const { busy, error, run } = useCommand();
+  const [asking, setAsking] = useState(false);
+  const question = useRef<HTMLDivElement>(null);
+  const start = useRef<HTMLDivElement>(null);
+  const asked = useRef(false);
+
+  // The button that was pressed disappears, so the focus goes to what replaces it.
+  useEffect(() => {
+    if (asking) {
+      question.current?.querySelector<HTMLElement>("[data-cancel]")?.focus();
+      question.current?.scrollIntoView({ block: "nearest" });
+    } else if (asked.current) start.current?.querySelector("button")?.focus();
+    asked.current = asking;
+  }, [asking]);
+
+  const body = t(account.manual ? "delete.bodyManual" : "delete.body");
+  if (!asking)
+    return (
+      <div ref={start} className="flex flex-col items-start gap-2">
+        <p className="max-w-prose text-muted">{body}</p>
+        <Button
+          onClick={() => {
+            setAsking(true);
+          }}
+        >
+          {t("delete.action")}
+        </Button>
+      </div>
+    );
+  return (
+    <div
+      ref={question}
+      role="group"
+      aria-labelledby="delete-question"
+      className="flex flex-col items-start gap-2 border border-critical p-3"
+    >
+      <p id="delete-question" className="font-semibold">
+        {t("delete.question", { name: account.alias })}
+      </p>
+      <p className="max-w-prose">{body}</p>
+      <FormError text={error} />
+      <div className="flex flex-wrap gap-2">
+        <Button
+          data-cancel
+          onClick={() => {
+            setAsking(false);
+          }}
+        >
+          {t("delete.cancel")}
+        </Button>
+        <Button
+          className="text-critical"
+          disabled={busy}
+          onClick={() => {
+            run(() => deleteAccount(account.id), onDeleted);
+          }}
+        >
+          {t("delete.confirm")}
+        </Button>
+      </div>
+    </div>
+  );
+}

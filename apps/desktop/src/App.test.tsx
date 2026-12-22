@@ -1,27 +1,64 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import axe from "axe-core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { SAMPLE } from "../dev/sample";
 import { App } from "./App";
+import type { AccountView } from "./generated/AccountView";
+import type { AppInfo } from "./generated/AppInfo";
 import type { Preferences } from "./generated/Preferences";
 import { initI18n } from "./i18n";
-import { getAppInfo, hidePopover, openDashboard, setPreferences } from "./ipc";
+import * as ipc from "./ipc";
 import { Popover } from "./Popover";
 
-vi.mock("./ipc", () => ({
-  getAppInfo: vi.fn(),
-  setPreferences: vi.fn(),
-  openDashboard: vi.fn(),
-  hidePopover: vi.fn(),
-}));
+vi.mock("./ipc");
 
 const initial: Preferences = { theme: "dark", language: "auto" };
+const info: AppInfo = { version: "1.2.3", storage: "ready", backupAt: null };
+const all = () => SAMPLE(Date.now()).flatMap(({ accounts }) => accounts);
+let accounts: AccountView[] = [];
+let changed = () => {
+  // Set when the page starts to listen.
+};
+const press = (key: string) => fireEvent.keyDown(window, { key, ctrlKey: true });
+const button = (name: string | RegExp) => screen.getByRole("button", { name });
+const type = (label: string | RegExp, value: string) =>
+  fireEvent.change(screen.getByLabelText(label), { target: { value } });
 // jsdom has no layout, so contrast is checked separately on the design tokens.
-const problems = async (container: Element) =>
-  (await axe.run(container, { rules: { "color-contrast": { enabled: false } } })).violations;
+const expectAccessible = async () => {
+  const { violations } = await axe.run(document.body, {
+    rules: { "color-contrast": { enabled: false }, region: { enabled: false } },
+  });
+  expect(violations).toEqual([]);
+};
+const start = async () => {
+  const view = render(<App initial={initial} />);
+  await waitFor(() => {
+    expect(screen.queryByText("Loading accounts…")).toBeNull();
+  });
+  return view;
+};
 
 beforeEach(async () => {
-  vi.mocked(getAppInfo).mockResolvedValue({ version: "1.2.3", storage: "ready" });
+  // jsdom does not implement modal dialogs or scrolling.
+  Element.prototype.scrollIntoView = () => undefined;
+  HTMLDialogElement.prototype.showModal = function () {
+    this.open = true;
+  };
+  HTMLDialogElement.prototype.close = function () {
+    this.open = false;
+    this.dispatchEvent(new Event("close"));
+  };
+  accounts = [];
+  vi.mocked(ipc.getAppInfo).mockResolvedValue(info);
+  vi.mocked(ipc.getAutostart).mockResolvedValue(false);
+  vi.mocked(ipc.listOverview).mockImplementation(() =>
+    Promise.resolve({ accounts, paused: false }),
+  );
+  vi.mocked(ipc.onOverviewChanged).mockImplementation((callback) => {
+    changed = callback;
+    return Promise.resolve(() => undefined);
+  });
   await initI18n("en");
 });
 afterEach(cleanup);
@@ -30,74 +67,304 @@ describe("App", () => {
   it("shows the empty state in Spanish with the version", async () => {
     await initI18n("es");
     render(<App initial={initial} />);
-    expect(screen.getByText("Mira cuánta cuota te queda")).toBeDefined();
+    expect(await screen.findByText("Mira cuánta cuota te queda")).toBeDefined();
     expect(await screen.findByText("Versión 1.2.3")).toBeDefined();
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
-  it("stays usable when the core does not answer", () => {
-    vi.mocked(getAppInfo).mockRejectedValue(new Error("offline"));
-    render(<App initial={initial} />);
-    expect(screen.getByRole("heading", { level: 1 })).toBeDefined();
-    expect(screen.queryByText(/Version/)).toBeNull();
+  it("answers the main question without a click", async () => {
+    accounts = all();
+    await start();
+    const section = (name: string) =>
+      within(screen.getByRole("heading", { name }).closest("section") ?? document.body);
+    expect(section("Use now").getByText("41% left")).toBeDefined();
+    const resets = section("Next resets").getAllByRole("listitem");
+    expect(resets.map((item) => item.textContent)).toEqual([
+      expect.stringContaining("Study38"),
+      expect.stringContaining("Claude Pro50"),
+      expect.stringContaining("Second1 hr"),
+    ]);
+    await expectAccessible();
   });
 
-  it.each(["damaged", "newer", "unavailable"] as const)("explains %s data", async (storage) => {
-    vi.mocked(getAppInfo).mockResolvedValue({ version: "1.2.3", storage });
-    const { container } = render(<App initial={initial} />);
-    expect(await screen.findByRole("alert")).toBeDefined();
-    expect(await problems(container)).toEqual([]);
+  it("reads the accounts again after a change and drops late answers", async () => {
+    await start();
+    let late: (value: { accounts: AccountView[]; paused: boolean }) => void = () => undefined;
+    vi.mocked(ipc.listOverview).mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          late = resolve;
+        }),
+    );
+    act(changed);
+    accounts = all().slice(0, 1);
+    act(changed);
+    expect(await screen.findByText("1 account")).toBeDefined();
+    await act(() => {
+      late({ accounts: [], paused: false });
+      return Promise.resolve();
+    });
+    expect(screen.getByText("1 account")).toBeDefined();
   });
 
-  it("changes page with the mouse and with the keyboard", () => {
-    render(<App initial={initial} />);
+  it("changes page with the mouse and with the keyboard", async () => {
+    await start();
     const current = () => document.querySelector("[aria-current=page]")?.textContent;
-    fireEvent.click(screen.getByRole("button", { name: /Settings/ }));
+    fireEvent.click(button(/Settings/));
     expect(current()).toMatch(/Settings/);
-    fireEvent.keyDown(window, { key: "2", ctrlKey: true });
+    press("2");
     expect(current()).toMatch(/Accounts/);
     expect(document.activeElement?.tagName).toBe("H1");
     fireEvent.keyDown(window, { key: "1" });
-    fireEvent.keyDown(window, { key: "9", ctrlKey: true });
+    press("9");
     expect(current()).toMatch(/Accounts/);
   });
 
+  it("syncs with the keyboard and says how it ended", async () => {
+    accounts = all();
+    vi.mocked(ipc.syncAccounts).mockResolvedValue(["updated", "failed", "too_soon"]);
+    await start();
+    // The browser would reload the page.
+    expect(press("r")).toBe(false);
+    press("r");
+    expect(await screen.findByText("Some accounts could not sync")).toBeDefined();
+    expect(ipc.syncAccounts).toHaveBeenCalledExactlyOnceWith(null);
+  });
+
+  it("finds an account by name in the commands", async () => {
+    accounts = all();
+    await start();
+    press("k");
+    const input = screen.getByRole("combobox");
+    fireEvent.change(input, { target: { value: "  STUDY" } });
+    expect(screen.getAllByRole("option")).toHaveLength(1);
+    await expectAccessible();
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toContain("Study");
+  });
+
+  it("moves through the commands with the arrows", async () => {
+    await start();
+    press("k");
+    const input = screen.getByRole("combobox");
+    const selected = () => screen.getByRole("option", { selected: true }).textContent;
+    fireEvent.keyDown(input, { key: "ArrowUp" });
+    expect(selected()).toBe("Pause automatic sync");
+    fireEvent.keyDown(input, { key: "ArrowDown" });
+    expect(selected()).toBe("Go to Overview");
+  });
+});
+
+describe("adding an account", () => {
+  it("connects with a key that never reaches the page", async () => {
+    vi.mocked(ipc.connectWithKey).mockRejectedValueOnce("key_rejected");
+    vi.mocked(ipc.connectWithKey).mockResolvedValueOnce("personal");
+    await start();
+    press("n");
+    fireEvent.click(button("OpenCode Go"));
+    expect(document.activeElement).toBe(screen.getByLabelText("Name to recognise it"));
+    type("Name to recognise it", "Personal");
+    expect(document.querySelector("input[type=password]")).toBeNull();
+    await expectAccessible();
+    fireEvent.click(button("Enter key"));
+    expect(await screen.findByText(/does not accept this key/)).toBeDefined();
+    accounts = all();
+    act(changed);
+    fireEvent.click(button("Enter key"));
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { level: 1 }).textContent).toContain("Personal");
+    });
+    expect(ipc.connectWithKey).toHaveBeenLastCalledWith("opencode-go", "Personal");
+  });
+
+  it("records typed values and refuses the ones that are not numbers", async () => {
+    vi.mocked(ipc.addManualAccount).mockRejectedValue("invalid_reset");
+    await start();
+    press("n");
+    fireEvent.click(button("Gemini"));
+    type("Name to recognise it", "Web");
+    const [hours, week] = screen.getAllByLabelText("% left");
+    if (!hours || !week) throw new Error("two limits expected");
+    for (const wrong of ["abc", "-1", "101", "5.5"]) {
+      fireEvent.change(week, { target: { value: wrong } });
+      fireEvent.click(button("Add account"));
+      expect(screen.getByRole("alert").textContent).toMatch(/whole number/);
+    }
+    expect(ipc.addManualAccount).not.toHaveBeenCalled();
+    fireEvent.change(week, { target: { value: "60" } });
+    const [, reset] = screen.getAllByLabelText("Resets on");
+    if (reset) fireEvent.change(reset, { target: { value: "2030-01-02T03:04" } });
+    await expectAccessible();
+    fireEvent.click(button("Add account"));
+    expect(await screen.findByText(/must be in the future/)).toBeDefined();
+    expect(ipc.addManualAccount).toHaveBeenCalledWith("gemini-web", "Web", [
+      { limit: "weekly", percentLeft: 60, resetsAt: new Date(2030, 0, 2, 3, 4).getTime() },
+    ]);
+  });
+});
+
+describe("one account", () => {
+  it("leads from an invalid key to the account that needs a new one", async () => {
+    accounts = all().map((account) =>
+      account.alias === "Study" ? { ...account, error: "auth_expired" } : account,
+    );
+    await start();
+    fireEvent.click(button("Change the key of Study"));
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toContain("Study");
+    expect(button("Change key")).toBeDefined();
+  });
+
+  const openAccount = async (name: string) => {
+    accounts = all();
+    await start();
+    press("2");
+    fireEvent.click(button(`Open ${name}`));
+  };
+
+  it("asks before deleting and puts the focus on Cancel", async () => {
+    vi.mocked(ipc.deleteAccount).mockResolvedValue(undefined);
+    await openAccount("Personal");
+    fireEvent.click(button("Delete account…"));
+    expect(ipc.deleteAccount).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(button("Cancel"));
+    await expectAccessible();
+    fireEvent.click(button("Cancel"));
+    expect(document.activeElement).toBe(button("Delete account…"));
+    fireEvent.click(button("Delete account…"));
+    fireEvent.click(button("Delete"));
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { level: 1 }).textContent).toContain("Accounts");
+    });
+    expect(ipc.deleteAccount).toHaveBeenCalledExactlyOnceWith("personal");
+  });
+
+  it("stays open when the deletion stops", async () => {
+    vi.mocked(ipc.deleteAccount).mockRejectedValue("deletion_stopped");
+    await openAccount("Personal");
+    fireEvent.click(button("Delete account…"));
+    fireEvent.click(button("Delete"));
+    expect(await screen.findByText(/still listed/)).toBeDefined();
+  });
+
+  it("renames, pauses and replaces the key", async () => {
+    vi.mocked(ipc.updateAccount).mockResolvedValue(undefined);
+    vi.mocked(ipc.replaceKey).mockRejectedValue("cancelled");
+    await openAccount("Personal");
+    fireEvent.click(button("Pause"));
+    expect(ipc.updateAccount).toHaveBeenLastCalledWith("personal", "Personal", true);
+    fireEvent.change(screen.getByLabelText("Account name"), { target: { value: "Home" } });
+    fireEvent.click(button("Save name"));
+    expect(ipc.updateAccount).toHaveBeenLastCalledWith("personal", "Home", false);
+    await waitFor(() => {
+      fireEvent.click(button("Change key"));
+      expect(ipc.replaceKey).toHaveBeenCalledWith("personal");
+    });
+    expect(await screen.findByText(/You closed the window/)).toBeDefined();
+  });
+
+  it("offers typed values only for manual accounts", async () => {
+    await openAccount("Personal");
+    expect(screen.queryByRole("heading", { name: "Update values" })).toBeNull();
+    fireEvent.click(button("Back to accounts"));
+    fireEvent.click(button(/^Open Gemini web/));
+    expect(screen.getByRole("heading", { name: "Update values" })).toBeDefined();
+    expect(screen.queryByRole("button", { name: "Change key" })).toBeNull();
+    await expectAccessible();
+  });
+});
+
+describe("problems", () => {
+  it.each(["damaged", "newer", "unavailable"] as const)("explains %s data", async (storage) => {
+    vi.mocked(ipc.getAppInfo).mockResolvedValue({ ...info, storage });
+    vi.mocked(ipc.listOverview).mockRejectedValue("storage");
+    render(<App initial={initial} />);
+    expect(await screen.findByText(/local data|newer version/i)).toBeDefined();
+    expect(screen.queryByRole("button", { name: "Start over" }) !== null).toBe(
+      storage === "damaged",
+    );
+    await expectAccessible();
+  });
+
+  it("restores a backup when there is one", async () => {
+    vi.mocked(ipc.getAppInfo).mockResolvedValue({ ...info, storage: "damaged", backupAt: 0 });
+    vi.mocked(ipc.listOverview).mockRejectedValue("storage");
+    vi.mocked(ipc.repairStorage).mockRejectedValue("storage");
+    render(<App initial={initial} />);
+    fireEvent.click(await screen.findByRole("button", { name: /^Restore the backup from/ }));
+    expect(await screen.findByText("The local data could not be changed.")).toBeDefined();
+  });
+
+  it("says that there is no connection only when every account says so", async () => {
+    accounts = all().map((account) => ({ ...account, error: "offline" }));
+    await start();
+    expect(screen.getByText("You see the last values and their age.")).toBeDefined();
+    accounts = accounts.map((account, i) => (i === 0 ? { ...account, error: null } : account));
+    act(changed);
+    await waitFor(() => {
+      expect(screen.queryByText("You see the last values and their age.")).toBeNull();
+    });
+  });
+});
+
+describe("Settings", () => {
   it("saves a preference and applies the language", async () => {
-    vi.mocked(setPreferences).mockResolvedValue({
+    vi.mocked(ipc.setPreferences).mockResolvedValue({
       preferences: { theme: "dark", language: "es" },
       locale: "es",
     });
-    const { container } = render(<App initial={initial} />);
-    fireEvent.keyDown(window, { key: "3", ctrlKey: true });
-    fireEvent.change(screen.getByLabelText("Language"), { target: { value: "es" } });
+    await start();
+    press("3");
+    type("Language", "es");
     expect(await screen.findByText("Guardado")).toBeDefined();
-    expect(setPreferences).toHaveBeenCalledWith({ theme: "dark", language: "es" });
+    expect(ipc.setPreferences).toHaveBeenCalledWith({ theme: "dark", language: "es" });
     expect(document.documentElement.lang).toBe("es");
     expect(screen.getByLabelText<HTMLSelectElement>("Idioma").value).toBe("es");
-    expect(await problems(container)).toEqual([]);
+    await expectAccessible();
   });
 
   it("keeps the old value when saving fails", async () => {
-    vi.mocked(setPreferences).mockRejectedValue("storage");
-    render(<App initial={initial} />);
-    fireEvent.keyDown(window, { key: "3", ctrlKey: true });
-    fireEvent.change(screen.getByLabelText("Theme"), { target: { value: "light" } });
+    vi.mocked(ipc.setPreferences).mockRejectedValue("storage");
+    vi.mocked(ipc.setAutostart).mockRejectedValue("autostart");
+    await start();
+    press("3");
+    type("Theme", "light");
     expect(await screen.findByText(/could not be saved/)).toBeDefined();
     expect(screen.getByLabelText<HTMLSelectElement>("Theme").value).toBe("dark");
+    const autostart = screen.getByLabelText<HTMLInputElement>(/Start with Windows/);
+    await waitFor(() => {
+      expect(autostart.disabled).toBe(false);
+    });
+    fireEvent.click(autostart);
+    expect(await screen.findByText("Windows did not accept the change.")).toBeDefined();
+    expect(autostart.checked).toBe(false);
   });
 });
 
 describe("Popover", () => {
-  it("opens the main window and closes with Escape", async () => {
-    vi.mocked(openDashboard).mockResolvedValue(undefined);
-    vi.mocked(hidePopover).mockResolvedValue(undefined);
-    const { container } = render(<Popover />);
-    fireEvent.click(screen.getByRole("button", { name: "Open Cupo" }));
-    fireEvent.keyDown(window, { key: "Escape" });
+  it("shows one line for each account with its tightest limit", async () => {
+    accounts = all();
+    vi.mocked(ipc.setMonitoringPaused).mockResolvedValue(undefined);
+    render(<Popover />);
     await waitFor(() => {
-      expect(openDashboard).toHaveBeenCalledOnce();
+      expect(screen.getAllByRole("listitem")).toHaveLength(accounts.length);
     });
-    expect(hidePopover).toHaveBeenCalledOnce();
-    expect(await problems(container)).toEqual([]);
+    const line = (name: string) => screen.getByText(name).closest("li")?.textContent;
+    expect(line("Personal")).toContain("41% left");
+    expect(line("Study")).toContain("Used up");
+    expect(line("Antigravity")).toContain("Unknown");
+    fireEvent.click(button("Pause"));
+    expect(ipc.setMonitoringPaused).toHaveBeenCalledWith(true);
+    await expectAccessible();
+  });
+
+  it("opens the main window and closes with Escape", () => {
+    vi.mocked(ipc.openDashboard).mockResolvedValue(undefined);
+    vi.mocked(ipc.hidePopover).mockResolvedValue(undefined);
+    render(<Popover />);
+    fireEvent.click(button("Open Cupo"));
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(ipc.openDashboard).toHaveBeenCalledOnce();
+    expect(ipc.hidePopover).toHaveBeenCalledOnce();
   });
 });

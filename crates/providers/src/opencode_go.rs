@@ -260,6 +260,9 @@ mod tests {
     struct Memory(Mutex<HashMap<SecretRef, String>>);
 
     impl SecretStore for Memory {
+        fn list(&self) -> Result<Vec<SecretRef>, SecretStoreError> {
+            Ok(Vec::new())
+        }
         fn write(&self, reference: SecretRef, secret: &Secret) -> Result<(), SecretStoreError> {
             self.0
                 .lock()

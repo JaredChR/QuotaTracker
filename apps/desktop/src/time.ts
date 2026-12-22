@@ -39,6 +39,14 @@ export function formatMoment(at: number, now: number, locale: string): string {
   return `${day} ${time}`;
 }
 
+/** The form that `<input type="datetime-local">` uses, in local time. */
+export function toLocalInput(at: number): string {
+  const date = new Date(at);
+  const two = (value: number) => String(value).padStart(2, "0");
+  const day = [date.getFullYear(), two(date.getMonth() + 1), two(date.getDate())].join("-");
+  return `${day}T${two(date.getHours())}:${two(date.getMinutes())}`;
+}
+
 /** The current time, refreshed when each minute starts. */
 export function useNow(): number {
   const [now, setNow] = useState(() => Date.now());

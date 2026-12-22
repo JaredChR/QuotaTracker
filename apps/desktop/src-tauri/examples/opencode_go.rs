@@ -25,7 +25,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     )
     .await?;
     let adapter = Arc::new(
-        OpenCodeGo::new(CredentialManager, Arc::new(SystemClock)).map_err(|e| format!("{e:?}"))?,
+        OpenCodeGo::new(CredentialManager::DEVELOPER, Arc::new(SystemClock))
+            .map_err(|e| format!("{e:?}"))?,
     );
     let adapters = Adapters::new([Arc::clone(&adapter) as Arc<dyn ProviderAdapter>]);
     let engine = Arc::new(SyncEngine::new(
@@ -36,7 +37,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     ));
     let service = AccountService {
         records: database.clone(),
-        secrets: CredentialManager,
+        secrets: CredentialManager::DEVELOPER,
         profiles: ProfileDirectories::new(&data),
         sessions: Arc::clone(&engine),
     };

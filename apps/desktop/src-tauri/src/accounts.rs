@@ -1,0 +1,430 @@
+//! IPC commands about accounts. A key goes from the Windows prompt to the credential store and never
+//! through here to the webview.
+
+use app_core::{
+    Account, AccountChanges, AccountError, AccountRepository, DeletionError, InvalidManual,
+    ManualEntry, ManualWindow, NewAccount, ProviderError, QuotaRepository, Refusal, Revocation,
+    Secret, StoreError, SyncErrorKind, SyncOutcome, Trigger, manual_measurements,
+};
+use core_domain::{AccountId, Alias, ProviderId};
+use providers::OPENCODE_GO;
+use secrets::{PromptError, PromptText, ask_for_secret};
+use serde::{Deserialize, Serialize};
+use tauri::{AppHandle, State, WebviewWindow};
+use time::UtcDateTime;
+
+use crate::{
+    ipc::{CommandError, current_preferences, locale},
+    overview::{self, MANUAL_PROVIDERS, Overview},
+    state::{Core, Storage, announce, is_paused, set_paused},
+    texts,
+};
+
+/// The interface shows no colour for each account. The column stays for a later design.
+const NO_COLOR: &str = "none";
+
+/// A limit that the user can type.
+#[derive(Debug, Clone, Copy, Deserialize)]
+#[cfg_attr(
+    test,
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../src/generated/")
+)]
+#[serde(rename_all = "snake_case")]
+pub(crate) enum ManualLimit {
+    FiveHours,
+    Weekly,
+    Monthly,
+}
+
+/// One value that the user typed.
+#[derive(Debug, Clone, Copy, Deserialize)]
+#[cfg_attr(
+    test,
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../src/generated/")
+)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(crate) struct ManualValue {
+    limit: ManualLimit,
+    percent_left: u8,
+    /// Unix milliseconds.
+    #[cfg_attr(test, ts(type = "number | null"))]
+    resets_at: Option<i64>,
+}
+
+/// How a sync that the user asked for ended.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[cfg_attr(
+    test,
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../src/generated/")
+)]
+#[serde(rename_all = "snake_case")]
+pub(crate) enum SyncResult {
+    Updated,
+    /// The account shows the cause.
+    Failed,
+    /// The last sync was a moment ago.
+    TooSoon,
+    /// The provider asked to wait.
+    RateLimited,
+    /// Paused, deleted or stopped.
+    Skipped,
+}
+
+impl From<SyncOutcome> for SyncResult {
+    fn from(outcome: SyncOutcome) -> Self {
+        match outcome {
+            SyncOutcome::Updated => Self::Updated,
+            SyncOutcome::Failed(_) => Self::Failed,
+            SyncOutcome::Refused(Refusal::TooSoon) => Self::TooSoon,
+            SyncOutcome::Refused(Refusal::RateLimited(_)) => Self::RateLimited,
+            SyncOutcome::Refused(_) | SyncOutcome::Stopped => Self::Skipped,
+        }
+    }
+}
+
+impl From<StoreError> for CommandError {
+    fn from(error: StoreError) -> Self {
+        match error {
+            StoreError::NotFound => Self::NotFound,
+            StoreError::Duplicate => Self::Duplicate,
+            StoreError::InvalidData | StoreError::Unavailable => Self::Storage,
+        }
+    }
+}
+
+impl From<AccountError> for CommandError {
+    fn from(error: AccountError) -> Self {
+        match error {
+            AccountError::Store(error) => error.into(),
+            AccountError::Secret(_) => Self::Credentials,
+            AccountError::Profile(_) => Self::Storage,
+            AccountError::CredentialInUse => Self::KeyInUse,
+            AccountError::NoCredential => Self::NotFound,
+        }
+    }
+}
+
+impl From<ProviderError> for CommandError {
+    fn from(error: ProviderError) -> Self {
+        match error.kind {
+            SyncErrorKind::AuthExpired => Self::KeyRejected,
+            SyncErrorKind::NotEntitled => Self::NotEntitled,
+            SyncErrorKind::Offline | SyncErrorKind::Timeout => Self::Offline,
+            _ => Self::Provider,
+        }
+    }
+}
+
+impl From<InvalidManual> for CommandError {
+    fn from(error: InvalidManual) -> Self {
+        match error {
+            InvalidManual::Windows => Self::NoValues,
+            InvalidManual::Percent => Self::InvalidPercent,
+            InvalidManual::Reset => Self::InvalidReset,
+        }
+    }
+}
+
+fn core<'a>(storage: &'a State<'_, Storage>) -> Result<&'a Core, CommandError> {
+    storage.core.as_ref().map_err(|_| CommandError::Storage)
+}
+
+fn parse_id(id: &str) -> Result<AccountId, CommandError> {
+    AccountId::parse(id).map_err(|_| CommandError::NotFound)
+}
+
+fn parse_alias(alias: &str) -> Result<Alias, CommandError> {
+    Alias::new(alias.trim()).map_err(|_| CommandError::InvalidName)
+}
+
+fn new_account(provider: &str, alias: &str) -> Result<NewAccount, CommandError> {
+    Ok(NewAccount {
+        provider_id: ProviderId::new(provider).map_err(|_| CommandError::NotFound)?,
+        alias: parse_alias(alias)?,
+        color: NO_COLOR.into(),
+    })
+}
+
+fn parse_values(values: &[ManualValue]) -> Result<Vec<ManualEntry>, CommandError> {
+    values
+        .iter()
+        .map(|value| {
+            let resets_at = value
+                .resets_at
+                .map(|ms| UtcDateTime::from_unix_timestamp(ms.div_euclid(1000)))
+                .transpose()
+                .map_err(|_| CommandError::InvalidReset)?;
+            Ok(ManualEntry {
+                window: match value.limit {
+                    ManualLimit::FiveHours => ManualWindow::FiveHours,
+                    ManualLimit::Weekly => ManualWindow::Weekly,
+                    ManualLimit::Monthly => ManualWindow::Monthly,
+                },
+                percent_left: value.percent_left,
+                resets_at,
+            })
+        })
+        .collect()
+}
+
+async fn find(core: &Core, id: AccountId) -> Result<Account, CommandError> {
+    let accounts = core.database.list_accounts().await?;
+    accounts
+        .into_iter()
+        .find(|a| a.id == id)
+        .ok_or(CommandError::NotFound)
+}
+
+fn is_manual(account: &Account) -> bool {
+    MANUAL_PROVIDERS.contains(&account.provider_id.as_str())
+}
+
+/// Returns every account as it is now.
+#[tauri::command]
+pub(crate) async fn list_overview(storage: State<'_, Storage>) -> Result<Overview, CommandError> {
+    let core = core(&storage)?;
+    let paused = is_paused(&core.database).await;
+    Ok(overview::read(&core.database, paused, UtcDateTime::now()).await?)
+}
+
+/// Syncs one account, or every account that has something to sync, and waits for the results.
+#[tauri::command]
+pub(crate) async fn sync_accounts(
+    storage: State<'_, Storage>,
+    id: Option<String>,
+) -> Result<Vec<SyncResult>, CommandError> {
+    let core = core(&storage)?;
+    let ids = match id {
+        Some(id) => vec![parse_id(&id)?],
+        None => core
+            .database
+            .list_accounts()
+            .await?
+            .iter()
+            .filter(|a| !a.paused && !is_manual(a))
+            .map(|a| a.id)
+            .collect(),
+    };
+    let tasks: Vec<_> = ids
+        .into_iter()
+        .map(|id| {
+            let engine = std::sync::Arc::clone(&core.engine);
+            tauri::async_runtime::spawn(async move { engine.sync(id, Trigger::Manual).await })
+        })
+        .collect();
+    let mut results = Vec::with_capacity(tasks.len());
+    for task in tasks {
+        results.push(task.await.map_or(SyncResult::Skipped, Into::into));
+    }
+    Ok(results)
+}
+
+/// Pauses or resumes every scheduled sync, also after the app starts again.
+#[tauri::command]
+pub(crate) async fn set_monitoring_paused(
+    app: AppHandle,
+    storage: State<'_, Storage>,
+    paused: bool,
+) -> Result<(), CommandError> {
+    let core = core(&storage)?;
+    set_paused(&core.database, paused).await?;
+    core.engine.set_paused(paused);
+    announce(&app);
+    Ok(())
+}
+
+/// Asks for a key in the Windows prompt, checks it with the provider, and adds the account.
+#[tauri::command]
+pub(crate) async fn connect_with_key(
+    app: AppHandle,
+    window: WebviewWindow,
+    storage: State<'_, Storage>,
+    provider: String,
+    alias: String,
+) -> Result<String, CommandError> {
+    let core = core(&storage)?;
+    if provider != OPENCODE_GO {
+        return Err(CommandError::NotFound);
+    }
+    let new = new_account(&provider, &alias)?;
+    // Before asking for the key, so that nobody pastes it in vain.
+    let taken = core.database.list_accounts().await?;
+    if taken
+        .iter()
+        .any(|a| a.provider_id == new.provider_id && a.alias == new.alias)
+    {
+        return Err(CommandError::Duplicate);
+    }
+    let secret = ask(core, &storage, &window, new.alias.as_str()).await?;
+    let account = core
+        .accounts
+        .add_with_secret(new, &secret, UtcDateTime::now())
+        .await?;
+    drop(secret);
+    core.engine.sync(account.id, Trigger::Manual).await;
+    announce(&app);
+    Ok(account.id.to_string())
+}
+
+/// Replaces the key of an account, for example after it expired.
+#[tauri::command]
+pub(crate) async fn replace_key(
+    app: AppHandle,
+    window: WebviewWindow,
+    storage: State<'_, Storage>,
+    id: String,
+) -> Result<(), CommandError> {
+    let core = core(&storage)?;
+    let account = find(core, parse_id(&id)?).await?;
+    if account.provider_id.as_str() != OPENCODE_GO {
+        return Err(CommandError::NotFound);
+    }
+    let secret = ask(core, &storage, &window, account.alias.as_str()).await?;
+    core.accounts.replace_secret(account.id, &secret).await?;
+    drop(secret);
+    core.engine.end_cooldown(account.id);
+    core.engine.sync(account.id, Trigger::Manual).await;
+    announce(&app);
+    Ok(())
+}
+
+/// Shows the Windows prompt over `window` and returns a key that the provider accepts.
+async fn ask(
+    core: &Core,
+    storage: &Storage,
+    window: &WebviewWindow,
+    alias: &str,
+) -> Result<Secret, CommandError> {
+    let _one_prompt = core.prompt.try_lock().map_err(|_| CommandError::Busy)?;
+    let adapter = core.opencode_go.as_ref().ok_or(CommandError::Provider)?;
+    let language = locale(current_preferences(storage).await);
+    let message = texts::load(language)
+        .map_err(|_| CommandError::Window)?
+        .prompt
+        .opencode_go;
+    let parent = window.hwnd().map_err(|_| CommandError::Window)?.0 as isize;
+    let alias = alias.to_owned();
+    let secret = tauri::async_runtime::spawn_blocking(move || {
+        let text = PromptText {
+            title: "Cupo",
+            message: &message,
+            account: &alias,
+        };
+        ask_for_secret(text, parent)
+    })
+    .await
+    .map_err(|_| CommandError::Window)?
+    .map_err(|error| match error {
+        PromptError::Cancelled => CommandError::Cancelled,
+        PromptError::Invalid(_) => CommandError::InvalidKey,
+        PromptError::System(_) => CommandError::Window,
+    })?;
+    adapter.verify(&secret).await?;
+    Ok(secret)
+}
+
+/// Adds an account whose values the user types.
+#[tauri::command]
+pub(crate) async fn add_manual_account(
+    app: AppHandle,
+    storage: State<'_, Storage>,
+    provider: String,
+    alias: String,
+    values: Vec<ManualValue>,
+) -> Result<String, CommandError> {
+    let core = core(&storage)?;
+    if !MANUAL_PROVIDERS.contains(&provider.as_str()) {
+        return Err(CommandError::NotFound);
+    }
+    let id = add_manual(core, new_account(&provider, &alias)?, &values).await?;
+    announce(&app);
+    Ok(id.to_string())
+}
+
+async fn add_manual(
+    core: &Core,
+    new: NewAccount,
+    values: &[ManualValue],
+) -> Result<AccountId, CommandError> {
+    let (entries, now) = (parse_values(values)?, UtcDateTime::now());
+    // Checked first, so that wrong values do not leave an empty account.
+    manual_measurements(AccountId::new(uuid::Uuid::nil()), &entries, now)?;
+    let account = core.accounts.add_manual(new, now).await?;
+    let measurements = manual_measurements(account.id, &entries, now)?;
+    core.database
+        .record_success(account.id, &measurements, now, None)
+        .await?;
+    Ok(account.id)
+}
+
+/// Replaces the values of a manual account.
+#[tauri::command]
+pub(crate) async fn record_manual(
+    app: AppHandle,
+    storage: State<'_, Storage>,
+    id: String,
+    values: Vec<ManualValue>,
+) -> Result<(), CommandError> {
+    let core = core(&storage)?;
+    let account = find(core, parse_id(&id)?).await?;
+    // Typed values must never replace the ones of a provider.
+    if !is_manual(&account) {
+        return Err(CommandError::NotFound);
+    }
+    let now = UtcDateTime::now();
+    let measurements = manual_measurements(account.id, &parse_values(&values)?, now)?;
+    core.database
+        .record_success(account.id, &measurements, now, None)
+        .await?;
+    announce(&app);
+    Ok(())
+}
+
+/// Renames, pauses or resumes an account.
+#[tauri::command]
+pub(crate) async fn update_account(
+    app: AppHandle,
+    storage: State<'_, Storage>,
+    id: String,
+    alias: String,
+    paused: bool,
+) -> Result<(), CommandError> {
+    let core = core(&storage)?;
+    let account = find(core, parse_id(&id)?).await?;
+    let changes = AccountChanges {
+        alias: parse_alias(&alias)?,
+        color: account.color,
+        paused,
+    };
+    core.database.update_account(account.id, &changes).await?;
+    core.engine.wake();
+    announce(&app);
+    Ok(())
+}
+
+/// Deletes an account, its key and its history.
+#[tauri::command]
+pub(crate) async fn delete_account(
+    app: AppHandle,
+    storage: State<'_, Storage>,
+    id: String,
+) -> Result<(), CommandError> {
+    let core = core(&storage)?;
+    let account = find(core, parse_id(&id)?).await?;
+    // A manual account has no provider session to close.
+    let revocation = if is_manual(&account) {
+        Revocation::Skip
+    } else {
+        Revocation::Required
+    };
+    let result = core.accounts.delete(account.id, revocation).await;
+    // Also after an error: the account may be paused now.
+    announce(&app);
+    result.map(drop).map_err(|error| match error {
+        DeletionError::NotFound => CommandError::NotFound,
+        DeletionError::StoppedAt(_) => CommandError::DeletionStopped,
+    })
+}

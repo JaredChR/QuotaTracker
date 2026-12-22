@@ -106,8 +106,12 @@ previous value only if the current value is still ours; otherwise it leaves the 
 
 ## Manual (`manual`)
 
-The user enters percent or used/limit, plus an optional reset time. The value is stale after 24 h or at
-its reset, whichever comes first. Used for Gemini web and any unsupported product.
+The user enters the percent left of the 5-hour, weekly or monthly limit, plus an optional reset time. A reset must be
+in the future and no further away than the length of its limit. It is shown as approximate. The value is stale after
+24 h or after the length of its limit, whichever comes first, and unknown once its reset passes.
+
+Two provider names use it: `gemini-web`, with the limits that Gemini shows (5 hours and week), and `manual` for any
+other product.
 
 ## Adding a provider
 

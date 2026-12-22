@@ -102,6 +102,29 @@ const checks = {
     (await evaluate(
       settle("window.__TAURI_INTERNALS__.invoke('set_preferences', { preferences: { theme: 'x', language: 'en' } })"),
     )) === "blocked",
+  "an account appears and disappears without a reload": await evaluate(`(async () => {
+    const { invoke } = window.__TAURI_INTERNALS__;
+    const shown = async (wanted) => {
+      for (let i = 0; i < 30; i++) {
+        if (document.body.innerText.includes("Smoke") === wanted) return true;
+        await new Promise((r) => setTimeout(r, 100));
+      }
+      return false;
+    };
+    const values = [{ limit: "weekly", percentLeft: 60, resetsAt: null }];
+    const id = await invoke("add_manual_account", { provider: "manual", alias: "Smoke", values });
+    const added = await shown(true);
+    await invoke("delete_account", { id });
+    return added && (await shown(false));
+  })()`),
+  "typed values are refused for an automatic provider":
+    (await evaluate(
+      settle(
+        "window.__TAURI_INTERNALS__.invoke('add_manual_account', { provider: 'opencode-go', alias: 'x', values: [{ limit: 'weekly', percentLeft: 1, resetsAt: null }] })",
+      ),
+    )) === "blocked",
+  "the page cannot change what starts with Windows":
+    (await evaluate(settle("window.__TAURI_INTERNALS__.invoke('plugin:autostart|is_enabled')"))) === "blocked",
   "commands of the popover are refused":
     (await evaluate(settle("window.__TAURI_INTERNALS__.invoke('hide_popover')"))) === "blocked",
   "network access is blocked": (await evaluate(settle("fetch('https://example.com')"))) === "blocked",

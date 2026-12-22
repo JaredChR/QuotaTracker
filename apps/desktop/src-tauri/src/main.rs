@@ -1,36 +1,57 @@
 //! Composition root of the desktop app.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod accounts;
 mod ipc;
+mod overview;
 mod preferences;
 mod shell;
+mod state;
 mod texts;
 
 use std::path::PathBuf;
 
-use storage::{Database, OpenError};
-use tauri::{App, AppHandle, Manager, RunEvent};
-use time::UtcDateTime;
+use secrets::CredentialManager;
+use tauri::{App, AppHandle, Manager, RunEvent, async_runtime::JoinHandle};
+use tauri_plugin_autostart::MacosLauncher;
+
+use crate::state::Storage;
 
 /// Starts only the tray icon. Used when Windows starts the app.
 const TRAY_ONLY: &str = "--tray";
-/// Keeps the data somewhere else, so that automatic checks never touch the data of the user.
+/// Keeps the data somewhere else, so that automatic checks never touch the data or the keys of the user.
 const DATA_DIR: &str = "CUPO_DATA_DIR";
 
-/// The database, or why it could not be opened. The app still runs, to explain the problem.
-pub(crate) struct Storage(pub(crate) Result<Database, OpenError>);
+/// Work that ends with the app.
+struct Background(Vec<JoinHandle<()>>);
 
 fn main() -> tauri::Result<()> {
     let app = tauri::Builder::default()
         // Must be the first plugin, so that a second start does nothing else.
         .plugin(tauri_plugin_single_instance::init(|app, _, _| show(app)))
+        .plugin(tauri_plugin_autostart::init(
+            MacosLauncher::LaunchAgent,
+            Some(vec![TRAY_ONLY]),
+        ))
         .manage(shell::PopoverState::default())
         .invoke_handler(tauri::generate_handler![
             ipc::app_info,
             ipc::get_preferences,
             ipc::set_preferences,
             ipc::open_dashboard,
-            ipc::hide_popover
+            ipc::hide_popover,
+            ipc::get_autostart,
+            ipc::set_autostart,
+            ipc::repair_storage,
+            accounts::list_overview,
+            accounts::sync_accounts,
+            accounts::set_monitoring_paused,
+            accounts::connect_with_key,
+            accounts::replace_key,
+            accounts::add_manual_account,
+            accounts::record_manual,
+            accounts::update_account,
+            accounts::delete_account
         ])
         .setup(|app| Ok(start(app)?))
         .build(tauri::generate_context!())?;
@@ -40,8 +61,11 @@ fn main() -> tauri::Result<()> {
             code: None, api, ..
         } => api.prevent_exit(),
         RunEvent::Exit => {
-            if let Ok(database) = &app.state::<Storage>().0 {
-                tauri::async_runtime::block_on(database.close());
+            for task in &app.state::<Background>().0 {
+                task.abort();
+            }
+            if let Ok(core) = &app.state::<Storage>().core {
+                tauri::async_runtime::block_on(core.database.close());
             }
         }
         _ => {}
@@ -50,14 +74,27 @@ fn main() -> tauri::Result<()> {
 }
 
 fn start(app: &App) -> tauri::Result<()> {
-    let data = match std::env::var_os(DATA_DIR) {
-        Some(dir) => PathBuf::from(dir),
-        None => app.path().app_local_data_dir()?,
+    // Each place has its own credentials. Otherwise a check, which starts without accounts, would take the
+    // keys of the user for orphans.
+    let (data, credentials) = match std::env::var_os(DATA_DIR) {
+        Some(dir) => (PathBuf::from(dir), CredentialManager::TEST),
+        None => (app.path().app_local_data_dir()?, CredentialManager::APP),
     };
-    let (file, backups) = (data.join("cupo.sqlite"), data.join("backups"));
-    let open = Database::open(&file, &backups, UtcDateTime::now());
-    app.manage(Storage(tauri::async_runtime::block_on(open)));
     let handle = app.handle();
+    let storage = tauri::async_runtime::block_on(Storage::open(data, credentials));
+    let mut tasks = Vec::new();
+    if let Ok(core) = &storage.core {
+        tasks.extend(core.run(handle));
+    }
+    app.manage(storage);
+    app.manage(Background(tasks));
+    let cleaner = handle.clone();
+    tauri::async_runtime::spawn(async move {
+        if let Ok(core) = &cleaner.state::<Storage>().core {
+            // Not urgent: after a failure it is tried again the next time.
+            let _ = core.accounts.remove_orphan_secrets().await;
+        }
+    });
     let chosen = tauri::async_runtime::block_on(ipc::current_preferences(&app.state::<Storage>()));
     handle.set_theme(chosen.theme.native());
     shell::create_tray(handle, ipc::locale(chosen))?;

@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { Section } from "./components/console";
+import { FormError, Section } from "./components/console";
 import type { Preferences } from "./generated/Preferences";
 import { changeLocale } from "./i18n";
-import { setPreferences } from "./ipc";
+import { getAutostart, setAutostart, setPreferences } from "./ipc";
+import { useCommand } from "./overview";
 
 const THEMES = ["dark", "light", "auto"] as const;
 const LANGUAGES = ["auto", "es", "en"] as const;
@@ -31,23 +32,61 @@ export function Settings({ preferences, onChange }: Props) {
   };
 
   return (
-    <Section title={t("settings.appearance")}>
-      <Choice
-        label={t("settings.theme")}
-        value={preferences.theme}
-        options={THEMES.map((theme) => [theme, t(`settings.themes.${theme}`)])}
-        onChange={(theme) => void save({ theme })}
-      />
-      <Choice
-        label={t("settings.language")}
-        value={preferences.language}
-        options={LANGUAGES.map((language) => [language, t(`settings.languages.${language}`)])}
-        onChange={(language) => void save({ language })}
-      />
-      <p role="status" className={result === "failed" ? "text-critical" : "text-muted"}>
-        {result !== undefined && t(`settings.${result}`)}
-      </p>
-    </Section>
+    <>
+      <Section title={t("settings.appearance")}>
+        <Choice
+          label={t("settings.theme")}
+          value={preferences.theme}
+          options={THEMES.map((theme) => [theme, t(`settings.themes.${theme}`)])}
+          onChange={(theme) => void save({ theme })}
+        />
+        <Choice
+          label={t("settings.language")}
+          value={preferences.language}
+          options={LANGUAGES.map((language) => [language, t(`settings.languages.${language}`)])}
+          onChange={(language) => void save({ language })}
+        />
+        <p role="status" className={result === "failed" ? "text-critical" : "text-muted"}>
+          {result !== undefined && t(`settings.${result}`)}
+        </p>
+      </Section>
+      <Section title={t("settings.start")}>
+        <Autostart />
+      </Section>
+    </>
+  );
+}
+
+/** Windows keeps this value, because the user can also change it there. */
+function Autostart() {
+  const { t } = useTranslation();
+  const { busy, error, run } = useCommand();
+  const [enabled, setEnabled] = useState<boolean>();
+  useEffect(() => {
+    getAutostart().then(setEnabled, () => undefined);
+  }, []);
+  return (
+    <>
+      <label className="flex items-center gap-2">
+        <input
+          type="checkbox"
+          className="size-4 accent-accent"
+          disabled={busy || enabled === undefined}
+          checked={enabled ?? false}
+          onChange={(event) => {
+            const wanted = event.target.checked;
+            run(
+              () => setAutostart(wanted),
+              () => {
+                setEnabled(wanted);
+              },
+            );
+          }}
+        />
+        {t("settings.autostart")}
+      </label>
+      <FormError text={error} />
+    </>
   );
 }
 

@@ -150,10 +150,17 @@ for `codex` 0.175.0 (0.8 s), `copilot` 1.0.103 (2.4 s) and `agy` 1.6.1 (8.2 s), 
 
 ## IPC
 
-Commands: `list_overview`, `list_accounts`, `get_account`, `begin_connect`, `cancel_connect`,
-`rename_account`, `set_account_color`, `set_account_paused`, `delete_account`, `sync_account`,
-`sync_all`, `record_manual`, `get_settings`, `update_settings`, `list_alerts`, `dismiss_alert`,
-`set_monitoring_paused`. Events: `overview_changed`, `connect_progress`, `alert_raised`.
+| Area | Commands |
+|---|---|
+| Overview | `list_overview`, `sync_accounts` (one or all), `set_monitoring_paused` |
+| Accounts | `connect_with_key`, `replace_key`, `add_manual_account`, `record_manual`, `update_account`, `delete_account` |
+| App | `app_info`, `get_preferences`, `set_preferences`, `get_autostart`, `set_autostart`, `repair_storage`, `open_dashboard`, `hide_popover` |
+
+Event: `overview_changed`, without data. The page then calls `list_overview`, and also once a minute. Phase 9 adds
+the alerts.
+
+`connect_with_key` and `replace_key` do not receive a key: Rust opens the Windows prompt. Commands fail with a code,
+never with a message or a detail, and the page translates it.
 
 Inputs are validated for type, length and existing IDs before reaching `app-core`. Outputs are
 dedicated DTOs; types that hold secrets do not implement `Serialize`. TypeScript types are generated
@@ -174,15 +181,15 @@ zone. Durations are computed from UTC instants, so daylight saving changes canno
 ## Performance budgets
 
 Spike: empty Tauri 2.13.1 release build, one run, 2026-12-21. It is a floor, not a forecast.
-Phase 6: release build without accounts, `scripts/smoke-shell.ps1`, one run, 2026-12-21.
+Phases 6 and 7: release build without accounts, `scripts/smoke-shell.ps1`, one run each, 2026-12-21 and 2026-12-22.
 
-| Metric | Budget | Spike | Phase 6 |
-|---|---|---|---|
-| Tray only, working set | < 50 MB | 20.6 MB | 15.7 MB |
-| Dashboard open, private memory of the process tree | < 250 MB | 150.7 MB | 235 MB, with the popover hidden but still loaded |
-| Idle CPU | < 0.5% average | 0.000% over 10 s | 0% of one core over 8 s |
-| Cold start to tray ready | < 1.5 s | not measured | 0.15 s |
-| Installer | < 15 MB | 1.9 MB for the empty Phase 1 app | not measured |
+| Metric | Budget | Spike | Phase 6 | Phase 7 |
+|---|---|---|---|---|
+| Tray only, working set | < 50 MB | 20.6 MB | 15.7 MB | 17.3 MB |
+| Dashboard open, private memory of the process tree | < 250 MB | 150.7 MB | 235 MB, with the popover hidden but still loaded | 224 MB, same case |
+| Idle CPU | < 0.5% average | 0.000% over 10 s | 0% of one core over 8 s | 0% |
+| Cold start to tray ready | < 1.5 s | not measured | 0.15 s | 0.19 s |
+| Installer | < 15 MB | 1.9 MB for the empty Phase 1 app | not measured | not measured |
 | UI interaction | < 100 ms | not applicable | not measured |
 | Database after one year | < 50 MB | 18.4 MB, synthetic worst case | unchanged |
 

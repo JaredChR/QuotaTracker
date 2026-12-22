@@ -275,6 +275,13 @@ async fn the_user_cannot_flood_a_provider() {
         engine.sync(id, Trigger::Manual).await,
         SyncOutcome::Refused(Refusal::TooSoon)
     );
+    // A new credential is a reason to try at once, but not to ignore what the provider asked.
+    engine.end_cooldown(id);
+    let refused = engine.sync(id, Trigger::Manual).await;
+    assert!(matches!(
+        refused,
+        SyncOutcome::Refused(Refusal::RateLimited(_))
+    ));
     sleep(HOUR).await;
     let until = store.status(id).next_attempt_at.unwrap();
     assert_eq!(

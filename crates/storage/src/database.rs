@@ -218,17 +218,20 @@ fn is_in_use(error: &io::Error) -> bool {
         )
 }
 
-/// Replaces a damaged database with a backup. The damaged file is kept, and its new path is returned.
+/// Replaces a damaged database with a backup, or with nothing to start again. The damaged file is kept,
+/// and its new path is returned.
 /// The database must be closed.
 ///
 /// # Errors
 /// Fails when a file cannot be copied or renamed. The damaged file is never deleted.
-pub fn restore_backup(file: &Path, backup: &Path, now: UtcDateTime) -> io::Result<PathBuf> {
+pub fn restore_backup(file: &Path, backup: Option<&Path>, now: UtcDateTime) -> io::Result<PathBuf> {
     let dir = file.parent().unwrap_or(Path::new("."));
     let kept = free_name(dir, now, "damaged")?;
     // Copy first: if the disk is full, nothing has changed yet.
     let incoming = file.with_extension("restoring");
-    fs::copy(backup, &incoming)?;
+    if let Some(backup) = backup {
+        fs::copy(backup, &incoming)?;
+    }
     rename(file, &kept)?;
     for suffix in ["-wal", "-shm"] {
         // These belong to the damaged file and must not be applied to the backup.
@@ -237,6 +240,8 @@ pub fn restore_backup(file: &Path, backup: &Path, now: UtcDateTime) -> io::Resul
             rename(&side(file), &side(&kept))?;
         }
     }
-    rename(&incoming, file)?;
+    if backup.is_some() {
+        rename(&incoming, file)?;
+    }
     Ok(kept)
 }

@@ -59,7 +59,7 @@ async fn a_credential_lives_only_in_the_windows_store_and_leaves_with_its_accoun
     .unwrap();
     let service = AccountService {
         records: records.clone(),
-        secrets: CredentialManager,
+        secrets: CredentialManager::TEST,
         profiles: ProfileDirectories::new(dir.path()),
         sessions: NoSessions,
     };
@@ -75,7 +75,7 @@ async fn a_credential_lives_only_in_the_windows_store_and_leaves_with_its_accoun
         .await
         .unwrap();
     let reference = account.secret_ref.unwrap();
-    let stored = CredentialManager
+    let stored = CredentialManager::TEST
         .read(reference)
         .unwrap()
         .map(|s| s.expose() == canary);
@@ -87,7 +87,7 @@ async fn a_credential_lives_only_in_the_windows_store_and_leaves_with_its_accoun
     let files_while_added = assert_absent(dir.path(), &canary);
     let report = service.delete(account.id, Revocation::Required).await;
     // Delete the test entry before any assertion can stop the test.
-    CredentialManager.delete(reference).unwrap();
+    CredentialManager::TEST.delete(reference).unwrap();
 
     assert_eq!(stored, Some(true));
     assert!(!format!("{account:?} {duplicate:?} {duplicate}").contains(&canary));

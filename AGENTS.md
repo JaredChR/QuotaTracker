@@ -1,6 +1,6 @@
 # Instructions for agents
 
-Current stage: **implementation, Phase 6 of `docs/implementation-plan.md`.** The owner reviews each phase
+Current stage: **implementation, Phase 7 of `docs/implementation-plan.md`.** The owner reviews each phase
 before the next one starts.
 Speak Spanish with the owner. Code, commits and technical docs are in English. UI strings are en/es.
 

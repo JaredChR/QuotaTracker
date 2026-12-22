@@ -24,7 +24,7 @@ use crate::{
 pub(crate) const DASHBOARD: &str = "main";
 pub(crate) const POPOVER: &str = "popover";
 const TRAY: &str = "tray";
-const POPOVER_SIZE: (f64, f64) = (360.0, 420.0);
+const POPOVER_SIZE: (f64, f64) = (360.0, 540.0);
 /// Space between the popover and the edges of the screen, before scaling.
 const MARGIN: f64 = 8.0;
 /// A hidden popover opens at once, but its webview uses memory.
@@ -69,7 +69,7 @@ pub(crate) fn create_tray(app: &AppHandle, locale: Locale) -> tauri::Result<()> 
 }
 
 fn menu(app: &AppHandle, locale: Locale) -> tauri::Result<Menu<tauri::Wry>> {
-    let texts = texts::tray(locale)?;
+    let texts = texts::load(locale)?.tray;
     let open = MenuItem::with_id(app, "open", texts.open, true, None::<&str>)?;
     let quit = MenuItem::with_id(app, "quit", texts.quit, true, None::<&str>)?;
     Menu::with_items(app, &[&open, &quit])

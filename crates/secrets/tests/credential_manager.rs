@@ -10,7 +10,7 @@ struct Entry(SecretRef);
 
 impl Drop for Entry {
     fn drop(&mut self) {
-        let result = CredentialManager.delete(self.0);
+        let result = CredentialManager::TEST.delete(self.0);
         // A second panic would hide the first one.
         if !std::thread::panicking() {
             result.unwrap();
@@ -19,7 +19,7 @@ impl Drop for Entry {
 }
 
 fn read(entry: &Entry) -> Option<String> {
-    CredentialManager
+    CredentialManager::TEST
         .read(entry.0)
         .unwrap()
         .map(|s| s.expose().to_owned())
@@ -29,19 +29,19 @@ fn read(entry: &Entry) -> Option<String> {
 fn entries_are_written_replaced_and_deleted() {
     let (a, b) = (Entry(SecretRef::random()), Entry(SecretRef::random()));
     assert_eq!(read(&a), None);
-    CredentialManager
+    CredentialManager::TEST
         .write(
             a.0,
             &Secret::new("first-ñ").unwrap_or_else(|_| unreachable!()),
         )
         .unwrap();
-    CredentialManager
+    CredentialManager::TEST
         .write(
             b.0,
             &Secret::new("other").unwrap_or_else(|_| unreachable!()),
         )
         .unwrap();
-    CredentialManager
+    CredentialManager::TEST
         .write(
             a.0,
             &Secret::new("second").unwrap_or_else(|_| unreachable!()),
@@ -51,8 +51,16 @@ fn entries_are_written_replaced_and_deleted() {
         (read(&a).as_deref(), read(&b).as_deref()),
         (Some("second"), Some("other"))
     );
-    CredentialManager.delete(a.0).unwrap();
-    CredentialManager.delete(a.0).unwrap();
+    // Other tests run at the same time, so only these entries are looked for.
+    let listed = CredentialManager::TEST.list().unwrap();
+    assert!(listed.contains(&a.0) && listed.contains(&b.0));
+    for other in [CredentialManager::APP, CredentialManager::DEVELOPER] {
+        assert!(!other.list().unwrap().contains(&a.0));
+        assert!(other.read(a.0).unwrap().is_none());
+    }
+    CredentialManager::TEST.delete(a.0).unwrap();
+    assert!(!CredentialManager::TEST.list().unwrap().contains(&a.0));
+    CredentialManager::TEST.delete(a.0).unwrap();
     assert_eq!((read(&a), read(&b).as_deref()), (None, Some("other")));
 }
 
@@ -60,7 +68,7 @@ fn entries_are_written_replaced_and_deleted() {
 fn the_longest_credential_fits() {
     let entry = Entry(SecretRef::random());
     let long = "k".repeat(2560);
-    CredentialManager
+    CredentialManager::TEST
         .write(
             entry.0,
             &Secret::new(&long).unwrap_or_else(|_| unreachable!()),
@@ -78,8 +86,8 @@ fn deleted_entries_do_not_come_back() {
                 let secret = Secret::new("other").ok().unwrap();
                 let references: Vec<_> = (0..8).map(|_| SecretRef::random()).collect();
                 for reference in &references {
-                    CredentialManager.write(*reference, &secret).unwrap();
-                    CredentialManager.delete(*reference).unwrap();
+                    CredentialManager::TEST.write(*reference, &secret).unwrap();
+                    CredentialManager::TEST.delete(*reference).unwrap();
                 }
                 references
             })
@@ -87,7 +95,7 @@ fn deleted_entries_do_not_come_back() {
         .collect();
     for thread in threads {
         for reference in thread.join().unwrap() {
-            assert!(CredentialManager.read(reference).unwrap().is_none());
+            assert!(CredentialManager::TEST.read(reference).unwrap().is_none());
         }
     }
 }

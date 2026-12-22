@@ -220,6 +220,11 @@ pub trait SecretStore {
     /// # Errors
     /// Fails when the store refuses the operation.
     fn delete(&self, reference: SecretRef) -> Result<(), SecretStoreError>;
+    /// Lists every entry that this store wrote.
+    ///
+    /// # Errors
+    /// Fails when the store refuses the operation.
+    fn list(&self) -> Result<Vec<SecretRef>, SecretStoreError>;
 }
 
 /// Failure of a profile directory operation.

@@ -4,4 +4,8 @@ import type { StorageState } from "./StorageState";
 /**
  * Public information about the running app.
  */
-export type AppInfo = { version: string, storage: StorageState, };
+export type AppInfo = { version: string, storage: StorageState, 
+/**
+ * When the newest backup was made, in Unix milliseconds. Only for damaged data.
+ */
+backupAt: number | null, };

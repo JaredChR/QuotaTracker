@@ -52,6 +52,8 @@ The gallery is not part of the build.
 | `SourceBadge` | Icon and text: Official, Manual, Estimated. A row shows it only when the source is not official |
 | `AccountRow` | Alias, freshness and one line for each window |
 | `ProviderGroup` | Name and accounts in the order defined under "Availability" in `architecture.md` |
+| `ManualForm` | Percent left and optional reset for each limit. Empty limits are not saved |
+| `Palette` | Pages, actions and accounts by name. Ignores accents and case |
 | `EmptyState` | One sentence and one action |
 | `ErrorState` | What happened, what still works, one action |
 
@@ -69,9 +71,12 @@ control. Targets are at least 28 px high, above the 24 px of WCAG 2.2 AA.
 | Ctrl+R | Sync all |
 | Ctrl+N | Add account |
 | Ctrl+1 / 2 / 3 | Overview / Accounts / Settings |
-| Esc | Close panel or popover |
+| Esc | Close the palette or the popover |
 
 Only shortcuts that already work are shown in the interface.
+
+After a page change the title gets the focus. When a pressed button disappears, the focus moves to what replaced
+it. A deletion always asks first, and the question starts with the focus on Cancel.
 
 Live regions announce sync results, never the countdown. Themes: automatic, light, dark. Windows high
 contrast is supported through `forced-colors`.

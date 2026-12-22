@@ -6,7 +6,12 @@
   "permissions": [
     "allow-app-info",
     "allow-get-preferences",
+    "allow-list-overview",
+    "allow-sync-accounts",
+    "allow-set-monitoring-paused",
     "allow-open-dashboard",
-    "allow-hide-popover"
+    "allow-hide-popover",
+    "core:event:allow-listen",
+    "core:event:allow-unlisten"
   ]
 }

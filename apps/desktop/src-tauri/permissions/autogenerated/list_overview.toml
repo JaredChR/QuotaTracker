@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-list-overview"
+description = "Enables the list_overview command without any pre-configured scope."
+commands.allow = ["list_overview"]
+
+[[permission]]
+identifier = "deny-list-overview"
+description = "Denies the list_overview command without any pre-configured scope."
+commands.deny = ["list_overview"]

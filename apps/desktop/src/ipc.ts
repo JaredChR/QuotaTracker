@@ -1,8 +1,12 @@
 import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
 
 import type { Appearance } from "./generated/Appearance";
 import type { AppInfo } from "./generated/AppInfo";
+import type { ManualValue } from "./generated/ManualValue";
+import type { Overview } from "./generated/Overview";
 import type { Preferences } from "./generated/Preferences";
+import type { SyncResult } from "./generated/SyncResult";
 
 export const getAppInfo = () => invoke<AppInfo>("app_info");
 export const getPreferences = () => invoke<Appearance>("get_preferences");
@@ -10,3 +14,26 @@ export const setPreferences = (preferences: Preferences) =>
   invoke<Appearance>("set_preferences", { preferences });
 export const openDashboard = () => invoke<undefined>("open_dashboard");
 export const hidePopover = () => invoke<undefined>("hide_popover");
+export const getAutostart = () => invoke<boolean>("get_autostart");
+export const setAutostart = (enabled: boolean) => invoke<undefined>("set_autostart", { enabled });
+export const repairStorage = () => invoke<undefined>("repair_storage");
+
+export const listOverview = () => invoke<Overview>("list_overview");
+/** Calls back each time the overview changes. Returns how to stop. */
+export const onOverviewChanged = (callback: () => void) => listen("overview_changed", callback);
+/** Without `id`, every account. */
+export const syncAccounts = (id: string | null) => invoke<SyncResult[]>("sync_accounts", { id });
+export const setMonitoringPaused = (paused: boolean) =>
+  invoke<undefined>("set_monitoring_paused", { paused });
+
+/** Windows asks for the key; it never comes here. Returns the new account. */
+export const connectWithKey = (provider: string, alias: string) =>
+  invoke<string>("connect_with_key", { provider, alias });
+export const replaceKey = (id: string) => invoke<undefined>("replace_key", { id });
+export const addManualAccount = (provider: string, alias: string, values: ManualValue[]) =>
+  invoke<string>("add_manual_account", { provider, alias, values });
+export const recordManual = (id: string, values: ManualValue[]) =>
+  invoke<undefined>("record_manual", { id, values });
+export const updateAccount = (id: string, alias: string, paused: boolean) =>
+  invoke<undefined>("update_account", { id, alias, paused });
+export const deleteAccount = (id: string) => invoke<undefined>("delete_account", { id });

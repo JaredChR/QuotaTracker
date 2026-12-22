@@ -3,8 +3,22 @@ const ALLOWED = new Set([
   "app_info",
   "get_preferences",
   "set_preferences",
+  "list_overview",
+  "sync_accounts",
+  "set_monitoring_paused",
+  "connect_with_key",
+  "replace_key",
+  "add_manual_account",
+  "record_manual",
+  "update_account",
+  "delete_account",
+  "get_autostart",
+  "set_autostart",
+  "repair_storage",
   "open_dashboard",
   "hide_popover",
+  "plugin:event|listen",
+  "plugin:event|unlisten",
 ]);
 
 window.__TAURI_ISOLATION_HOOK__ = (message) => {

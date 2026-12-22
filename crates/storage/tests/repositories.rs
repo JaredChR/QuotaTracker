@@ -541,12 +541,18 @@ async fn a_damaged_file_is_kept_and_a_backup_can_replace_it() {
         assert!(matches!(open(&f.dir).await, Err(OpenError::Damaged)));
         assert_eq!(std::fs::read(f.file()).unwrap(), damaged);
 
-        let kept = restore_backup(&f.file(), &backup, at(T0)).unwrap();
+        let kept = restore_backup(&f.file(), Some(&backup), at(T0)).unwrap();
         assert_eq!(std::fs::read(kept).unwrap(), damaged);
         let db = open(&f.dir).await.unwrap();
         assert_eq!(db.list_accounts().await.unwrap().len(), 1);
         db.close().await;
     }
+
+    let kept = restore_backup(&f.file(), None, at(T0)).unwrap();
+    assert!(kept.exists());
+    let db = open(&f.dir).await.unwrap();
+    assert_eq!(db.list_accounts().await.unwrap().len(), 0);
+    db.close().await;
 }
 
 /// An antivirus or a backup program can have the file open for a moment.
@@ -568,7 +574,7 @@ async fn a_backup_waits_until_the_file_is_free() {
         std::thread::sleep(std::time::Duration::from_millis(300));
         drop(busy);
     });
-    restore_backup(&f.file(), &backup, at(T0)).unwrap();
+    restore_backup(&f.file(), Some(&backup), at(T0)).unwrap();
     release.join().unwrap();
     assert!(open(&f.dir).await.is_ok());
 }

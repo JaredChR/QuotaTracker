@@ -7,15 +7,20 @@
     "label": "Main",
     "overview": "Overview",
     "accounts": "Accounts",
-    "settings": "Settings"
+    "settings": "Settings",
+    "add": "Add account"
   },
   "empty": {
     "title": "See how much quota you have left",
-    "body": "Account setup is not available yet. Everything will stay on this PC."
+    "body": "Add an account to start. Everything stays on this PC.",
+    "action": "Add account"
   },
   "status": {
     "accounts_one": "{{count}} account",
-    "accounts_other": "{{count}} accounts"
+    "accounts_other": "{{count}} accounts",
+    "exhausted": "{{count}} used up",
+    "critical": "{{count}} almost used up",
+    "unknown": "{{count}} unknown"
   },
   "quota": {
     "left": "{{percent}}% left",
@@ -39,12 +44,14 @@
     "ago": "{{age}} ago",
     "stale": "stale, {{age}} ago",
     "expired": "reset, waiting for sync",
-    "never": "never synced"
+    "never": "never synced",
+    "old": "stale"
   },
   "source": {
     "official": "Official",
     "estimated": "Estimated",
-    "manual": "Manual"
+    "manual": "Manual",
+    "local": "Local"
   },
   "settings": {
     "appearance": "Appearance",
@@ -61,12 +68,14 @@
       "es": "Español"
     },
     "saved": "Saved",
-    "failed": "This could not be saved. Nothing changed."
+    "failed": "This could not be saved. Nothing changed.",
+    "start": "Start",
+    "autostart": "Start with Windows, only in the tray"
   },
   "storage": {
     "damaged": {
       "title": "The local data is damaged",
-      "body": "Cupo did not change the file. Your accounts cannot be shown until a backup is restored."
+      "body": "Cupo did not change the file, but it cannot show your accounts."
     },
     "newer": {
       "title": "A newer version of Cupo wrote this data",
@@ -75,10 +84,157 @@
     "unavailable": {
       "title": "The local data cannot be opened",
       "body": "Another program may be using the file, or the disk may be full. Quit Cupo and open it again."
-    }
+    },
+    "withBackup": "Changes made after the backup are lost. The damaged file is kept.",
+    "withoutBackup": "There is no backup. If you start over, you must add your accounts and their keys again. The damaged file is kept.",
+    "restore": "Restore the backup from {{date}}",
+    "startOver": "Start over"
   },
   "tray": {
     "open": "Open Cupo",
     "quit": "Quit"
+  },
+  "prompt": {
+    "opencodeGo": "Paste the OpenCode Go API key of this account. The user name is only a label."
+  },
+  "provider": {
+    "other": "Other providers"
+  },
+  "load": {
+    "loading": "Loading accounts…",
+    "failedTitle": "Your accounts cannot be read",
+    "failedBody": "Nothing was changed. Quit Cupo from the tray icon and open it again.",
+    "openForMore": "Open Cupo to see what happened."
+  },
+  "offline": {
+    "title": "No connection.",
+    "body": "You see the last values and their age."
+  },
+  "overview": {
+    "useNow": "Use now",
+    "nothingToUse": "No account has known quota left.",
+    "nextResets": "Next resets",
+    "noResets": "No known reset is coming.",
+    "incomplete": "{{name}}, other limits unknown"
+  },
+  "accounts": {
+    "name": "Account",
+    "provider": "Provider",
+    "state": "State",
+    "actions": "Actions",
+    "open": "open",
+    "openNamed": "Open {{name}}",
+    "add": "Add account",
+    "connected": "Connected"
+  },
+  "account": {
+    "paused": "Paused",
+    "noData": "No data yet",
+    "back": "Back to accounts",
+    "pause": "Pause",
+    "resume": "Resume",
+    "replaceKey": "Change key",
+    "source": "Where the data comes from",
+    "sourceOpencode": "The official OpenCode Go usage address, with the key of this account. The key is in Windows Credential Manager.",
+    "sourceManual": "You typed these values. Cupo does not update them.",
+    "name": "Name",
+    "newName": "Account name",
+    "rename": "Save name",
+    "replaceKeyOf": "Change the key of {{name}}"
+  },
+  "sync": {
+    "action": "Sync",
+    "all": "Sync all",
+    "running": "Syncing…",
+    "updated": "Up to date",
+    "failed": "Some accounts could not sync",
+    "rate_limited": "The provider asked to wait",
+    "too_soon": "Synced a moment ago. Wait 30 seconds.",
+    "skipped": "Nothing was synced",
+    "nothing": "No account to sync"
+  },
+  "monitoring": {
+    "paused": "Automatic sync is paused.",
+    "pause": "Pause automatic sync",
+    "resume": "Resume automatic sync",
+    "pauseShort": "Pause",
+    "resumeShort": "Resume"
+  },
+  "problem": {
+    "auth_expired": "The key is no longer valid. Change it.",
+    "not_entitled": "This plan does not include usage data.",
+    "rate_limited": "The provider asked to wait.",
+    "cli_missing": "The official tool is not installed.",
+    "cli_outdated": "The official tool is too old.",
+    "timeout": "The provider did not answer in time.",
+    "offline": "No connection.",
+    "unexpected_format": "The provider changed its answer. Look for a new version of Cupo.",
+    "upstream": "The provider has a problem.",
+    "internal": "Cupo could not finish the sync."
+  },
+  "manual": {
+    "title": "Update values",
+    "help": "Copy what the page of the provider shows. Leave empty what it does not show. If it shows the used share, subtract it from 100.",
+    "left": "% left",
+    "reset": "Resets on",
+    "save": "Save values"
+  },
+  "add": {
+    "cancel": "Cancel",
+    "back": "Other provider",
+    "chooseProvider": "Choose the provider",
+    "about": {
+      "opencode-go": "Automatic. 5-hour, weekly and monthly limits, with exact resets.",
+      "gemini-web": "Manual. Google offers no way to read these limits.",
+      "manual": "Manual. For any other account."
+    },
+    "explain": {
+      "opencode-go": "Cupo reads the 5-hour, weekly and monthly limits from the official address every few minutes. Create a key only for Cupo in the OpenCode console (opencode.ai), so that you can revoke it on its own.",
+      "gemini-web": "Google shows these limits only in Gemini, under Settings, Usage limits. You type them here and Cupo shows their age.",
+      "manual": "You type the values and Cupo shows their age. Use it for a provider that Cupo cannot read yet."
+    },
+    "name": "Name to recognise it",
+    "nameOther": "Provider and account",
+    "keyHelp": "Windows will ask for the key in its own window. Cupo checks it with OpenCode before saving it, and it never passes through this screen.",
+    "enterKey": "Enter key",
+    "waiting": "Waiting for the Windows window…",
+    "save": "Add account"
+  },
+  "delete": {
+    "title": "Delete account",
+    "body": "Deletes its key, its history and its local folder from this PC. It does not cancel your subscription or revoke the key at the provider.",
+    "bodyManual": "Deletes its values and its history from this PC. It does not cancel your subscription.",
+    "action": "Delete account…",
+    "question": "Delete {{name}}? This cannot be undone.",
+    "cancel": "Cancel",
+    "confirm": "Delete"
+  },
+  "palette": {
+    "title": "Commands",
+    "hint": "Type a command or an account",
+    "nothing": "Nothing matches.",
+    "go": "Go to {{page}}"
+  },
+  "error": {
+    "unknown": "Something unexpected failed. Try again.",
+    "storage": "The local data could not be changed.",
+    "window": "Windows could not show the window.",
+    "not_found": "This account no longer exists.",
+    "duplicate": "You already have an account with this name.",
+    "invalid_name": "Write a name of up to 60 characters.",
+    "cancelled": "You closed the window. Nothing was saved.",
+    "busy": "There is already a window waiting for a key.",
+    "invalid_key": "That text cannot be a key. Copy it again, without spaces.",
+    "key_in_use": "Another account already uses this key.",
+    "key_rejected": "OpenCode does not accept this key. Nothing was saved.",
+    "not_entitled": "This key has no OpenCode Go plan. Nothing was saved.",
+    "offline": "There is no connection to check the key. Nothing was saved.",
+    "provider": "OpenCode did not answer as expected. Nothing was saved.",
+    "credentials": "Windows could not save the key.",
+    "no_values": "Write the percentage of at least one limit.",
+    "invalid_percent": "Each percentage must be a whole number from 0 to 100.",
+    "invalid_reset": "A reset must be in the future and within the length of its limit.",
+    "deletion_stopped": "The account could not be deleted completely. It is still listed; try again.",
+    "autostart": "Windows did not accept the change."
   }
 }

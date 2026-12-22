@@ -145,6 +145,40 @@ where
         Ok(account)
     }
 
+    /// Adds an account whose values the user types. It has no credential and no session.
+    ///
+    /// # Errors
+    /// Fails when the alias is already in use or the database refuses the record.
+    pub async fn add_manual(
+        &self,
+        new: NewAccount,
+        now: UtcDateTime,
+    ) -> Result<Account, AccountError> {
+        let account = build(new, None, now);
+        self.records.add_account(&account).await?;
+        Ok(account)
+    }
+
+    /// Deletes stored credentials that belong to no account (risk R9). Returns how many.
+    ///
+    /// The credentials are listed before the accounts, and an account is always recorded before its
+    /// credential, so an account that is being added is never mistaken for a missing one.
+    ///
+    /// # Errors
+    /// Fails when a store fails. Without a full list of accounts nothing is deleted.
+    pub async fn remove_orphan_secrets(&self) -> Result<usize, AccountError> {
+        let stored = self.secrets.list()?;
+        let accounts = self.records.list_accounts().await?;
+        let mut removed = 0;
+        for reference in stored {
+            if accounts.iter().all(|a| a.secret_ref != Some(reference)) {
+                self.secrets.delete(reference)?;
+                removed += 1;
+            }
+        }
+        Ok(removed)
+    }
+
     /// Replaces the credential of an account, for example after it expired.
     ///
     /// # Errors
@@ -263,7 +297,10 @@ mod tests {
         collections::{HashMap, HashSet},
         io,
         path::PathBuf,
-        sync::Mutex,
+        sync::{
+            Mutex,
+            atomic::{AtomicBool, Ordering::SeqCst},
+        },
     };
 
     use super::*;
@@ -276,6 +313,7 @@ mod tests {
         secrets: Mutex<HashMap<SecretRef, String>>,
         profiles: Mutex<HashSet<AccountId>>,
         failing: Mutex<Option<DeletionStep>>,
+        unreadable: AtomicBool,
     }
 
     impl Fake {
@@ -297,6 +335,9 @@ mod tests {
             Ok(())
         }
         async fn list_accounts(&self) -> Result<Vec<Account>, StoreError> {
+            if self.unreadable.load(SeqCst) {
+                return Err(StoreError::Unavailable);
+            }
             Ok(self.accounts.lock().unwrap().clone())
         }
         async fn update_account(
@@ -348,6 +389,9 @@ mod tests {
             }
             self.secrets.lock().unwrap().remove(&reference);
             Ok(())
+        }
+        fn list(&self) -> Result<Vec<SecretRef>, SecretStoreError> {
+            Ok(self.secrets.lock().unwrap().keys().copied().collect())
         }
     }
 
@@ -511,6 +555,30 @@ mod tests {
                 Err(DeletionError::NotFound)
             );
         }
+    }
+
+    #[tokio::test]
+    async fn only_credentials_without_an_account_are_orphans() {
+        let fake = Fake::default();
+        let s = service(&fake);
+        let kept = s
+            .add_with_secret(new("kept"), &secret("one"), NOW)
+            .await
+            .unwrap();
+        s.add_manual(new("manual"), NOW).await.unwrap();
+        (&fake)
+            .write(SecretRef::random(), &secret("left-behind"))
+            .unwrap();
+        fake.unreadable.store(true, SeqCst);
+        assert!(s.remove_orphan_secrets().await.is_err());
+        assert_eq!(fake.secrets.lock().unwrap().len(), 2);
+        fake.unreadable.store(false, SeqCst);
+        assert_eq!(s.remove_orphan_secrets().await.unwrap(), 1);
+        assert_eq!(
+            (&fake).list().unwrap(),
+            [kept.secret_ref.unwrap()],
+            "the credential of the account stays"
+        );
     }
 
     #[tokio::test]

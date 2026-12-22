@@ -3,4 +3,4 @@
 /**
  * Why a command failed. The interface has a text for each cause.
  */
-export type CommandError = "storage" | "window";
+export type CommandError = "storage" | "window" | "not_found" | "duplicate" | "invalid_name" | "cancelled" | "busy" | "invalid_key" | "key_in_use" | "key_rejected" | "not_entitled" | "offline" | "provider" | "credentials" | "no_values" | "invalid_percent" | "invalid_reset" | "deletion_stopped" | "autostart";

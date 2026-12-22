@@ -83,3 +83,24 @@ export function ErrorState({ title, body, action }: MessageProps) {
     </div>
   );
 }
+
+/** Text next to a control. The control is the child, so the label names it. */
+export function Field({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <label className="flex max-w-lg flex-wrap items-center justify-between gap-2">
+      {label}
+      {children}
+    </label>
+  );
+}
+
+export const INPUT = "min-h-7 border border-line-strong bg-bg px-2 text-text";
+
+/** The error of a form, announced when it appears. */
+export function FormError({ text }: { text: string | undefined }) {
+  return (
+    <p role="alert" className="text-critical empty:hidden">
+      {text}
+    </p>
+  );
+}

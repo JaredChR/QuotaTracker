@@ -207,6 +207,11 @@ where
         self.wake.notify_one();
     }
 
+    /// Lets an account sync again at once, for example with a new credential.
+    pub fn end_cooldown(&self, id: AccountId) {
+        lock(&self.started).remove(&id);
+    }
+
     /// Syncs one account. If a sync is already running, waits for it and returns its result.
     pub async fn sync(&self, id: AccountId, trigger: Trigger) -> SyncOutcome {
         let (result, waiting) = watch::channel(None);

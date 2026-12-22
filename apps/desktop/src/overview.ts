@@ -1,0 +1,137 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+
+import type { CommandError } from "./generated/CommandError";
+import type { Overview } from "./generated/Overview";
+import type { SyncResult } from "./generated/SyncResult";
+import { listOverview, onOverviewChanged, syncAccounts } from "./ipc";
+
+/**
+ * The accounts as the core sees them. It reads them again after each change and each minute, because values
+ * also change with time: a limit that starts again is no longer known.
+ */
+export function useOverview(now: number): { overview: Overview | undefined; failed: boolean } {
+  const [state, setState] = useState<{ overview?: Overview; failed: boolean }>({ failed: false });
+  const latest = useRef(0);
+
+  const read = useCallback(() => {
+    const turn = ++latest.current;
+    listOverview().then(
+      (overview) => {
+        // A slow old answer must not replace a newer one.
+        if (turn === latest.current) setState({ overview, failed: false });
+      },
+      () => {
+        if (turn === latest.current) setState({ failed: true });
+      },
+    );
+  }, []);
+
+  useEffect(read, [read, now]);
+  useEffect(() => {
+    const stop = onOverviewChanged(read);
+    return () => {
+      void stop.then((unlisten) => {
+        unlisten();
+      });
+    };
+  }, [read]);
+
+  return { overview: state.overview, failed: state.failed };
+}
+
+/** Starts syncs and says in one sentence how they ended. */
+export function useSync(): {
+  syncing: boolean;
+  message: string;
+  sync: (id?: string) => void;
+} {
+  const { t } = useTranslation();
+  const [syncing, setSyncing] = useState(false);
+  const [message, setMessage] = useState("");
+  const sync = useCallback(
+    (id?: string) => {
+      if (syncing) return;
+      setSyncing(true);
+      setMessage(t("sync.running"));
+      syncAccounts(id ?? null)
+        .then(
+          (results) => {
+            setMessage(t(`sync.${worst(results)}`));
+          },
+          () => {
+            setMessage(t("sync.failed"));
+          },
+        )
+        .finally(() => {
+          setSyncing(false);
+        });
+    },
+    [syncing, t],
+  );
+  return { syncing, message, sync };
+}
+
+/** What the user most needs to know about several results. */
+export function worst(results: SyncResult[]): SyncResult | "nothing" {
+  const order: SyncResult[] = ["failed", "rate_limited", "updated", "too_soon", "skipped"];
+  return order.find((result) => results.includes(result)) ?? "nothing";
+}
+
+const ERRORS: Record<CommandError, true> = {
+  storage: true,
+  window: true,
+  not_found: true,
+  duplicate: true,
+  invalid_name: true,
+  cancelled: true,
+  busy: true,
+  invalid_key: true,
+  key_in_use: true,
+  key_rejected: true,
+  not_entitled: true,
+  offline: true,
+  provider: true,
+  credentials: true,
+  no_values: true,
+  invalid_percent: true,
+  invalid_reset: true,
+  deletion_stopped: true,
+  autostart: true,
+};
+
+/** The cause of a failed command. Anything unexpected is a defect, not a cause of the user. */
+export function errorCode(error: unknown): CommandError | "unknown" {
+  return typeof error === "string" && error in ERRORS ? (error as CommandError) : "unknown";
+}
+
+/** Runs one command at a time and keeps the text of its error. */
+export function useCommand(): {
+  busy: boolean;
+  error: string | undefined;
+  run: <T>(command: () => Promise<T>, done?: (value: T) => void) => void;
+} {
+  const { t } = useTranslation();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string>();
+  const run = <T>(command: () => Promise<T>, done?: (value: T) => void) => {
+    if (busy) return;
+    setBusy(true);
+    setError(undefined);
+    command()
+      .then(
+        (value) => {
+          setBusy(false);
+          done?.(value);
+        },
+        (cause: unknown) => {
+          setBusy(false);
+          setError(t(`error.${errorCode(cause)}`));
+        },
+      )
+      .catch(() => {
+        setError(t("error.unknown"));
+      });
+  };
+  return { busy, error, run };
+}

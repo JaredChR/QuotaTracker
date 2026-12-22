@@ -13,10 +13,15 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - Accounts can be added and deleted safely in the core: credentials live only in Windows Credential Manager.
 - Sync engine with limits for every provider, and a runner that starts official CLIs in a restricted environment and
   never leaves a process behind.
-- OpenCode Go: reads the 5-hour, weekly and monthly limits of each account. There is no interface for it yet.
+- OpenCode Go: reads the 5-hour, weekly and monthly limits of each account.
 - Tray icon with a small panel, main window with a console look, dark and light themes, and a choice of theme and
-  language. Accounts cannot be added from the interface yet.
+  language.
+- Overview that shows which account to use now and which limit resets next. Accounts can be added, renamed, paused,
+  synced and deleted, also with the keyboard only.
+- Manual accounts for Gemini on the web and any other provider, with the age of each value.
+- Command palette, optional start with Windows, and repair of damaged local data.
 
 ### Fixed
+- Credentials that Windows brought back after their account was deleted are removed at the next start.
 - A credential deleted while another one was written could come back.
 - A backup can be restored while another program has the damaged file open for a moment.

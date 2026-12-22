@@ -80,3 +80,6 @@ Migrations are embedded, forward-only and tested from every released version. Be
 copy with `VACUUM INTO`; keep the last three. On start-up run `PRAGMA quick_check`; if it fails, keep
 the damaged file, offer the latest backup, and never delete silently. Backups contain no credentials,
 so accounts must sign in again after moving to another PC.
+
+The damaged data message offers the latest backup, or a new empty file when there is none. Both keep the damaged file
+and restart the app. Backups exist only after a migration, so today a new installation has none.

@@ -3,5 +3,23 @@
   "identifier": "main",
   "description": "Minimum permissions of the dashboard window",
   "windows": ["main"],
-  "permissions": ["allow-app-info", "allow-get-preferences", "allow-set-preferences"]
+  "permissions": [
+    "allow-app-info",
+    "allow-get-preferences",
+    "allow-set-preferences",
+    "allow-list-overview",
+    "allow-sync-accounts",
+    "allow-set-monitoring-paused",
+    "allow-connect-with-key",
+    "allow-replace-key",
+    "allow-add-manual-account",
+    "allow-record-manual",
+    "allow-update-account",
+    "allow-delete-account",
+    "allow-get-autostart",
+    "allow-set-autostart",
+    "allow-repair-storage",
+    "core:event:allow-listen",
+    "core:event:allow-unlisten"
+  ]
 }

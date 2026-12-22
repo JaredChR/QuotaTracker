@@ -1,4 +1,6 @@
-import type { AccountView, QuotaView, WindowName } from "../src/model";
+import type { AccountView } from "../src/generated/AccountView";
+import type { QuotaView } from "../src/generated/QuotaView";
+import type { WindowName } from "../src/generated/WindowName";
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -21,6 +23,17 @@ export function SAMPLE(now: number): { name: string; accounts: AccountView[] }[]
     notStarted: false,
     ...more,
   });
+  // The core does this in the real app; here it only has to look right.
+  const summary = (windows: QuotaView[]): AccountView["summary"] => {
+    const known = windows.filter((w) => w.left !== null);
+    const tightest = known.sort((a, b) => (a.left ?? 0) - (b.left ?? 0))[0];
+    return {
+      left: tightest?.left ?? null,
+      window: tightest?.id ?? null,
+      resetsAt: tightest?.reset?.at ?? null,
+      incomplete: known.length < windows.length,
+    };
+  };
   const account = (
     alias: string,
     age: number | null,
@@ -28,8 +41,14 @@ export function SAMPLE(now: number): { name: string; accounts: AccountView[] }[]
     more: Partial<AccountView> = {},
   ): AccountView => ({
     id: alias.toLowerCase().replaceAll(" ", "-"),
+    provider: "opencode-go",
     alias,
+    manual: false,
+    paused: false,
     windows,
+    summary: summary(windows),
+    error: null,
+    nextSyncAt: null,
     freshness: age === null ? "never" : "fresh",
     observedAt: age === null ? null : now - age,
     source: "official",
@@ -71,7 +90,7 @@ export function SAMPLE(now: number): { name: string; accounts: AccountView[] }[]
           "Claude Pro",
           3 * HOUR,
           [quota(hours, 55, 50 * MINUTE), quota({ kind: "weekly" }, 80, 2 * DAY)],
-          { freshness: "stale" },
+          { freshness: "stale", error: "offline" },
         ),
         account("After a reset", 6 * HOUR, [quota(hours, null, -MINUTE)], { freshness: "expired" }),
       ],
@@ -88,7 +107,7 @@ export function SAMPLE(now: number): { name: string; accounts: AccountView[] }[]
               reset: { at: now + 4 * DAY + MINUTE, approximate: true },
             }),
           ],
-          { source: "manual" },
+          { source: "manual", manual: true, provider: "gemini-web" },
         ),
       ],
     },
