@@ -99,7 +99,8 @@ export function DecidingWindow({ account }: { account: AccountView }) {
   const nameOf = useWindowName();
   const quota = account.windows.find(({ id }) => id === account.summary.window);
   if (quota === undefined) return null;
-  const name = nameOf(quota.name);
+  const limit = nameOf(quota.name);
+  const name = quota.group === null ? limit : `${quota.group} · ${limit}`;
   return account.summary.incomplete ? t("overview.incomplete", { name }) : name;
 }
 

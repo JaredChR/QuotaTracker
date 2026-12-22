@@ -49,6 +49,8 @@ fn main() -> tauri::Result<()> {
             accounts::connect_with_key,
             accounts::replace_key,
             accounts::connect_with_browser,
+            accounts::connect_local,
+            accounts::status_line_change,
             accounts::sign_in_again,
             accounts::cancel_sign_in,
             accounts::add_manual_account,

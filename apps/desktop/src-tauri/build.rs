@@ -11,6 +11,8 @@ fn main() {
         "connect_with_key",
         "replace_key",
         "connect_with_browser",
+        "connect_local",
+        "status_line_change",
         "sign_in_again",
         "cancel_sign_in",
         "add_manual_account",

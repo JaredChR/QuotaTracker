@@ -14,7 +14,7 @@ import type { FreshnessView } from "../generated/FreshnessView";
 import type { QuotaView } from "../generated/QuotaView";
 import type { SourceView } from "../generated/SourceView";
 import type { WindowName } from "../generated/WindowName";
-import { type Level, levelOf, usesBrowser } from "../model";
+import { type Level, connectionOf, levelOf } from "../model";
 import { formatDuration, formatMoment } from "../time";
 import { Button, Section } from "./console";
 
@@ -155,6 +155,7 @@ export function QuotaLine({ quota, now }: { quota: QuotaView; now: number }) {
   const nameOf = useWindowName();
   return (
     <li className="flex flex-wrap items-center gap-x-3.5 gap-y-0.5">
+      {quota.group !== null && <span className="basis-full text-muted">{quota.group}</span>}
       <span className="w-14 text-muted">{nameOf(quota.name)}</span>
       <div className="min-w-24 flex-1">
         <QuotaBar left={quota.left} />
@@ -190,6 +191,7 @@ interface AccountRowProps {
 
 export function AccountRow({ account, now, onOpen }: AccountRowProps) {
   const { t } = useTranslation();
+  const connection = connectionOf(account.provider);
   return (
     <article className="flex flex-wrap gap-x-5 gap-y-1.5" aria-labelledby={`account-${account.id}`}>
       <div className="flex max-w-full flex-[1_1_160px] flex-col items-start gap-0.5">
@@ -225,21 +227,23 @@ export function AccountRow({ account, now, onOpen }: AccountRowProps) {
           account.error === null && <p className="text-muted">{t("account.noData")}</p>
         )}
         <SyncProblemText account={account} />
-        {account.error === "auth_expired" && onOpen !== undefined && (
-          <div>
-            <Button
-              aria-label={t(
-                usesBrowser(account.provider) ? "account.signInAgainTo" : "account.replaceKeyOf",
-                { name: account.alias },
-              )}
-              onClick={() => {
-                onOpen(account.id);
-              }}
-            >
-              {t(usesBrowser(account.provider) ? "account.signInAgain" : "account.replaceKey")}
-            </Button>
-          </div>
-        )}
+        {account.error === "auth_expired" &&
+          onOpen !== undefined &&
+          (connection === "browser" || connection === "key") && (
+            <div>
+              <Button
+                aria-label={t(
+                  connection === "browser" ? "account.signInAgainTo" : "account.replaceKeyOf",
+                  { name: account.alias },
+                )}
+                onClick={() => {
+                  onOpen(account.id);
+                }}
+              >
+                {t(connection === "browser" ? "account.signInAgain" : "account.replaceKey")}
+              </Button>
+            </div>
+          )}
       </div>
     </article>
   );

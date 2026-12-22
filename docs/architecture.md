@@ -121,7 +121,8 @@ An adapter receives only its own `Account`.
    ends with the execution, even if this app crashes.
 5. `CREATE_NO_WINDOW`; the working directory is an empty app-owned folder.
 6. Total deadline 45 s, not counting the wait for the turn; output capped at 1 MiB; one CLI at a time.
-7. Pipes only; no pseudoconsole. The error output is discarded. ANSI sequences can be removed before parsing.
+7. Pipes only; no pseudoconsole. Of the error output, only the first 64 KiB are kept, to tell the causes of a
+   failure apart; they are never logged or shown. ANSI sequences can be removed before parsing.
 
 Two forms: `run` for one answer (`agy usage --json`) and `open` for a conversation by lines
 (`codex app-server`).
@@ -153,14 +154,16 @@ for `codex` 0.175.0 (0.8 s), `copilot` 1.0.103 (2.4 s) and `agy` 1.6.1 (8.2 s), 
 | Area | Commands |
 |---|---|
 | Overview | `list_overview`, `sync_accounts` (one or all), `set_monitoring_paused` |
-| Accounts | `connect_with_key`, `replace_key`, `connect_with_browser`, `sign_in_again`, `cancel_sign_in`, `add_manual_account`, `record_manual`, `update_account`, `delete_account` |
+| Accounts | `connect_with_key`, `replace_key`, `connect_with_browser`, `connect_local`, `status_line_change`, `sign_in_again`, `cancel_sign_in`, `add_manual_account`, `record_manual`, `update_account`, `delete_account` |
 | App | `app_info`, `get_preferences`, `set_preferences`, `get_autostart`, `set_autostart`, `repair_storage`, `open_dashboard`, `hide_popover` |
 
 Event: `overview_changed`, without data. The page then calls `list_overview`, and also once a minute. Phase 9 adds
 the alerts.
 
 `connect_with_key` and `replace_key` do not receive a key: Rust opens the Windows prompt. `connect_with_browser` and
-`sign_in_again` open the page of the provider and wait until the official CLI has a session. Commands fail with a code,
+`sign_in_again` open the page of the provider and wait until the official CLI has a session; the event `sign_in_code`
+gives the page the code that GitHub asks for. `connect_local` uses a tool that already has its account, Claude Code or
+`agy`, and `status_line_change` shows first what it would change for Claude. Commands fail with a code,
 never with a message or a detail, and the page translates it.
 
 Inputs are validated for type, length and existing IDs before reaching `app-core`. Outputs are

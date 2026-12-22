@@ -7,7 +7,7 @@ import { AccountRow, SourceBadge } from "../components/quota";
 import { WaitingForBrowser } from "../components/SignIn";
 import type { AccountView } from "../generated/AccountView";
 import { deleteAccount, recordManual, replaceKey, signInAgain, updateAccount } from "../ipc";
-import { usesBrowser } from "../model";
+import { automatic, connectionOf } from "../model";
 import { useCommand } from "../overview";
 import { limitsOf } from "./AddAccountPage";
 import { useProviderName } from "./OverviewPage";
@@ -24,8 +24,9 @@ export function AccountPage({ account, now, syncing, onSync, onBack }: Props) {
   const { t } = useTranslation();
   const nameOf = useProviderName();
   const command = useCommand();
-  const connection = useCommand();
-  const browser = usesBrowser(account.provider);
+  const connection = useCommand(account.provider);
+  const kind = connectionOf(account.provider);
+  const browser = kind === "browser";
   const { id, alias, paused, manual } = account;
   return (
     <>
@@ -33,15 +34,17 @@ export function AccountPage({ account, now, syncing, onSync, onBack }: Props) {
         <Button onClick={onBack}>{t("account.back")}</Button>
         {!manual && (
           <>
-            <Button
-              primary
-              disabled={syncing || paused}
-              onClick={() => {
-                onSync(id);
-              }}
-            >
-              {t("sync.action")}
-            </Button>
+            {kind !== "status_line" && (
+              <Button
+                primary
+                disabled={syncing || paused}
+                onClick={() => {
+                  onSync(id);
+                }}
+              >
+                {t("sync.action")}
+              </Button>
+            )}
             <Button
               disabled={command.busy}
               onClick={() => {
@@ -50,14 +53,16 @@ export function AccountPage({ account, now, syncing, onSync, onBack }: Props) {
             >
               {t(paused ? "account.resume" : "account.pause")}
             </Button>
-            <Button
-              disabled={connection.busy}
-              onClick={() => {
-                connection.run(() => (browser ? signInAgain(id) : replaceKey(id)));
-              }}
-            >
-              {t(browser ? "account.signInAgain" : "account.replaceKey")}
-            </Button>
+            {(browser || kind === "key") && (
+              <Button
+                disabled={connection.busy}
+                onClick={() => {
+                  connection.run(() => (browser ? signInAgain(id) : replaceKey(id)));
+                }}
+              >
+                {t(browser ? "account.signInAgain" : "account.replaceKey")}
+              </Button>
+            )}
           </>
         )}
       </div>
@@ -69,13 +74,7 @@ export function AccountPage({ account, now, syncing, onSync, onBack }: Props) {
       <Section title={t("account.source")}>
         <SourceBadge source={account.source} />
         <p className="max-w-prose text-muted">
-          {t(
-            manual
-              ? "account.sourceManual"
-              : browser
-                ? "account.sourceCodex"
-                : "account.sourceOpencode",
-          )}
+          {t(`account.sourceOf.${automatic(account.provider)}`)}
         </p>
       </Section>
       {manual && (
@@ -154,7 +153,7 @@ function Rename({ account }: { account: AccountView }) {
 
 function Delete({ account, onDeleted }: { account: AccountView; onDeleted: () => void }) {
   const { t } = useTranslation();
-  const { busy, code, error, run } = useCommand();
+  const { busy, code, error, run } = useCommand(account.provider);
   const [asking, setAsking] = useState(false);
   const question = useRef<HTMLDivElement>(null);
   const start = useRef<HTMLDivElement>(null);
@@ -169,13 +168,7 @@ function Delete({ account, onDeleted }: { account: AccountView; onDeleted: () =>
     asked.current = asking;
   }, [asking]);
 
-  const body = t(
-    account.manual
-      ? "delete.bodyManual"
-      : usesBrowser(account.provider)
-        ? "delete.bodySession"
-        : "delete.body",
-  );
+  const body = t(`delete.about.${automatic(account.provider)}`);
   if (!asking)
     return (
       <div ref={start} className="flex flex-col items-start gap-2">

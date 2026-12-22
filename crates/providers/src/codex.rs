@@ -6,17 +6,16 @@
 use std::{
     env,
     ffi::OsString,
-    fs, io,
+    fs,
     path::{Path, PathBuf},
     sync::Arc,
-    time::Duration as StdDuration,
 };
 
 use app_core::{
     Account, BoxFuture, Clock, Identity, ProfileStore, ProviderAdapter, ProviderError,
     SyncErrorKind, Transport,
 };
-use cli_runner::{Command, Limits, Program, RunError, Runner, Session, UntrustedProgram};
+use cli_runner::{Command, Limits, Program, Runner, Session, UntrustedProgram};
 use core_domain::{
     AccountId, Amount, Amounts, DomainError, Known, ProviderId, QuotaMeasurement, QuotaWindow,
     Reading, Reset, ResetPrecision, Scope, SourceClass, Unit, UnknownReason, Validity, WindowKey,
@@ -27,14 +26,16 @@ use serde::{Deserialize, de::DeserializeOwned};
 use serde_json::{Value, json};
 use time::{Duration, UtcDateTime};
 
+use crate::cli::{
+    self, Find, SIGN_IN_TIME, SignInError, exists, internal, parse, remove_file, run_error,
+};
+
 /// Identifier of `Codex`.
 pub const CODEX: &str = "openai-codex";
 /// The limit of normal use. Others belong to single models and do not say how much is left in general.
 const MAIN_LIMIT: &str = "codex";
 /// Three times the default interval, so that one failed sync does not mark the value as old.
 const STALE_AFTER: Duration = Duration::minutes(45);
-/// Time to sign in with the browser, with a second factor if there is one.
-const SIGN_IN_TIME: StdDuration = StdDuration::from_secs(600);
 /// `auth.openai.com` is the real one with 0.175.0. The documentation shows `chatgpt.com`.
 const SIGN_IN_HOSTS: [&str; 2] = ["auth.openai.com", "chatgpt.com"];
 /// Makes the CLI use Windows Credential Manager instead of a file.
@@ -42,8 +43,6 @@ const CONFIG: &str = "cli_auth_credentials_store = \"keyring\"\n";
 /// Where the CLI would keep its credentials in plain text.
 const PLAIN_TEXT: &str = "auth.json";
 const WEEK: i64 = 7 * 24 * 60;
-
-type Find = dyn Fn() -> Result<Program, UntrustedProgram> + Send + Sync;
 
 /// Adapter of `Codex`. Each account has its own directory, and so its own session.
 pub struct Codex<P> {
@@ -54,32 +53,6 @@ pub struct Codex<P> {
     /// Apart, so that a person who is signing in does not stop the other syncs.
     sign_in_runner: Runner,
     clock: Arc<dyn Clock>,
-}
-
-/// Why signing in did not work.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
-pub enum SignInError {
-    /// The CLI could not do its part.
-    #[error(transparent)]
-    Provider(#[from] ProviderError),
-    /// The CLI gave an address that is not a known sign-in page. It was not opened.
-    #[error("the sign-in address is not known")]
-    UnknownAddress,
-    /// The browser could not be opened.
-    #[error("the browser could not be opened")]
-    Browser,
-    /// The sign-in ended without an account.
-    #[error("the sign-in was not completed")]
-    NotCompleted,
-    /// The CLI kept its credentials in a file. They were removed.
-    #[error("the credentials were not protected")]
-    PlainText,
-}
-
-impl From<SyncErrorKind> for SignInError {
-    fn from(kind: SyncErrorKind) -> Self {
-        Self::Provider(kind.into())
-    }
 }
 
 #[derive(Deserialize)]
@@ -238,17 +211,7 @@ impl<P: ProfileStore> Codex<P> {
 
     /// The directory of the CLI inside the profile, ready to use.
     fn home(&self, id: AccountId) -> Result<PathBuf, ProviderError> {
-        let internal = |_| ProviderError::from(SyncErrorKind::Internal);
-        let home = self
-            .profiles
-            .create(id)
-            .map_err(|_| SyncErrorKind::Internal)?
-            .join("codex");
-        match fs::symlink_metadata(&home) {
-            Ok(meta) if meta.is_dir() && !meta.is_symlink() => {}
-            Ok(_) => return Err(SyncErrorKind::Internal.into()),
-            Err(_) => fs::create_dir(&home).map_err(internal)?,
-        }
+        let home = cli::home(&self.profiles, id, "codex")?;
         // Each time, so that nothing can turn the protection off.
         fs::write(home.join("config.toml"), CONFIG).map_err(internal)?;
         Ok(home)
@@ -262,7 +225,7 @@ impl<P: ProfileStore> Codex<P> {
             args: &["app-server"],
             env: &env,
         };
-        let session = runner.open(command).await.map_err(|e| run_error(&e))?;
+        let session = runner.open(command).await.map_err(run_error)?;
         let mut talk = Talk { session, last: 0 };
         let client = json!({ "clientInfo": {
             "name": "cupo", "title": "Cupo", "version": env!("CARGO_PKG_VERSION"),
@@ -333,11 +296,11 @@ impl Talk {
         self.session
             .send_line(&message.to_string())
             .await
-            .map_err(|e| run_error(&e))
+            .map_err(run_error)
     }
 
     async fn receive(&mut self) -> Result<Value, ProviderError> {
-        let line = self.session.read_line().await.map_err(|e| run_error(&e))?;
+        let line = self.session.read_line().await.map_err(run_error)?;
         serde_json::from_slice(&line).map_err(|_| SyncErrorKind::UnexpectedFormat.into())
     }
 
@@ -387,20 +350,6 @@ fn identity(user_id: Option<String>, account: AccountInfo) -> Option<Identity> {
     user_id.or(account.email).map(Identity::new)
 }
 
-fn parse<T: DeserializeOwned>(value: Value) -> Result<T, ProviderError> {
-    serde_json::from_value(value).map_err(|_| SyncErrorKind::UnexpectedFormat.into())
-}
-
-fn run_error(error: &RunError) -> ProviderError {
-    match error {
-        RunError::Start(_) => SyncErrorKind::CliMissing,
-        RunError::Timeout => SyncErrorKind::Timeout,
-        RunError::TooMuchOutput => SyncErrorKind::UnexpectedFormat,
-        RunError::Closed => SyncErrorKind::Upstream,
-    }
-    .into()
-}
-
 /// The meaning of these errors is not documented. The texts were seen with 0.175.0 on 2026-12-22, except the
 /// HTTP codes. Any other text only means that the provider failed.
 fn rpc_error(error: &Value) -> SyncErrorKind {
@@ -434,20 +383,6 @@ fn is_sign_in_page(address: &str) -> bool {
             && url.username().is_empty()
             && url.password().is_none()
     })
-}
-
-fn exists(path: &Path) -> Result<bool, ProviderError> {
-    path.try_exists()
-        .map_err(|_| SyncErrorKind::Internal.into())
-}
-
-fn remove_file(path: &Path) -> Result<(), ProviderError> {
-    match fs::remove_file(path) {
-        Err(error) if error.kind() != io::ErrorKind::NotFound => {
-            Err(SyncErrorKind::Internal.into())
-        }
-        _ => Ok(()),
-    }
 }
 
 fn measurements(

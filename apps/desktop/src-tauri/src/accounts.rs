@@ -3,25 +3,29 @@
 
 use app_core::{
     Account, AccountChanges, AccountError, AccountRepository, DeletionError, DeletionStep,
-    InvalidManual, ManualEntry, ManualWindow, NewAccount, ProviderError, QuotaRepository, Refusal,
-    Revocation, Secret, StoreError, SyncErrorKind, SyncOutcome, Trigger, manual_measurements,
+    InvalidManual, ManualEntry, ManualWindow, NewAccount, ProfileStore, ProviderError,
+    QuotaRepository, Refusal, Revocation, Secret, StoreError, SyncErrorKind, SyncOutcome, Trigger,
+    manual_measurements,
 };
 use core_domain::{AccountId, Alias, ProviderId};
-use providers::{CODEX, OPENCODE_GO, SignInError};
+use providers::{ANTIGRAVITY, CLAUDE, CODEX, COPILOT, OPENCODE_GO, SignInError, StatusLineError};
 use secrets::{PromptError, PromptText, ask_for_secret};
 use serde::{Deserialize, Serialize};
-use tauri::{AppHandle, State, WebviewWindow};
+use tauri::{AppHandle, Emitter, State, WebviewWindow};
 use time::UtcDateTime;
 
 use crate::{
     ipc::{CommandError, current_preferences, locale},
     overview::{self, MANUAL_PROVIDERS, Overview},
+    shell::DASHBOARD,
     state::{Core, Storage, announce, identity_salt, is_paused, set_paused},
     texts,
 };
 
 /// The interface shows no colour for each account. The column stays for a later design.
 const NO_COLOR: &str = "none";
+/// Owner of an account that belongs to a tool of this computer and not to a known person.
+const THIS_COMPUTER: &str = "this computer";
 
 /// A limit that the user can type.
 #[derive(Debug, Clone, Copy, Deserialize)]
@@ -51,6 +55,32 @@ pub(crate) struct ManualValue {
     /// Unix milliseconds.
     #[cfg_attr(test, ts(type = "number | null"))]
     resets_at: Option<i64>,
+}
+
+/// What the user has to type on the page that the browser shows.
+#[derive(Debug, Clone, Serialize)]
+#[cfg_attr(
+    test,
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../src/generated/")
+)]
+pub(crate) struct SignInCode {
+    page: String,
+    code: String,
+}
+
+/// What connecting Claude changes in the settings of Claude Code.
+#[derive(Debug, Serialize)]
+#[cfg_attr(
+    test,
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../src/generated/")
+)]
+pub(crate) struct StatusLineView {
+    file: String,
+    /// The current command of the user, which keeps working.
+    before: Option<String>,
+    after: String,
 }
 
 /// How a sync that the user asked for ended.
@@ -134,6 +164,16 @@ impl From<SignInError> for CommandError {
             SignInError::UnknownAddress | SignInError::Browser | SignInError::NotCompleted => {
                 Self::SignInFailed
             }
+        }
+    }
+}
+
+impl From<StatusLineError> for CommandError {
+    fn from(error: StatusLineError) -> Self {
+        match error {
+            StatusLineError::Missing => Self::CliMissing,
+            StatusLineError::TurnedOff => Self::StatusLineOff,
+            StatusLineError::Settings | StatusLineError::Program => Self::ClaudeSettings,
         }
     }
 }
@@ -356,26 +396,98 @@ pub(crate) async fn connect_with_browser(
     alias: String,
 ) -> Result<String, CommandError> {
     let core = core(&storage)?;
-    if provider != CODEX {
+    if provider != CODEX && provider != COPILOT {
         return Err(CommandError::NotFound);
     }
     let _one_sign_in = core.prompt.try_lock().map_err(|_| CommandError::Busy)?;
-    let codex = core.codex.as_ref().ok_or(CommandError::Provider)?;
-    codex.check_installed()?;
+    check_installed(core, &provider)?;
     let account = core
         .accounts
         .add_with_profile(new_account(&provider, &alias)?, UtcDateTime::now())
         .await?;
-    if let Err(error) = sign_in(core, account.id).await {
+    let signed_in = sign_in(&app, core, &account).await;
+    finish_adding(&app, core, account.id, signed_in).await
+}
+
+/// Adds an account that needs no sign-in: the official tool of the provider already has it on this computer.
+#[tauri::command]
+pub(crate) async fn connect_local(
+    app: AppHandle,
+    storage: State<'_, Storage>,
+    provider: String,
+    alias: String,
+) -> Result<String, CommandError> {
+    let core = core(&storage)?;
+    if provider != CLAUDE && provider != ANTIGRAVITY {
+        return Err(CommandError::NotFound);
+    }
+    let _one_connection = core.prompt.try_lock().map_err(|_| CommandError::Busy)?;
+    if provider == ANTIGRAVITY {
+        let agy = core.antigravity.as_ref().ok_or(CommandError::Provider)?;
+        agy.check_installed().await?;
+    }
+    let account = core
+        .accounts
+        .add_with_profile(new_account(&provider, &alias)?, UtcDateTime::now())
+        .await?;
+    // The tool has one account, so a second one here would only repeat it.
+    if let Err(error) = core
+        .accounts
+        .finish_sign_in(account.id, THIS_COMPUTER)
+        .await
+    {
+        // Not through the provider, because that would disconnect the first account.
+        core.database.delete_account(account.id).await?;
+        let _ = core.accounts.profiles.remove(account.id);
+        return Err(identity_error(error));
+    }
+    let connected = if provider == CLAUDE {
+        let claude = core.claude.as_ref().ok_or(CommandError::Provider)?;
+        claude.connect().map_err(Into::into)
+    } else {
+        Ok(())
+    };
+    finish_adding(&app, core, account.id, connected).await
+}
+
+/// Shows what connecting Claude would change, without changing it.
+#[tauri::command]
+#[allow(clippy::needless_pass_by_value)] // Tauri gives the state by value.
+pub(crate) fn status_line_change(
+    storage: State<'_, Storage>,
+) -> Result<StatusLineView, CommandError> {
+    let core = core(&storage)?;
+    let change = core
+        .claude
+        .as_ref()
+        .ok_or(CommandError::Provider)?
+        .preview()?;
+    let file = change.file.to_string_lossy();
+    Ok(StatusLineView {
+        // Windows writes long paths with a prefix that nobody types.
+        file: file.strip_prefix(r"\\?\").unwrap_or(&file).to_owned(),
+        before: change.before,
+        after: change.after,
+    })
+}
+
+/// Undoes a new account whose connection failed, or reads its limits.
+async fn finish_adding(
+    app: &AppHandle,
+    core: &Core,
+    id: AccountId,
+    connected: Result<(), CommandError>,
+) -> Result<String, CommandError> {
+    if let Err(error) = connected {
         // It also closes a session of someone who already has an account. If this fails, the account stays
         // listed and paused, and the user can delete it.
-        let _ = core.accounts.delete(account.id, Revocation::Skip).await;
-        announce(&app);
+        let _ = core.accounts.delete(id, Revocation::Skip).await;
+        announce(app);
         return Err(error);
     }
-    core.engine.sync(account.id, Trigger::Manual).await;
-    announce(&app);
-    Ok(account.id.to_string())
+    core.engine.sync(id, Trigger::Manual).await;
+    announce(app);
+    Ok(id.to_string())
 }
 
 /// Signs in again to an account whose session ended.
@@ -387,23 +499,20 @@ pub(crate) async fn sign_in_again(
 ) -> Result<(), CommandError> {
     let core = core(&storage)?;
     let account = find(core, parse_id(&id)?).await?;
-    if account.provider_id.as_str() != CODEX {
+    let provider = account.provider_id.as_str();
+    if provider != CODEX && provider != COPILOT {
         return Err(CommandError::NotFound);
     }
     let _one_sign_in = core.prompt.try_lock().map_err(|_| CommandError::Busy)?;
-    let codex = core.codex.as_ref().ok_or(CommandError::Provider)?;
-    codex.check_installed()?;
+    check_installed(core, provider)?;
     let before = core.accounts.begin_sign_in_again(account.id).await?;
     announce(&app);
     core.engine.stop(account.id).await;
-    let result = sign_in(core, account.id).await;
+    let result = sign_in(&app, core, &account).await;
     let current = match &result {
         Ok(()) => before.identity_hash.clone(),
         // It can fail or be cancelled after someone signed in.
-        Err(_) => match codex.identity(account.id).await {
-            Some(identity) => Some(identity.hash(&identity_salt(&core.database).await?, CODEX)),
-            None => None,
-        },
+        Err(_) => identity(core, &account).await?,
     };
     // An account that just got its first owner is ready.
     if result.is_err() || before.identity_hash.is_some() {
@@ -427,21 +536,66 @@ pub(crate) fn cancel_sign_in(storage: State<'_, Storage>) -> Result<(), CommandE
     Ok(())
 }
 
-async fn sign_in(core: &Core, id: AccountId) -> Result<(), CommandError> {
-    let codex = core.codex.as_ref().ok_or(CommandError::Provider)?;
+fn check_installed(core: &Core, provider: &str) -> Result<(), CommandError> {
+    if provider == COPILOT {
+        let copilot = core.copilot.as_ref().ok_or(CommandError::Provider)?;
+        copilot.check_installed()?;
+    } else {
+        let codex = core.codex.as_ref().ok_or(CommandError::Provider)?;
+        codex.check_installed()?;
+    }
+    Ok(())
+}
+
+async fn sign_in(app: &AppHandle, core: &Core, account: &Account) -> Result<(), CommandError> {
     let open = |address: &str| tauri_plugin_opener::open_url(address, None::<&str>).is_ok();
+    let provider = account.provider_id.as_str();
+    let work = async {
+        if provider == COPILOT {
+            let copilot = core.copilot.as_ref().ok_or(CommandError::Provider)?;
+            let show = |page: &str, code: &str| {
+                let message = SignInCode {
+                    page: page.to_owned(),
+                    code: code.to_owned(),
+                };
+                app.emit_to(DASHBOARD, "sign_in_code", message).is_ok() && open(page)
+            };
+            Ok::<_, CommandError>(copilot.sign_in(account.id, show).await?)
+        } else {
+            let codex = core.codex.as_ref().ok_or(CommandError::Provider)?;
+            Ok(codex.sign_in(account.id, open).await?)
+        }
+    };
     let identity = tokio::select! {
-        result = codex.sign_in(id, open) => result?,
+        result = work => result?,
         () = core.cancel_sign_in.notified() => return Err(CommandError::Cancelled),
     };
-    let hash = identity.hash(&identity_salt(&core.database).await?, CODEX);
+    let hash = identity.hash(&identity_salt(&core.database).await?, provider);
     core.accounts
-        .finish_sign_in(id, &hash)
+        .finish_sign_in(account.id, &hash)
         .await
-        .map_err(|error| match error {
-            AccountError::Store(StoreError::Duplicate) => CommandError::AccountInUse,
-            error => error.into(),
-        })
+        .map_err(identity_error)
+}
+
+/// Who has the session of an account now, if that can be known.
+async fn identity(core: &Core, account: &Account) -> Result<Option<String>, CommandError> {
+    let provider = account.provider_id.as_str();
+    let found = if provider == COPILOT {
+        let copilot = core.copilot.as_ref().ok_or(CommandError::Provider)?;
+        copilot.identity(account.id).await
+    } else {
+        let codex = core.codex.as_ref().ok_or(CommandError::Provider)?;
+        codex.identity(account.id).await
+    };
+    let salt = identity_salt(&core.database).await?;
+    Ok(found.map(|identity| identity.hash(&salt, provider)))
+}
+
+fn identity_error(error: AccountError) -> CommandError {
+    match error {
+        AccountError::Store(StoreError::Duplicate) => CommandError::AccountInUse,
+        error => error.into(),
+    }
 }
 
 /// Adds an account whose values the user types.

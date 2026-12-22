@@ -1,20 +1,40 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { Button, Field, FormError, INPUT, Section } from "../components/console";
 import { ManualForm } from "../components/ManualForm";
 import { SourceBadge } from "../components/quota";
 import { WaitingForBrowser } from "../components/SignIn";
+import { StatusLineChange } from "../components/StatusLineChange";
 import type { ManualLimit } from "../generated/ManualLimit";
-import { addManualAccount, connectWithBrowser, connectWithKey } from "../ipc";
-import { usesBrowser } from "../model";
+import { addManualAccount, connectLocal, connectWithBrowser, connectWithKey } from "../ipc";
+import { type Automatic, connectionOf } from "../model";
 import { useCommand } from "../overview";
 import { useProviderName } from "./OverviewPage";
 
-const PROVIDERS = ["openai-codex", "opencode-go", "gemini-web", "manual"] as const;
+const PROVIDERS = [
+  "anthropic-claude",
+  "openai-codex",
+  "github-copilot",
+  "google-antigravity",
+  "opencode-go",
+  "gemini-web",
+  "manual",
+] as const;
 type Provider = (typeof PROVIDERS)[number];
 
-const isManual = (provider: Provider) => provider === "gemini-web" || provider === "manual";
+/** Providers with something to know before connecting. */
+const WITH_NOTICE = ["openai-codex", "github-copilot", "google-antigravity"] as const;
+
+const CONNECT = {
+  key: connectWithKey,
+  browser: connectWithBrowser,
+  existing: connectLocal,
+  status_line: connectLocal,
+};
+
+const isAutomatic = (provider: Provider): provider is Automatic =>
+  connectionOf(provider) !== "manual";
 
 /** Limits to type for a manual provider. */
 export function limitsOf(provider: string): ManualLimit[] {
@@ -71,7 +91,7 @@ export function AddAccountPage({ onAdded, onCancel }: Props) {
         </Button>
       </div>
       <Section title={nameOf(provider)}>
-        <SourceBadge source={isManual(provider) ? "manual" : "official"} />
+        <SourceBadge source={isAutomatic(provider) ? "official" : "manual"} />
         <p className="max-w-prose">{t(`add.explain.${provider}`)}</p>
         <Connect key={provider} provider={provider} onAdded={onAdded} />
       </Section>
@@ -81,8 +101,12 @@ export function AddAccountPage({ onAdded, onCancel }: Props) {
 
 function Connect({ provider, onAdded }: { provider: Provider; onAdded: (id: string) => void }) {
   const { t } = useTranslation();
-  const { busy, error, run } = useCommand();
+  const { busy, error, run } = useCommand(provider);
   const [alias, setAlias] = useState("");
+  const [ready, setReady] = useState(connectionOf(provider) !== "status_line");
+  const onReady = useCallback(() => {
+    setReady(true);
+  }, []);
   const field = useRef<HTMLInputElement>(null);
   // The button that was pressed disappears.
   useEffect(() => {
@@ -101,7 +125,7 @@ function Connect({ provider, onAdded }: { provider: Provider; onAdded: (id: stri
       />
     </Field>
   );
-  if (isManual(provider))
+  if (!isAutomatic(provider))
     return (
       <>
         {name}
@@ -116,32 +140,35 @@ function Connect({ provider, onAdded }: { provider: Provider; onAdded: (id: stri
         />
       </>
     );
-  const browser = usesBrowser(provider);
+  const connection = connectionOf(provider);
+  if (connection === "manual") return null;
+  const notice = WITH_NOTICE.find((name) => name === provider);
   return (
     <form
       className="flex flex-col items-start gap-3"
       onSubmit={(event) => {
         event.preventDefault();
-        const connect = browser ? connectWithBrowser : connectWithKey;
+        const connect = CONNECT[connection];
         run(() => connect(provider, alias), onAdded);
       }}
     >
       {name}
-      {browser && (
-        <p className="max-w-prose border border-line-strong p-3">{t("add.codexTerms")}</p>
+      {notice !== undefined && (
+        <p className="max-w-prose border border-line-strong p-3">{t(`add.notice.${notice}`)}</p>
       )}
-      <p className="max-w-prose text-muted">{t(browser ? "add.browserHelp" : "add.keyHelp")}</p>
+      {connection === "status_line" && <StatusLineChange onReady={onReady} />}
+      <p className="max-w-prose text-muted">{t(`add.help.${provider}`)}</p>
       <FormError text={error} />
-      {!browser && (
+      {connection !== "browser" && (
         <p role="status" className="text-muted empty:hidden">
-          {busy && t("add.waiting")}
+          {busy && t(connection === "key" ? "add.waiting" : "add.connecting")}
         </p>
       )}
-      {browser && busy ? (
+      {connection === "browser" && busy ? (
         <WaitingForBrowser />
       ) : (
-        <Button type="submit" primary disabled={busy}>
-          {t(browser ? "add.openBrowser" : "add.enterKey")}
+        <Button type="submit" primary disabled={busy || !ready}>
+          {t(`add.connect.${connection}`)}
         </Button>
       )}
     </form>

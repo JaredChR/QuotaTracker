@@ -21,7 +21,7 @@ let changed = () => {
   // Set when the page starts to listen.
 };
 const press = (key: string) => fireEvent.keyDown(window, { key, ctrlKey: true });
-const button = (name: string | RegExp) => screen.getByRole("button", { name });
+const button = (name: string | RegExp) => screen.getByRole<HTMLButtonElement>("button", { name });
 const type = (label: string | RegExp, value: string) =>
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
 // jsdom has no layout, so contrast is checked separately on the design tokens.
@@ -50,6 +50,7 @@ beforeEach(async () => {
     this.dispatchEvent(new Event("close"));
   };
   accounts = [];
+  vi.mocked(ipc.onSignInCode).mockResolvedValue(() => undefined);
   vi.mocked(ipc.getAppInfo).mockResolvedValue(info);
   vi.mocked(ipc.getAutostart).mockResolvedValue(false);
   vi.mocked(ipc.listOverview).mockImplementation(() =>
@@ -202,6 +203,66 @@ describe("adding an account", () => {
     fireEvent.click(button("Cancel"));
     expect(await screen.findByText(/You cancelled/)).toBeDefined();
     expect(button("Sign in with the browser")).toBeDefined();
+  });
+
+  it("shows the code that GitHub asks for", async () => {
+    let show: Parameters<typeof ipc.onSignInCode>[0] = () => undefined;
+    vi.mocked(ipc.onSignInCode).mockImplementation((callback) => {
+      show = callback;
+      return Promise.resolve(() => undefined);
+    });
+    vi.mocked(ipc.connectWithBrowser).mockReturnValueOnce(new Promise(() => undefined));
+    await start();
+    press("n");
+    fireEvent.click(button("GitHub Copilot"));
+    expect(screen.getByText(/broad permissions/)).toBeDefined();
+    fireEvent.click(button("Sign in with the browser"));
+    act(() => {
+      show({ page: "https://github.com/login/device", code: "AB12-CD34" });
+    });
+    expect(screen.getByText("AB12-CD34")).toBeDefined();
+    await expectAccessible();
+  });
+
+  it("changes the settings of Claude Code only after showing the change", async () => {
+    vi.mocked(ipc.statusLineChange).mockRejectedValueOnce("status_line_off");
+    await start();
+    press("n");
+    fireEvent.click(button("Claude"));
+    expect(await screen.findByText(/turn off every status line/)).toBeDefined();
+    const accept = () => button("Change the settings and add");
+    expect(accept().disabled).toBe(true);
+
+    vi.mocked(ipc.statusLineChange).mockResolvedValue({
+      file: "C:/x/settings.json",
+      before: "mine",
+      after: "{}",
+    });
+    fireEvent.click(button("Other provider"));
+    fireEvent.click(button("Claude"));
+    expect(await screen.findByText("C:/x/settings.json")).toBeDefined();
+    expect(screen.getByText(/stays visible: mine/)).toBeDefined();
+    await expectAccessible();
+    vi.mocked(ipc.connectLocal).mockRejectedValueOnce("account_in_use");
+    fireEvent.click(accept());
+    expect(await screen.findByText("You already added this Claude account.")).toBeDefined();
+  });
+
+  it("offers only what each connection can do", async () => {
+    const [first] = all();
+    accounts = ["anthropic-claude", "google-antigravity"].map((provider) => ({
+      ...(first ?? expect.fail()),
+      id: provider,
+      alias: provider,
+      provider,
+      error: "auth_expired",
+    }));
+    await start();
+    expect(screen.queryByRole("button", { name: /Sign in again|Replace key/ })).toBeNull();
+    fireEvent.click(button("anthropic-claude"));
+    expect(screen.queryByRole("button", { name: "Sync" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Sign in again|Replace key/ })).toBeNull();
+    expect(screen.getByText(/its status line each time/)).toBeDefined();
   });
 
   it("records typed values and refuses the ones that are not numbers", async () => {

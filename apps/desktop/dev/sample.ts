@@ -21,6 +21,7 @@ export function SAMPLE(now: number): { name: string; accounts: AccountView[] }[]
     // Half a minute more, so that the text does not change while someone looks at it.
     reset: resetIn === null ? null : { at: now + resetIn + MINUTE / 2, approximate: false },
     notStarted: false,
+    group: null,
     ...more,
   });
   // The core does this in the real app; here it only has to look right.
@@ -98,7 +99,9 @@ export function SAMPLE(now: number): { name: string; accounts: AccountView[] }[]
     {
       name: "Google",
       accounts: [
-        account("Antigravity", null, [quota({ kind: "other", label: "Gemini" }, null, null)]),
+        account("Antigravity", null, [
+          quota({ kind: "weekly" }, null, null, { group: "Gemini Models" }),
+        ]),
         account(
           "Gemini web, an account with a very long name to see how it wraps",
           DAY,

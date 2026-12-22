@@ -163,6 +163,8 @@ No code was copied. [P1][P2]
 - G3 https://docs.github.com/en/copilot/how-tos/copilot-sdk/features/usage-and-billing
 - G4 https://docs.github.com/en/copilot/how-tos/copilot-sdk/auth/authenticate
 - G5 https://docs.github.com/en/rest/billing/usage
+- G7 https://github.com/github/copilot-sdk/blob/main/nodejs/src/client.ts (read 2026-12-22)
+- G8 https://docs.github.com/en/copilot/how-tos/copilot-cli/set-up-copilot-cli/authenticate-copilot-cli (read 2026-12-22)
 - G6 https://github.com/xpepper/copilot-powerline/issues/55 (third party)
 - T1 https://antigravity.google/docs/cli/commands/usage/
 - T2 https://antigravity.google/docs/plans

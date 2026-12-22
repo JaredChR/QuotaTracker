@@ -6,6 +6,8 @@ import type { AppInfo } from "./generated/AppInfo";
 import type { ManualValue } from "./generated/ManualValue";
 import type { Overview } from "./generated/Overview";
 import type { Preferences } from "./generated/Preferences";
+import type { SignInCode } from "./generated/SignInCode";
+import type { StatusLineView } from "./generated/StatusLineView";
 import type { SyncResult } from "./generated/SyncResult";
 
 export const getAppInfo = () => invoke<AppInfo>("app_info");
@@ -33,6 +35,16 @@ export const replaceKey = (id: string) => invoke<undefined>("replace_key", { id 
 /** The browser asks for the account; its session stays with the official CLI. Returns the new account. */
 export const connectWithBrowser = (provider: string, alias: string) =>
   invoke<string>("connect_with_browser", { provider, alias });
+/** The page that the browser shows asks for a code. Returns how to stop listening. */
+export const onSignInCode = (callback: (code: SignInCode) => void) =>
+  listen<SignInCode>("sign_in_code", ({ payload }) => {
+    callback(payload);
+  });
+/** For the tools that already have their account on this computer. Returns the new account. */
+export const connectLocal = (provider: string, alias: string) =>
+  invoke<string>("connect_local", { provider, alias });
+/** What connecting Claude would change. It changes nothing. */
+export const statusLineChange = () => invoke<StatusLineView>("status_line_change");
 export const signInAgain = (id: string) => invoke<undefined>("sign_in_again", { id });
 export const cancelSignIn = () => invoke<undefined>("cancel_sign_in");
 export const addManualAccount = (provider: string, alias: string, values: ManualValue[]) =>

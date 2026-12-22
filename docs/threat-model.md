@@ -16,10 +16,10 @@ B5 Claude Code ↔ bridge ↔ drop file · B6 build and release pipeline.
 | ID | STRIDE | Threat | Boundary | Mitigation | Verified by |
 |---|---|---|---|---|---|
 | T01 | I | API key read from disk | B4 | OS store only; no key in SQLite, config or logs | Test scans the data directory for a canary key |
-| T02 | I | CLI token written in plain text | B3 B4 | Codex keyring mode; sync refused if `auth.json` appears | Contract test |
+| T02 | I | CLI token written in plain text | B3 B4 | Codex keyring mode; sync refused if `auth.json` appears, or a GitHub token in the Copilot `config.json` | Contract test |
 | T03 | I | Secret reaches the webview | B1 | Native prompt; the secret type lacks `Serialize`, `Debug`, `Display` and `Clone` | Compile-fail tests |
 | T04 | I | Leak through logs or crash dumps | B4 | Structured allowlist logging plus redaction; no crash upload; panic messages without payloads | Canary tests |
-| T05 | S I | Session mixing between accounts | B3 | Profile per account, clean environment, `gh` hidden; abort if `authType` is `gh-cli` | Two-profile test |
+| T05 | S I | Session mixing between accounts | B3 | Profile per account, clean environment, `gh` hidden; abort unless `authType` is `user` | Two-profile test |
 | T06 | T E | XSS in the webview | B1 | Strict CSP, no remote content, no raw HTML, isolation pattern | CSP test, lint rule |
 | T07 | E | Abuse of IPC | B1 | Minimal capabilities per window; validated DTOs; no `shell`, `fs` or `http` plugins | Capability snapshot test |
 | T08 | T | SQL injection | B4 | SQLx macros with bound parameters only | Lint and review |
@@ -27,7 +27,7 @@ B5 Claude Code ↔ bridge ↔ drop file · B6 build and release pipeline.
 | T10 | T E | Argument or environment injection | B3 | Fixed arguments, no shell, allowlisted environment | Runner tests |
 | T11 | D | CLI hangs or floods output | B3 | 45 s deadline, Job Object, 1 MiB cap | Fake CLI tests |
 | T12 | S T | Network interception | B2 | rustls verification always on, redirects disabled, host allowlist | Tests with a bad certificate and a redirect |
-| T13 | T | Forged or malformed drop file | B5 | Per-user ACL, size limit, strict schema, plausible time range | Fuzz test |
+| T13 | T | Forged or malformed drop file | B5 | Folder of the user, size limit, strict schema, plausible time range | Contract tests with bad files |
 | T14 | T | Damage to Claude Code settings | B5 | Preview, consent, backup, atomic write, conditional restore | Round-trip tests |
 | T15 | T | Malicious dependency | B6 | Lockfiles, `cargo deny`, `cargo audit`, `pnpm audit`, install scripts off by default, pinned actions | CI |
 | T16 | T E | Malicious update | B6 | Mandatory updater signature, HTTPS, key kept outside the repository, protected release environment | Tampered-update test |
@@ -57,9 +57,11 @@ local, rotate at 5 MB and keep three files.
 - R1 Malware running as the same Windows user can read the OS store, CLI sessions and app memory.
 - R2 An administrator, or someone with the unlocked session, has the same access.
 - R3 Traffic made by official CLIs is outside our host allowlist and can include their own telemetry.
-- R4 While the Copilot CLI runs headless, other local processes can reach its loopback port.
+- R4 Withdrawn: the Copilot CLI now talks over its own pipes and opens no port.
 - R8 The official Copilot CLI login requests broad GitHub scopes, including `repo`, `gist` and `codespace`. The
-  token stays in the CLI's own store, but its theft would expose more than quota. The wizard must say so.
+  token stays in the CLI's own store, but its theft would expose more than quota. The wizard says so.
+- R10 Deleting a Copilot account leaves its GitHub credential in Windows, because the normal Copilot CLI of the same
+  user shares it. The app says so before deleting.
 - R5 A compromised provider or official CLI can return false data or steal its own session.
 - R6 `zeroize` reduces exposure in memory but cannot remove copies made by the OS or libraries.
 - R7 Until releases have Authenticode signatures, users cannot verify the publisher in Windows.

@@ -13,7 +13,7 @@ function account(id: string, left: number | null, resetIn: number | null): Accou
   return {
     ...template,
     id,
-    windows: [{ id: "w", name: { kind: "weekly" }, left, reset, notStarted: false }],
+    windows: [{ id: "w", name: { kind: "weekly" }, left, reset, notStarted: false, group: null }],
     summary: { left, window: "w", resetsAt: null, incomplete: false },
   };
 }

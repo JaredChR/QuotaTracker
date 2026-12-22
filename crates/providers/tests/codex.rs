@@ -2,41 +2,15 @@
 #![cfg(windows)]
 #![allow(clippy::unwrap_used)] // Helpers of a test crate are not covered by `allow-unwrap-in-tests`.
 
-use std::{
-    fs,
-    path::{Path, PathBuf},
-    sync::Arc,
-};
+mod common;
 
-use app_core::{Account, Clock, ProfileError, ProfileStore, ProviderAdapter, SyncErrorKind};
-use cli_runner::{Program, UntrustedProgram};
-use core_domain::{AccountId, Alias, ProviderId};
+use std::{fs, path::PathBuf, sync::Arc};
+
+use app_core::{Account, ProviderAdapter, SyncErrorKind};
+use cli_runner::UntrustedProgram;
+use common::{FixedClock, Profiles, account, program};
 use providers::{CODEX, Codex, SignInError};
 use tempfile::TempDir;
-use time::{UtcDateTime, macros::utc_datetime};
-
-const NOW: UtcDateTime = utc_datetime!(2026-12-22 12:00);
-
-struct FixedClock;
-
-impl Clock for FixedClock {
-    fn now(&self) -> UtcDateTime {
-        NOW
-    }
-}
-
-struct Profiles(PathBuf);
-
-impl ProfileStore for Profiles {
-    fn create(&self, id: AccountId) -> Result<PathBuf, ProfileError> {
-        let path = self.0.join(id.to_string());
-        fs::create_dir_all(&path)?;
-        Ok(path)
-    }
-    fn remove(&self, _: AccountId) -> Result<(), ProfileError> {
-        Ok(())
-    }
-}
 
 struct Fixture {
     dir: TempDir,
@@ -49,10 +23,7 @@ fn fixture() -> Fixture {
         Profiles(dir.path().to_owned()),
         dir.path().to_owned(),
         Arc::new(FixedClock),
-        || {
-            let path = Path::new(env!("CARGO_BIN_EXE_fake-codex"));
-            Program::verify(path, &[path.parent().unwrap().to_owned()])
-        },
+        || program(env!("CARGO_BIN_EXE_fake-codex")),
     )
     .unwrap();
     Fixture { dir, codex }
@@ -60,16 +31,7 @@ fn fixture() -> Fixture {
 
 impl Fixture {
     fn account(&self, scenario: &str) -> Account {
-        let account = Account {
-            id: AccountId::new(uuid::Uuid::new_v4()),
-            provider_id: ProviderId::new(CODEX).unwrap(),
-            alias: Alias::new("Example").unwrap(),
-            color: "none".into(),
-            secret_ref: None,
-            identity_hash: None,
-            paused: false,
-            created_at: NOW,
-        };
+        let account = account(CODEX);
         fs::create_dir_all(self.home(&account)).unwrap();
         fs::write(self.home(&account).join("scenario"), scenario).unwrap();
         account

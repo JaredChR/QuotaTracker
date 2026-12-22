@@ -13,6 +13,8 @@
     "allow-connect-with-key",
     "allow-replace-key",
     "allow-connect-with-browser",
+    "allow-connect-local",
+    "allow-status-line-change",
     "allow-sign-in-again",
     "allow-cancel-sign-in",
     "allow-add-manual-account",

@@ -10,18 +10,37 @@ export function levelOf(left: number | null): Level {
   return "ok";
 }
 
+/** Providers that update alone, with the way in which each one connects. */
+const CONNECTIONS = {
+  "anthropic-claude": "status_line",
+  "openai-codex": "browser",
+  "github-copilot": "browser",
+  "google-antigravity": "existing",
+  "opencode-go": "key",
+} as const;
+export type Automatic = keyof typeof CONNECTIONS;
+export type Connection = (typeof CONNECTIONS)[Automatic] | "manual";
+
+export const automatic = (provider: string): Automatic | "manual" =>
+  Object.hasOwn(CONNECTIONS, provider) ? (provider as Automatic) : "manual";
+
+export function connectionOf(provider: string): Connection {
+  const known = automatic(provider);
+  return known === "manual" ? known : CONNECTIONS[known];
+}
+
 /** Names of products, which are not translated. The last one is any other provider. */
 const PROVIDER_NAMES: Record<string, string> = {
+  "anthropic-claude": "Claude",
   "openai-codex": "Codex",
+  "github-copilot": "GitHub Copilot",
+  "google-antigravity": "Antigravity",
   "opencode-go": "OpenCode Go",
   "gemini-web": "Gemini",
 };
 
 /** `undefined` for the accounts of a provider without its own entry. */
 export const providerName = (provider: string): string | undefined => PROVIDER_NAMES[provider];
-
-/** Accounts that sign in with the browser. The others with automatic data use a key. */
-export const usesBrowser = (provider: string): boolean => provider === "openai-codex";
 
 /** Accounts by provider, in the order in which the core sorted them. */
 export function byProvider(accounts: AccountView[]): [string, AccountView[]][] {

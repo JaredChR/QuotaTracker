@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { providerName } from "./model";
 import type { CommandError } from "./generated/CommandError";
 import type { Overview } from "./generated/Overview";
 import type { SyncResult } from "./generated/SyncResult";
@@ -97,6 +98,8 @@ const ERRORS: Record<CommandError, true> = {
   invalid_percent: true,
   invalid_reset: true,
   deletion_stopped: true,
+  claude_settings: true,
+  status_line_off: true,
   cli_missing: true,
   cli_outdated: true,
   sign_in_failed: true,
@@ -112,8 +115,8 @@ export function errorCode(error: unknown): CommandError | "unknown" {
   return typeof error === "string" && error in ERRORS ? (error as CommandError) : "unknown";
 }
 
-/** Runs one command at a time and keeps its error. */
-export function useCommand(): {
+/** Runs one command at a time and keeps its error, which can name the provider. */
+export function useCommand(provider = ""): {
   busy: boolean;
   error: string | undefined;
   code: ReturnType<typeof errorCode> | undefined;
@@ -141,5 +144,11 @@ export function useCommand(): {
         setCode("unknown");
       });
   };
-  return { busy, code, error: code && t(`error.${code}`), run };
+  return {
+    busy,
+    code,
+    error:
+      code && t(`error.${code}`, { provider: providerName(provider) ?? t("error.theProvider") }),
+    run,
+  };
 }

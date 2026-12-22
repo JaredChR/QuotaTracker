@@ -136,15 +136,20 @@
     "resume": "Reanudar",
     "replaceKey": "Cambiar clave",
     "source": "De dónde sale el dato",
-    "sourceOpencode": "La dirección oficial de uso de OpenCode Go, con la clave de esta cuenta. La clave está en el Administrador de credenciales de Windows.",
-    "sourceManual": "Tú escribiste estos valores. Cupo no los actualiza.",
     "name": "Nombre",
     "newName": "Nombre de la cuenta",
     "rename": "Guardar nombre",
     "replaceKeyOf": "Cambiar clave de {{name}}",
     "signInAgain": "Iniciar sesión de nuevo",
     "signInAgainTo": "Iniciar sesión de nuevo en {{name}}",
-    "sourceCodex": "La CLI oficial de Codex, con una sesión solo para esta cuenta. La CLI la guarda en el Administrador de credenciales de Windows."
+    "sourceOf": {
+      "opencode-go": "La dirección oficial de uso de OpenCode Go, con la clave de esta cuenta. La clave está en el Administrador de credenciales de Windows.",
+      "manual": "Tú escribiste estos valores. Cupo no los actualiza.",
+      "openai-codex": "La CLI oficial de Codex, con una sesión solo para esta cuenta. La CLI la guarda en el Administrador de credenciales de Windows.",
+      "anthropic-claude": "Claude Code entrega estos valores a su barra de estado cada vez que te responde. Si solo usas Claude en la web o el teléfono, envejecen, y Cupo muestra su antigüedad.",
+      "github-copilot": "La CLI oficial de Copilot, con un perfil solo para esta cuenta. La CLI repite una respuesta durante un rato; Cupo muestra su antigüedad real.",
+      "google-antigravity": "El comando oficial agy usage, con la sesión que ya tienes en Antigravity. Cada grupo de modelos tiene su propio límite."
+    }
   },
   "sync": {
     "action": "Sincronizar",
@@ -191,34 +196,59 @@
       "opencode-go": "Automático. Límites de 5 horas, semana y mes, con reset exacto.",
       "gemini-web": "Manual. Google no ofrece una forma de leer estos límites.",
       "manual": "Manual. Para cualquier otra cuenta.",
-      "openai-codex": "Automático. Límites de 5 horas y semana, con reset exacto. Necesita la CLI de Codex."
+      "openai-codex": "Automático. Límites de 5 horas y semana, con reset exacto. Necesita la CLI de Codex instalada con npm.",
+      "anthropic-claude": "Automático mientras usas Claude Code. Límites de 5 horas y semana, con reset exacto.",
+      "github-copilot": "Automático. Créditos del mes. Necesita la CLI de Copilot instalada con winget.",
+      "google-antigravity": "Automático. Límites de cada grupo de modelos. Necesita la CLI de Antigravity, versión 1.6.1 o más reciente."
     },
     "explain": {
       "opencode-go": "Cupo lee los límites de 5 horas, semana y mes de la dirección oficial cada pocos minutos. Crea una clave solo para Cupo en la consola de OpenCode (opencode.ai), así podrás revocarla por separado.",
       "gemini-web": "Google solo muestra estos límites dentro de Gemini, en Configuración, Límites de uso. Tú los escribes aquí y Cupo muestra su antigüedad.",
       "manual": "Tú escribes los valores y Cupo muestra su antigüedad. Úsalo con un proveedor que Cupo aún no puede leer.",
-      "openai-codex": "Cupo pregunta los límites a la CLI oficial de Codex cada 15 minutos aproximadamente. Cada cuenta tiene su propia sesión separada, y tu sesión habitual de Codex no cambia."
+      "openai-codex": "Cupo pregunta los límites a la CLI oficial de Codex cada 15 minutos aproximadamente. Cada cuenta tiene su propia sesión separada, y tu sesión habitual de Codex no cambia.",
+      "anthropic-claude": "Claude Code entrega tus límites a su barra de estado. Cupo agrega ahí un pequeño programa que guarda solo esos porcentajes. No gasta cuota y nunca ve tu sesión. El primer valor llega con la próxima respuesta de Claude Code.",
+      "github-copilot": "Cupo pregunta los créditos a la CLI oficial de Copilot cada 15 minutos aproximadamente. No envía ningún prompt. El reset es el primer día de cada mes a las 00:00 UTC, que es la regla de GitHub.",
+      "google-antigravity": "Cupo ejecuta el comando oficial agy usage cada 15 minutos aproximadamente, con la sesión que ya tienes. No envía ningún prompt."
     },
     "name": "Nombre para reconocerla",
     "nameOther": "Proveedor y cuenta",
-    "keyHelp": "Windows pedirá la clave en su propia ventana. Cupo la comprueba con OpenCode antes de guardarla, y nunca pasa por esta pantalla.",
-    "enterKey": "Escribir clave",
     "waiting": "Esperando la ventana de Windows…",
     "save": "Agregar cuenta",
-    "codexTerms": "Sobre los términos: OpenAI permite que sigan las apps locales o de código abierto que ya usan este acceso, y no lo permite en servicios comerciales. No menciona con claridad apps nuevas como Cupo. Cupo solo lee tus límites.",
-    "browserHelp": "Se abre la página de OpenAI en tu navegador. La CLI de Codex guarda la sesión en el Administrador de credenciales de Windows; Cupo nunca ve tu contraseña ni tus tokens.",
-    "openBrowser": "Iniciar sesión en el navegador"
+    "notice": {
+      "openai-codex": "Sobre los términos: OpenAI permite que sigan las apps locales o de código abierto que ya usan este acceso, y no lo permite en servicios comerciales. No menciona con claridad apps nuevas como Cupo. Cupo solo lee tus límites.",
+      "github-copilot": "La CLI de Copilot pide a GitHub permisos amplios, que incluyen tus repositorios y gists. Cupo no puede reducirlos. La CLI guarda la sesión en el Administrador de credenciales de Windows y Cupo nunca la ve.",
+      "google-antigravity": "Sobre los términos: Google permite que otros programas ejecuten su CLI sin cambios, y prohíbe usar su sesión fuera de ella. Cupo solo ejecuta la CLI. Los términos no mencionan este comando, así que Google podría interpretarlo de otra forma."
+    },
+    "help": {
+      "opencode-go": "Windows pedirá la clave en su propia ventana. Cupo la comprueba con OpenCode antes de guardarla, y nunca pasa por esta pantalla.",
+      "openai-codex": "Se abre la página de OpenAI en tu navegador. La CLI de Codex guarda la sesión en el Administrador de credenciales de Windows; Cupo nunca ve tu contraseña ni tus tokens.",
+      "anthropic-claude": "Cupo deja una copia del archivo junto a él y deshace el cambio cuando eliminas la cuenta. Funciona con la cuenta que Claude Code usa en este PC.",
+      "github-copilot": "Se abre la página de GitHub en tu navegador y pide un código que Cupo muestra aquí. Comprueba que el navegador tenga la cuenta que quieres.",
+      "google-antigravity": "Debes tener la sesión iniciada en Antigravity. Cupo no inicia ni cierra sesión."
+    },
+    "connect": {
+      "key": "Escribir clave",
+      "browser": "Iniciar sesión en el navegador",
+      "existing": "Agregar cuenta",
+      "status_line": "Cambiar la configuración y agregar"
+    },
+    "connecting": "Conectando…"
   },
   "delete": {
     "title": "Eliminar cuenta",
-    "body": "Borra de este PC su clave, su historial y su carpeta local. No cancela tu suscripción ni revoca la clave en el proveedor.",
-    "bodyManual": "Borra de este PC sus valores y su historial. No cancela tu suscripción.",
     "action": "Eliminar cuenta…",
     "question": "¿Eliminar {{name}}? No se puede deshacer.",
     "cancel": "Cancelar",
     "confirm": "Eliminar",
-    "bodySession": "Cierra su sesión de Codex y borra de este PC su historial y su carpeta local. No cancela tu suscripción.",
-    "anyway": "Eliminar de todos modos"
+    "anyway": "Eliminar de todos modos",
+    "about": {
+      "opencode-go": "Borra de este PC su clave, su historial y su carpeta local. No cancela tu suscripción ni revoca la clave en el proveedor.",
+      "manual": "Borra de este PC sus valores y su historial. No cancela tu suscripción.",
+      "openai-codex": "Cierra su sesión de Codex y borra de este PC su historial y su carpeta local. No cancela tu suscripción.",
+      "anthropic-claude": "Quita Cupo de la configuración de Claude Code, repone la barra de estado que tenías y borra el historial de este PC. No cierra tu sesión ni cancela tu suscripción.",
+      "github-copilot": "Borra de este PC su historial y su carpeta local. La sesión de GitHub puede quedar en el Administrador de credenciales de Windows, porque tu Copilot habitual podría usar la misma. No cancela tu plan.",
+      "google-antigravity": "Borra su historial de este PC. Tu sesión de Antigravity no cambia."
+    }
   },
   "palette": {
     "title": "Comandos",
@@ -239,24 +269,33 @@
     "key_in_use": "Otra cuenta ya usa esta clave.",
     "key_rejected": "OpenCode no acepta esta clave. No se guardó nada.",
     "not_entitled": "Esta clave no tiene plan OpenCode Go. No se guardó nada.",
-    "offline": "No hay conexión para comprobar la clave. No se guardó nada.",
-    "provider": "OpenCode no respondió como se esperaba. No se guardó nada.",
+    "offline": "No hay conexión. No se guardó nada.",
+    "provider": "{{provider}} no respondió como se esperaba. No se guardó nada.",
     "credentials": "Windows no pudo guardar la clave.",
     "no_values": "Escribe el porcentaje de al menos un límite.",
     "invalid_percent": "Cada porcentaje debe ser un número entero de 0 a 100.",
     "invalid_reset": "El reset debe ser futuro y caber en la duración de su límite.",
     "deletion_stopped": "No se pudo eliminar la cuenta por completo. Sigue en la lista; inténtalo de nuevo.",
     "autostart": "Windows no aceptó el cambio.",
-    "cli_missing": "No se encontró la CLI de Codex. Instálala con npm: npm install -g @openai/codex",
-    "cli_outdated": "Tu CLI de Codex es muy antigua. Actualízala e inténtalo de nuevo.",
+    "cli_missing": "No se encontró la herramienta oficial de {{provider}} en este PC. Instálala e inténtalo de nuevo.",
+    "cli_outdated": "Tu herramienta de {{provider}} es muy antigua. Actualízala e inténtalo de nuevo.",
     "sign_in_failed": "No se completó el inicio de sesión. No se guardó nada.",
-    "unprotected": "Codex no protegió la sesión, así que Cupo la cerró. No se guardó nada.",
-    "account_in_use": "Ya agregaste esta cuenta de Codex.",
+    "unprotected": "La herramienta de {{provider}} no protegió la sesión, así que Cupo la borró. No se guardó nada.",
+    "account_in_use": "Ya agregaste esta cuenta de {{provider}}.",
     "other_account": "Iniciaste sesión con otra cuenta. Usa la de esta entrada o agrega una nueva.",
-    "session_open": "No se pudo cerrar la sesión de Codex. Si eliminas la cuenta de todos modos, la sesión puede quedar en Windows. Puedes cerrarla desde los ajustes de ChatGPT."
+    "session_open": "No se pudo cerrar la conexión con {{provider}}. Si eliminas la cuenta de todos modos, su sesión o su configuración pueden quedar en este PC.",
+    "theProvider": "El proveedor",
+    "claude_settings": "No se pudo leer o cambiar la configuración de Claude Code. Comprueba que settings.json sea válido y que no tenga ya a Cupo.",
+    "status_line_off": "Tu configuración de Claude Code desactiva todas las barras de estado (disableAllHooks)."
   },
   "signIn": {
     "waiting": "Completa el inicio de sesión en tu navegador.",
-    "cancel": "Cancelar"
+    "cancel": "Cancelar",
+    "code": "Si {{page}} pide un código, escribe este:"
+  },
+  "statusLine": {
+    "change": "Esta línea quedará en la configuración de Claude Code:",
+    "none": "Ahora no tienes barra de estado. Esta no muestra nada.",
+    "kept": "Tu barra de estado actual sigue visible: {{command}}"
   }
 }

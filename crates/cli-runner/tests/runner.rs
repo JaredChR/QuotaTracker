@@ -225,3 +225,33 @@ async fn programs_run_one_at_a_time_and_waiting_does_not_spend_the_deadline() {
     assert!(results.0.is_ok() && results.1.is_ok() && results.2.is_ok() && results.3.is_ok());
     assert!(start.elapsed() >= Duration::from_millis(1200));
 }
+
+#[tokio::test]
+async fn long_error_output_neither_blocks_nor_grows() {
+    let f = fixture(Duration::from_secs(20));
+    let output = f.run(&["error-flood"]).await.unwrap();
+    assert_eq!(output.code, Some(1));
+    assert_eq!(output.stdout.trim_ascii(), b"done");
+    assert_eq!(output.stderr.len(), 64 * 1024);
+}
+
+#[tokio::test]
+async fn exact_reads_respect_the_limit_and_the_end() {
+    let f = fixture(Duration::from_secs(20));
+    let mut session = f.runner.open(f.command(&["echo"])).await.unwrap();
+    session.send(b"one\ntwo\n").await.unwrap();
+    assert_eq!(session.read_exact(6).await.unwrap(), b"echo o");
+    assert_eq!(session.read_line().await.unwrap(), b"ne");
+    assert_eq!(session.read_exact(8).await.unwrap(), b"echo two");
+    assert!(matches!(
+        session.read_exact(1_000_000).await,
+        Err(RunError::TooMuchOutput)
+    ));
+    let ended = f.runner.clone();
+    drop(session);
+    let mut session = ended.open(f.command(&["old-version"])).await.unwrap();
+    assert!(matches!(
+        session.read_exact(1000).await,
+        Err(RunError::Closed)
+    ));
+}

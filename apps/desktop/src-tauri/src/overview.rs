@@ -84,6 +84,8 @@ pub(crate) struct SummaryView {
 pub(crate) struct QuotaView {
     id: String,
     name: WindowName,
+    /// The models that share this limit, when it is not for all of them.
+    group: Option<String>,
     /// Percentage left. `null` is unknown and must never be shown as a number.
     left: Option<f64>,
     reset: Option<ResetView>,
@@ -286,6 +288,10 @@ fn quota(m: &QuotaMeasurement, now: UtcDateTime) -> QuotaView {
     QuotaView {
         id: m.window().key.as_str().to_owned(),
         name: name(m),
+        group: match &m.window().scope {
+            Scope::Product => None,
+            Scope::ModelGroup(name) => Some(name.clone()),
+        },
         left,
         reset: m.reset().known().map(|reset: &Reset| ResetView {
             at: milliseconds(reset.at),
@@ -296,16 +302,16 @@ fn quota(m: &QuotaMeasurement, now: UtcDateTime) -> QuotaView {
 }
 
 fn name(m: &QuotaMeasurement) -> WindowName {
-    match (&m.window().scope, m.window().kind) {
-        (Scope::ModelGroup(label), _) => WindowName::Other {
-            label: label.clone(),
-        },
-        (Scope::Product, WindowKind::Rolling { minutes }) => WindowName::Rolling { minutes },
-        (Scope::Product, WindowKind::Weekly) => WindowName::Weekly,
-        (Scope::Product, WindowKind::Monthly) => WindowName::Monthly,
-        (Scope::Product, WindowKind::Other) => WindowName::Other {
-            label: m.window().key.as_str().to_owned(),
-        },
+    match m.window().kind {
+        WindowKind::Rolling { minutes } => WindowName::Rolling { minutes },
+        WindowKind::Weekly => WindowName::Weekly,
+        WindowKind::Monthly => WindowName::Monthly,
+        WindowKind::Other => {
+            let key = m.window().key.as_str();
+            WindowName::Other {
+                label: key.rsplit('/').next().unwrap_or(key).to_owned(),
+            }
+        }
     }
 }
 

@@ -1,0 +1,13 @@
+{
+  "v": 1,
+  "five_hour": {
+    "used_percentage": 23.5,
+    "resets_at": 1738425600,
+    "observed_at": 1738410000
+  },
+  "seven_day": {
+    "used_percentage": 41.2,
+    "resets_at": 1738857600,
+    "observed_at": 1738410000
+  }
+}
