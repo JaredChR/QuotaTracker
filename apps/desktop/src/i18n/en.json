@@ -1,0 +1,7 @@
+{
+  "app": { "name": "Cupo", "version": "Version {{version}}" },
+  "empty": {
+    "title": "See how much quota you have left",
+    "body": "Account setup is not available yet. Everything will stay on this PC."
+  }
+}

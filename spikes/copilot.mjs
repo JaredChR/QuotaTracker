@@ -1,0 +1,20 @@
+// DISPOSABLE SPIKE - not production code. Usage: node copilot.mjs <profile>
+import fs from "node:fs"; import net from "node:net"; import path from "node:path";
+import { LOCAL, start, killTree, redact, redactText, report } from "./lib.mjs";
+const home = path.join(LOCAL, `copilot-${process.argv[2] ?? "a"}`); fs.mkdirSync(home, { recursive: true });
+const exe = path.join(process.env.LOCALAPPDATA, "Microsoft/WinGet/Links/copilot.exe");
+const noGh = process.argv.includes("--no-gh");
+const gh = path.join(home, "empty-gh"); fs.mkdirSync(gh, { recursive: true });
+const sys = process.env.SystemRoot;
+const child = start(exe, ["--headless", "--no-auto-update"], { env: { COPILOT_HOME: home, ...(noGh ? { GH_CONFIG_DIR: gh, PATH: `${sys}\\System32;${sys}`, Path: `${sys}\\System32;${sys}` } : {}) } });
+let log = ""; const finish = (o, c = 0) => { report(o); killTree(child); process.exit(c); };
+setTimeout(() => finish({ timedOut: true, log: redactText(log).slice(0, 600) }, 1), 45000);
+child.on("close", (code) => finish({ exitedEarly: code, log: redactText(log).slice(0, 600) }, 1));
+const port = await new Promise((r) => { const f = (d) => { log += d; const m = log.match(/(?:localhost|127\.0\.0\.1):(\d+)|port (\d+)/i); if (m) r(+(m[1] ?? m[2])); }; child.stdout.on("data", f); child.stderr.on("data", f); });
+const sock = net.connect(port, "127.0.0.1"); let buf = Buffer.alloc(0), id = 0; const pending = new Map();
+sock.on("error", (e) => finish({ socketError: e.code }, 1));
+sock.on("data", (d) => { buf = Buffer.concat([buf, d]); for (;;) { const h = buf.indexOf("\r\n\r\n"); if (h < 0) return; const n = +/Content-Length: (\d+)/i.exec(buf.subarray(0, h).toString())[1]; if (buf.length < h + 4 + n) return; const m = JSON.parse(buf.subarray(h + 4, h + 4 + n)); buf = buf.subarray(h + 4 + n); pending.get(m.id)?.(m); } });
+const call = (method, params) => new Promise((r) => { const i = ++id; pending.set(i, r); const b = JSON.stringify({ jsonrpc: "2.0", id: i, method, params }); sock.write(`Content-Length: ${Buffer.byteLength(b)}\r\n\r\n${b}`); });
+const brief = (m) => m.error ? { error: { code: m.error.code, message: redactText(m.error.message) } } : redact(m.result);
+const auth = await call("auth.getStatus", {}); const a = await call("account.getQuota", {}); const b = await call("account.getQuota", {});
+finish({ auth: brief(auth), quota: brief(a), usageUnchangedOnSecondRead: JSON.stringify(a.result) === JSON.stringify(b.result) });

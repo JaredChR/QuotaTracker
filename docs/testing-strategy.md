@@ -1,0 +1,47 @@
+# Testing strategy
+
+Tests never use real quota, accounts or credentials.
+
+| Level | Scope | Tooling |
+|---|---|---|
+| Unit | Domain invariants, resets, freshness, ordering, alert rules | `cargo test`, `proptest` |
+| Contract | Each adapter against redacted fixtures | Local mock HTTP server, fake CLI |
+| Integration | Repositories, migrations, scheduler with a fake clock, account deletion | Temporary SQLite files |
+| Frontend | Components and states, en/es completeness | Vitest, Testing Library, axe |
+| End to end | Onboarding, add, sync, expire, delete | `tauri-driver` with fake adapters |
+| Security | Canary secrets, CSP, capabilities, tampered update | Packaged build |
+| Performance | Budgets in `architecture.md` | Scripted on a release build |
+
+## Fake CLI
+
+One test binary with modes: normal, slow, hang, hang with a child process, crash, partial JSON, extra
+fields, wrong types, 10 MiB output, ANSI noise, "not signed in", old version.
+
+## Required scenarios
+
+| Scenario | Expected result |
+|---|---|
+| Expired credentials | Last value kept with age, "Sign in again" action, no retries |
+| Provider down | Backoff, other providers unaffected |
+| Unexpected format | `Unknown`, provider degraded, no invented number |
+| Endpoint changed (404, 410, redirect) | Same as unexpected format; redirect is not followed |
+| Rate limited | `Retry-After` respected |
+| Unknown quota | Text "Unknown", hatched bar, never 0% or 100% |
+| Simultaneous resets | One grouped notification |
+| Two accounts of one provider | No shared profile, secret or snapshot |
+| No connection | Last value and its age |
+| Stale data | Stale badge after `stale_after` |
+| Reset passed without sync | "Reset, waiting for sync", not 0% used |
+| Daylight saving change | Same countdown, correct local label. Zones: America/New_York, Europe/Madrid, America/Lima |
+| System clock moved back | No negative ages; schedule recomputed |
+| Copilot falls back to `gh` | Sync aborted as isolation failure |
+
+## CI
+
+Independent jobs run in parallel and all must pass: Rust format and clippy (`-D warnings`), Rust tests,
+frontend lint/types/tests, dependency audit (`cargo deny`, `cargo audit`, `pnpm audit`), secret scan
+(`gitleaks`), generated types and migrations check, Windows build. Tests over 1 minute are split into
+shards, never skipped. End-to-end and performance suites run on each pull request to `main` and on tags.
+A tag also builds the installer with the updater signature.
+
+Live provider checks are manual, documented, and run only by the account owner.

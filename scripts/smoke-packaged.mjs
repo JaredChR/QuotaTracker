@@ -1,0 +1,76 @@
+// Opens a release build and checks the real webview: content, IPC, CSP and blocked commands.
+// Usage: node scripts/smoke-packaged.mjs <path to cupo-desktop.exe> [screenshot.png]
+import { spawn, spawnSync } from "node:child_process";
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+
+const [exe, screenshot] = process.argv.slice(2);
+const port = 9333;
+const app = spawn(exe, [], {
+  env: {
+    ...process.env,
+    WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${port}`,
+    WEBVIEW2_USER_DATA_FOLDER: mkdtempSync(path.join(tmpdir(), "cupo-smoke-")),
+  },
+});
+const stop = (code) => {
+  spawnSync("taskkill", ["/PID", String(app.pid), "/T", "/F"]);
+  process.exit(code);
+};
+setTimeout(() => {
+  console.error("Timed out");
+  stop(1);
+}, 40_000);
+
+let page;
+while (!page) {
+  await new Promise((r) => setTimeout(r, 300));
+  const targets = await fetch(`http://127.0.0.1:${port}/json`).then((r) => r.json(), () => []);
+  page = targets.find((t) => t.type === "page");
+}
+const ws = new WebSocket(page.webSocketDebuggerUrl);
+await new Promise((r) => (ws.onopen = r));
+const pending = new Map();
+let id = 0;
+ws.onmessage = ({ data }) => {
+  const message = JSON.parse(data);
+  pending.get(message.id)?.(message.result);
+};
+const call = (method, params = {}) =>
+  new Promise((r) => {
+    pending.set(++id, r);
+    ws.send(JSON.stringify({ id, method, params }));
+  });
+const evaluate = async (expression) =>
+  (
+    await call("Runtime.evaluate", {
+      expression,
+      awaitPromise: true,
+      returnByValue: true,
+      // DevTools bypasses the CSP for eval unless told otherwise.
+      allowUnsafeEvalBlockedByCSP: false,
+    })
+  ).result.value;
+const settle = (promise) =>
+  `Promise.race([${promise}.then(() => "allowed", () => "blocked"), new Promise(r => setTimeout(r, 3000, "blocked"))])`;
+
+await new Promise((r) => setTimeout(r, 2500));
+const text = await evaluate("document.body.innerText");
+const checks = {
+  "page has a heading": await evaluate("document.querySelector('h1')?.innerText.length > 0"),
+  "version arrived through IPC": /0\.0\.0/.test(text),
+  "styles are applied": await evaluate("getComputedStyle(document.querySelector('main')).display === 'grid'"),
+  "nothing overflows the window": await evaluate("document.documentElement.scrollHeight <= innerHeight"),
+  "network access is blocked": (await evaluate(settle("fetch('https://example.com')"))) === "blocked",
+  "eval is blocked": await evaluate("(() => { try { window.eval('1'); return false } catch { return true } })()"),
+  "unlisted command is blocked":
+    (await evaluate(settle("window.__TAURI_INTERNALS__.invoke('plugin:app|version')"))) === "blocked",
+};
+console.log(text);
+console.log(checks);
+if (screenshot) {
+  const { data } = await call("Page.captureScreenshot");
+  writeFileSync(screenshot, Buffer.from(data, "base64"));
+}
+stop(Object.values(checks).every(Boolean) ? 0 : 1);

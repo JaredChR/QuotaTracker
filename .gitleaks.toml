@@ -1,0 +1,18 @@
+title = "Cupo secret scan"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "personal-windows-path"
+description = "Windows user profile path"
+regex = '''(?i)[a-z]:[\\/]+users[\\/]+[a-z0-9._-]+'''
+
+[[rules]]
+id = "email-address"
+description = "Email address"
+regex = '''(?i)\b[a-z0-9._%+-]+@[a-z0-9-]+\.(com|net|org|edu|dev|io)\b'''
+
+[rules.allowlist]
+regexTarget = "match"
+regexes = ['''(?i)@example\.(com|net|org)$''']

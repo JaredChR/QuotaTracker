@@ -1,0 +1,67 @@
+# Threat model (STRIDE)
+
+## Assets
+
+A1 provider sessions held by official CLIs · A2 OpenCode API keys · A3 usage history and account
+aliases · A4 updater signing key · A5 integrity of the displayed numbers · A6 the user's
+`settings.json` for Claude Code.
+
+## Trust boundaries
+
+B1 webview ↔ Rust · B2 app ↔ network · B3 app ↔ child CLIs · B4 app ↔ file system and OS store ·
+B5 Claude Code ↔ bridge ↔ drop file · B6 build and release pipeline.
+
+## Threats
+
+| ID | STRIDE | Threat | Boundary | Mitigation | Verified by |
+|---|---|---|---|---|---|
+| T01 | I | API key read from disk | B4 | OS store only; no key in SQLite, config or logs | Test scans the data directory for a canary key |
+| T02 | I | CLI token written in plain text | B3 B4 | Codex keyring mode; sync refused if `auth.json` appears | Contract test |
+| T03 | I | Secret reaches the webview | B1 | Native prompt; secret types lack `Serialize` and `Debug` | Compile-fail tests |
+| T04 | I | Leak through logs or crash dumps | B4 | Structured allowlist logging plus redaction; no crash upload; panic messages without payloads | Canary tests |
+| T05 | S I | Session mixing between accounts | B3 | Profile per account, clean environment, `gh` hidden; abort if `authType` is `gh-cli` | Two-profile test |
+| T06 | T E | XSS in the webview | B1 | Strict CSP, no remote content, no raw HTML, isolation pattern | CSP test, lint rule |
+| T07 | E | Abuse of IPC | B1 | Minimal capabilities per window; validated DTOs; no `shell`, `fs` or `http` plugins | Capability snapshot test |
+| T08 | T | SQL injection | B4 | SQLx macros with bound parameters only | Lint and review |
+| T09 | S E | Fake CLI executable | B3 | Absolute path, known install locations, path shown to the user, warning when it changes | Runner tests |
+| T10 | T E | Argument or environment injection | B3 | Fixed arguments, no shell, allowlisted environment | Runner tests |
+| T11 | D | CLI hangs or floods output | B3 | 45 s deadline, Job Object, 1 MiB cap | Fake CLI tests |
+| T12 | S T | Network interception | B2 | rustls verification always on, redirects disabled, host allowlist | Tests with a bad certificate and a redirect |
+| T13 | T | Forged or malformed drop file | B5 | Per-user ACL, size limit, strict schema, plausible time range | Fuzz test |
+| T14 | T | Damage to Claude Code settings | B5 | Preview, consent, backup, atomic write, conditional restore | Round-trip tests |
+| T15 | T | Malicious dependency | B6 | Lockfiles, `cargo deny`, `cargo audit`, `pnpm audit`, install scripts off by default, pinned actions | CI |
+| T16 | T E | Malicious update | B6 | Mandatory updater signature, HTTPS, key kept outside the repository, protected release environment | Tampered-update test |
+| T17 | T E | Path traversal or link attack on delete | B4 | Canonicalise, require parent, refuse reparse points | Tests with junctions |
+| T18 | T | Provider returns false or changed data | B2 B3 | Strict parsing, `Unknown` on doubt, degraded state | Contract tests |
+| T19 | R | User cannot tell what the app did | all | Local sync log with time, provider and result | UI test |
+| T20 | D | Excessive requests cause account limits | B2 B3 | Minimum interval, backoff, circuit breaker | Scheduler tests with a fake clock |
+
+## Webview policy
+
+```
+default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self';
+connect-src ipc: http://ipc.localhost; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+```
+
+The isolation pattern adds its own frame source, which Tauri injects at build time. The final header is
+checked by a test in the packaged app. Dynamic widths use CSSOM, so `unsafe-inline` is not needed.
+
+## Redaction
+
+Logs accept typed fields only (IDs, provider, error kind, duration). A second filter masks emails,
+`Authorization`, cookies, JWT-like strings, known token prefixes and user profile paths. Logs stay
+local, rotate at 5 MB and keep three files.
+
+## Residual risks: what this model does not protect against
+
+- R1 Malware running as the same Windows user can read the OS store, CLI sessions and app memory.
+- R2 An administrator, or someone with the unlocked session, has the same access.
+- R3 Traffic made by official CLIs is outside our host allowlist and can include their own telemetry.
+- R4 While the Copilot CLI runs headless, other local processes can reach its loopback port.
+- R8 The official Copilot CLI login requests broad GitHub scopes, including `repo`, `gist` and `codespace`. The
+  token stays in the CLI's own store, but its theft would expose more than quota. The wizard must say so.
+- R5 A compromised provider or official CLI can return false data or steal its own session.
+- R6 `zeroize` reduces exposure in memory but cannot remove copies made by the OS or libraries.
+- R7 Until releases have Authenticode signatures, users cannot verify the publisher in Windows.
+
+The app is not claimed to be invulnerable.

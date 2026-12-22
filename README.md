@@ -1,0 +1,33 @@
+# Cupo
+
+> Provisional name. Status: **early development, no usable release yet.**
+
+A local-first Windows app that shows how much quota is left in each of your AI subscriptions and when it
+resets.
+
+- **Local.** No backend and no telemetry of its own.
+- **Honest.** Every number shows its source and age. Unknown is shown as unknown.
+- **Careful with credentials.** Official CLIs keep their own sessions; the app does not read their tokens.
+
+## Planned providers
+
+| Provider | How | Notes |
+|---|---|---|
+| OpenCode Go | Official usage endpoint | Several accounts |
+| ChatGPT Plus / Codex | Official Codex CLI | Several accounts |
+| Claude Pro / Claude Code | Claude Code status line | Updates only while Claude Code is in use |
+| GitHub Copilot | Official Copilot CLI | |
+| Google Antigravity | Official `agy` CLI | Opt-in |
+| Others, such as Gemini web | Manual entry | |
+
+Official CLIs talk to their own providers and may have their own telemetry.
+
+## Documentation
+
+[Feasibility](docs/provider-feasibility.md) · [Architecture](docs/architecture.md) ·
+[Integrations](docs/provider-integrations.md) · [Threat model](docs/threat-model.md) ·
+[Database](docs/database-design.md) · [Design system](docs/design-system.md) ·
+[Testing](docs/testing-strategy.md) · [Plan](docs/implementation-plan.md) · [Decisions](docs/adr)
+
+Not affiliated with or endorsed by any of the providers. Licensed under either
+[MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE), at your option.

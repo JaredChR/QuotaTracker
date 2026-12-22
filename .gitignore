@@ -1,0 +1,19 @@
+# Unrelated local file, not part of this project
+/plan-de-mejora-integral-para-jclicker.json
+
+# Build output
+/target/
+node_modules/
+dist/
+
+# Local state and secrets
+.env
+.env.*
+*.key
+*.sqlite
+*.sqlite-*
+
+# Spike runtime data (isolated CLI homes, raw output)
+/spikes/.local/
+/apps/desktop/src-tauri/gen/
+/spikes/tauri-tray/gen/

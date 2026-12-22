@@ -1,0 +1,121 @@
+# Provider integrations
+
+Evidence and URLs: `provider-feasibility.md`. This document fixes the behaviour of each adapter.
+
+## Common rules
+
+- Unknown fields are ignored; missing optional fields become `Unknown`; a missing required field or
+  wrong type is `UnexpectedFormat`.
+- Raw responses are never stored or logged.
+- Every adapter ships redacted fixtures: success, missing window, exhausted, auth expired, malformed.
+
+## OpenCode Go (`opencode-go`)
+
+| Item | Value |
+|---|---|
+| Transport | HTTPS `GET https://opencode.ai/inference/go/v1/usage`; redirects disabled |
+| Allowed hosts | `opencode.ai` |
+| Auth | Bearer API key from the OS store |
+| Headers | `User-Agent: cupo/<version>` |
+| Timeouts | connect 5 s, total 15 s |
+| Mapping | `rolling` → `Rolling{300}`, `weekly` → `Weekly`, `monthly` → `Monthly`; `percent` → used |
+| Reset | Exact. If `rolling.percent == 0`, reset is `Unknown(WindowNotStarted)` |
+| Errors | 401 → `AuthExpired`; 403 → `NotEntitled`; 429 → `RateLimited`; 5xx → `Upstream` |
+
+Connect: explain where to create a key → native Windows prompt → validate → store. The user is
+advised to create a key only for this app so it can be revoked on its own.
+
+`percent: 0` can also mean "less than 1%"; the UI shows "0% used", which is what was reported.
+
+## Codex (`openai-codex`)
+
+| Item | Value |
+|---|---|
+| Transport | `codex app-server`, JSONL over stdio |
+| Profile | `<data>/profiles/<account>/codex`, passed as `CODEX_HOME` |
+| Config | `cli_auth_credentials_store = "keyring"`, written before login |
+| Sequence | `initialize` → `initialized` → `account/read` → `account/rateLimits/read` → close |
+| Mapping | `rateLimitsByLimitId` when present, otherwise `rateLimits`; key = `limitId` + `windowDurationMins` |
+| Unit | `usedPercent` → percent used |
+| Reset | `resetsAt` seconds → exact; null → unknown |
+
+- Never use slot names to classify windows. An unknown duration becomes `Other`.
+- Refuse to continue if `auth.json` exists in the profile after login; report it and remove the
+  profile through `codex logout`.
+- Login: `account/login/start` with type `chatgpt`; the returned URL is opened in the default
+  browser only if its host is on the login allowlist fixed during Phase 8. `chatgptDeviceCode` is
+  the fallback.
+- `ordinaryUsageAllowed` decides whether the account is shown as available: `false` means exhausted even if a
+  window is below 100%; null means unknown, and percentages are used.
+- `email` is used only to detect the same account being added twice, as a salted hash.
+- Pooling with ChatGPT is a per-account choice, off until the user confirms shared usage.
+- `account/rateLimitResetCredit/consume` must never be called.
+
+## Copilot (`github-copilot`)
+
+| Item | Value |
+|---|---|
+| Transport | `copilot --headless --no-auto-update`, JSON-RPC with `Content-Length` framing on `127.0.0.1` |
+| Profile | `COPILOT_HOME=<data>/profiles/<account>/copilot` |
+| Isolation | System-only `PATH`, empty `GH_CONFIG_DIR`, no `*_TOKEN` variables |
+| Sequence | `auth.getStatus` → `account.getQuota` → close |
+| Mapping | `premium_interactions`: `entitlementRequests` → limit, `usedRequests` → used |
+| Unit | Credits when `tokenBasedBilling` is true, otherwise requests |
+| Reset | Computed: next first of month 00:00 UTC, precision `Exact`, labelled "GitHub rule" |
+
+- `resetDate` is ignored: it returns the time of the read.
+- `authType` equal to `gh-cli` is an isolation failure and aborts the sync.
+- Snapshots with `isUnlimitedEntitlement` are shown as "unlimited" without a bar.
+- The loopback port is open to other local processes while the CLI runs. Residual risk R4.
+- Login runs `copilot login` with the same profile in a visible console controlled by the user.
+
+## Antigravity (`google-antigravity`)
+
+| Item | Value |
+|---|---|
+| Transport | `agy usage --json` over pipes, stdin closed |
+| Minimum version | 1.6.1 (tested), checked with `agy --version` once per executable change. A timeout here means `CliOutdated`: 1.5.7 hangs |
+| Profile | The user's existing `agy` session; one account |
+| Mapping | `command.data.groups[].buckets[]`: key = `id`, scope = group name, `window` → kind, `remaining_fraction` × 100 → remaining |
+| Consent | Opt-in, explains the terms and that only the official CLI is run |
+
+The adapter must not fall back to `agy -p`: an old version could treat it as a prompt and spend quota.
+Reset: `reset_time`, exact. If `remaining_fraction` is 1, reset is `Unknown(WindowNotStarted)`, because the
+value slides forward on each read. Groups and buckets are read dynamically and never assumed: the
+tested account had only `gemini-weekly`. Require `status == "SUCCESS"` and `command.name == "usage"`.
+Fixture: `spikes/fixtures/antigravity-usage-1.6.1.json`.
+
+## Claude (`anthropic-claude`)
+
+| Item | Value |
+|---|---|
+| Transport | `statusLine` command → `statusline-bridge` → atomic drop file |
+| Drop file | `<data>/bridge/<binding-id>.json`: schema version, two windows, observed time |
+| Mapping | `five_hour` → `Rolling{300}`, `seven_day` → `Weekly`; `used_percentage` → used |
+| Freshness | Stale after 30 min without an event |
+
+Bridge rules: read at most 256 KiB from stdin; keep only `rate_limits`; write to a temporary file and
+rename; finish in under 50 ms; always exit 0; no network. If a previous status line command existed,
+run it with the same stdin and pass its output through.
+
+Setup: show the exact change to `settings.json`, ask, back up, write, and verify. Removal restores the
+previous value only if the current value is still ours; otherwise it leaves the file and tells the user.
+
+## Manual (`manual`)
+
+The user enters percent or used/limit, plus an optional reset time. The value is stale after 24 h or at
+its reset, whichever comes first. Used for Gemini web and any unsupported product.
+
+## Adding a provider
+
+1. Record the evidence in `provider-feasibility.md`.
+2. Add a module in `providers` with descriptor and capabilities.
+3. Add redacted fixtures and contract tests.
+4. Register it. No change in `core-domain`, `app-core` or `storage` should be needed; if one is,
+   write an ADR.
+5. Add en/es strings and update this document.
+
+## Detecting breakage
+
+`UnexpectedFormat` stores only the fingerprint and CLI version, marks the provider as degraded in
+the UI and offers a pre-filled issue text for the user to review and send.

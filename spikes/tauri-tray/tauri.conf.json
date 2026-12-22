@@ -1,0 +1,3 @@
+{ "productName": "tauri-tray-spike", "version": "0.0.0", "identifier": "dev.spike.tauritray",
+  "build": { "frontendDist": "ui" },
+  "app": { "windows": [], "security": { "csp": "default-src 'self'" } } }

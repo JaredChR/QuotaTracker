@@ -1,0 +1,14 @@
+# DISPOSABLE SPIKE - not production code.
+[package]
+name = "tauri-tray-spike"
+version = "0.0.0"
+edition = "2024"
+publish = false
+[workspace]
+[build-dependencies]
+tauri-build = "2"
+[dependencies]
+tauri = { version = "2.13", features = ["tray-icon"] }
+[profile.release]
+lto = "thin"
+strip = true

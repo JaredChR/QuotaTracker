@@ -1,0 +1,7 @@
+{
+  "app": { "name": "Cupo", "version": "Versión {{version}}" },
+  "empty": {
+    "title": "Mira cuánta cuota te queda",
+    "body": "Aún no se pueden agregar cuentas. Todo quedará en este PC."
+  }
+}

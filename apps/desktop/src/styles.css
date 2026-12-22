@@ -1,0 +1,30 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#f6f7f5, #121513);
+  --text: light-dark(#171b18, #eaeeea);
+  --text-muted: light-dark(#556058, #a3aea6);
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-text: var(--text);
+  --color-text-muted: var(--text-muted);
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font:
+    13px/1.45 "Segoe UI Variable Text",
+    "Segoe UI",
+    system-ui,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Tauri hides this frame with an inline style, which the CSP blocks. */
+#__tauri_isolation__ {
+  display: none;
+}
