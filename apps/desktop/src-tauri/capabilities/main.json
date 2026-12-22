@@ -3,5 +3,5 @@
   "identifier": "main",
   "description": "Minimum permissions of the dashboard window",
   "windows": ["main"],
-  "permissions": ["allow-app-info"]
+  "permissions": ["allow-app-info", "allow-get-preferences", "allow-set-preferences"]
 }

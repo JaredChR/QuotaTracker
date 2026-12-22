@@ -1,7 +1,85 @@
 {
-  "app": { "name": "Cupo", "version": "Versión {{version}}" },
+  "app": {
+    "name": "Cupo",
+    "version": "Versión {{version}}"
+  },
+  "nav": {
+    "label": "Principal",
+    "overview": "Resumen",
+    "accounts": "Cuentas",
+    "settings": "Ajustes"
+  },
   "empty": {
     "title": "Mira cuánta cuota te queda",
     "body": "Aún no se pueden agregar cuentas. Todo quedará en este PC."
+  },
+  "status": {
+    "accounts_one": "{{count}} cuenta",
+    "accounts_many": "{{count}} cuentas",
+    "accounts_other": "{{count}} cuentas"
+  },
+  "quota": {
+    "left": "{{percent}}% libre",
+    "almostNone": "<1% libre",
+    "exhausted": "Agotada",
+    "unknown": "Desconocido"
+  },
+  "window": {
+    "weekly": "Semana",
+    "monthly": "Mes"
+  },
+  "reset": {
+    "in": "reset en {{duration}}",
+    "about": "reset en unos {{duration}}",
+    "passed": "reset, falta sincronizar",
+    "notStarted": "empieza con el uso",
+    "unknown": "sin dato de reset"
+  },
+  "fresh": {
+    "now": "ahora mismo",
+    "ago": "hace {{age}}",
+    "stale": "antiguo, hace {{age}}",
+    "expired": "reset, falta sincronizar",
+    "never": "nunca sincronizada"
+  },
+  "source": {
+    "official": "Oficial",
+    "estimated": "Estimado",
+    "manual": "Manual"
+  },
+  "settings": {
+    "appearance": "Apariencia",
+    "theme": "Tema",
+    "themes": {
+      "auto": "Igual que Windows",
+      "light": "Claro",
+      "dark": "Oscuro"
+    },
+    "language": "Idioma",
+    "languages": {
+      "auto": "Igual que Windows",
+      "en": "English",
+      "es": "Español"
+    },
+    "saved": "Guardado",
+    "failed": "No se pudo guardar. No cambió nada."
+  },
+  "storage": {
+    "damaged": {
+      "title": "Los datos locales están dañados",
+      "body": "Cupo no modificó el archivo. Tus cuentas no se pueden mostrar hasta restaurar una copia de seguridad."
+    },
+    "newer": {
+      "title": "Una versión más nueva de Cupo escribió estos datos",
+      "body": "Instala la última versión para abrirlos. No se modificó nada."
+    },
+    "unavailable": {
+      "title": "No se pueden abrir los datos locales",
+      "body": "Quizá otro programa usa el archivo o el disco está lleno. Sal de Cupo y vuelve a abrirlo."
+    }
+  },
+  "tray": {
+    "open": "Abrir Cupo",
+    "quit": "Salir"
   }
 }

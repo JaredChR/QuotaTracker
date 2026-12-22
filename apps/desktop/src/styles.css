@@ -1,27 +1,67 @@
 @import "tailwindcss";
 
+/* Windows decides the scheme from the theme that the user chose, so there is one source of truth. */
 :root {
   color-scheme: light dark;
-  --bg: light-dark(#f6f7f5, #121513);
-  --text: light-dark(#171b18, #eaeeea);
-  --text-muted: light-dark(#556058, #a3aea6);
+  --bg: light-dark(#f4f7f5, #070a08);
+  --raised: light-dark(#e2eae4, #18211c);
+  --line: light-dark(#c3cfc7, #223029);
+  --line-strong: light-dark(#66786d, #6b7f73);
+  --text: light-dark(#122018, #dcebe1);
+  --muted: light-dark(#475a4e, #8fa398);
+  --accent: light-dark(#0b6340, #5ee0a8);
+  --quota-ok: light-dark(#0b6340, #5ee0a8);
+  --quota-warn: light-dark(#744700, #f2b84b);
+  --quota-critical: light-dark(#a02f0c, #ff8a5c);
+  --quota-exhausted: light-dark(#9b103c, #ff6f91);
+  --quota-unknown: light-dark(#475a4e, #8fa398);
 }
 
 @theme inline {
+  --color-*: initial;
   --color-bg: var(--bg);
+  --color-raised: var(--raised);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
   --color-text: var(--text);
-  --color-text-muted: var(--text-muted);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-ok: var(--quota-ok);
+  --color-warn: var(--quota-warn);
+  --color-critical: var(--quota-critical);
+  --color-exhausted: var(--quota-exhausted);
+  --color-unknown: var(--quota-unknown);
 }
 
 body {
   background: var(--bg);
   color: var(--text);
+  /* Cascadia Mono comes with Windows 11. */
   font:
-    13px/1.45 "Segoe UI Variable Text",
-    "Segoe UI",
-    system-ui,
-    sans-serif;
-  font-variant-numeric: tabular-nums;
+    13px/1.5 "Cascadia Mono",
+    Consolas,
+    monospace;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.quota-unknown-bar {
+  border: 1px dashed var(--line-strong);
+  background: repeating-linear-gradient(135deg, transparent 0 5px, var(--line-strong) 5px 6px);
+}
+
+/* High contrast replaces backgrounds, which would hide the bars. */
+@media (forced-colors: active) {
+  .quota-bar {
+    border: 1px solid CanvasText;
+  }
+  .quota-fill {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
 }
 
 /* Tauri hides this frame with an inline style, which the CSP blocks. */

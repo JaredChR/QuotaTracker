@@ -41,6 +41,8 @@ JSON, extra fields, wrong types, endless output, ANSI noise, "not signed in", ol
 | When | Check |
 |---|---|
 | Each release, and changes to CSP or IPC | `node scripts/smoke-packaged.mjs <exe>`. CI only checks that the app starts |
+| Each release, and changes to the tray or the windows | `pwsh scripts/smoke-shell.ps1 <exe>` |
+| Changes to components | `pnpm --dir apps/desktop dev`, then `/dev/gallery.html` in both themes and at 420 px |
 | Changes to the runner, or a new CLI version | `cargo run -p cli-runner --example version -- <exe>` |
 | Changes to the HTTP client | `cargo run -p cupo-desktop --example opencode_go -- check` must print `AuthExpired` |
 | Changes to the OpenCode Go adapter | Same command with `add <alias>`, `sync` and `remove <alias>`, compared with the official page |

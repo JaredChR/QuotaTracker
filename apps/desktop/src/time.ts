@@ -1,0 +1,57 @@
+import { useEffect, useState } from "react";
+
+const MINUTE = 60_000;
+const HOUR = 60 * MINUTE;
+const DAY = 24 * HOUR;
+
+/** At most two units, such as "2 h 14 min". Never shorter than one minute. */
+export function formatDuration(milliseconds: number, locale: string): string {
+  const unit = (value: number, name: "day" | "hour" | "minute") =>
+    new Intl.NumberFormat(locale, { style: "unit", unit: name, unitDisplay: "short" }).format(
+      value,
+    );
+  const total = Math.max(milliseconds, MINUTE);
+  const days = Math.floor(total / DAY);
+  const hours = Math.floor((total % DAY) / HOUR);
+  const minutes = Math.floor((total % HOUR) / MINUTE);
+  if (days >= 3) return unit(days, "day");
+  const parts = days > 0 ? [unit(days, "day")] : [];
+  if (hours > 0) parts.push(unit(hours, "hour"));
+  if (days === 0 && minutes > 0) parts.push(unit(minutes, "minute"));
+  return parts.join(" ");
+}
+
+/** Local time with the day in words when it is near, such as "today 15:30". */
+export function formatMoment(at: number, now: number, locale: string): string {
+  const midnight = (time: number) => new Date(time).setHours(0, 0, 0, 0);
+  // Rounded, because a day with a clock change does not have 24 hours.
+  const days = Math.round((midnight(at) - midnight(now)) / DAY);
+  const time = new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit" }).format(at);
+  if (Math.abs(days) <= 1) {
+    const day = new Intl.RelativeTimeFormat(locale, { numeric: "auto" }).format(days, "day");
+    return `${day} ${time}`;
+  }
+  const near = days > 0 && days < 7;
+  const day = new Intl.DateTimeFormat(
+    locale,
+    near ? { weekday: "long" } : { day: "numeric", month: "short" },
+  ).format(at);
+  return `${day} ${time}`;
+}
+
+/** The current time, refreshed when each minute starts. */
+export function useNow(): number {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = setTimeout(
+      () => {
+        setNow(Date.now());
+      },
+      MINUTE - (Date.now() % MINUTE) + 50,
+    );
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [now]);
+  return now;
+}

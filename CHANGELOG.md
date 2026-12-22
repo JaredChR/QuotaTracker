@@ -14,6 +14,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - Sync engine with limits for every provider, and a runner that starts official CLIs in a restricted environment and
   never leaves a process behind.
 - OpenCode Go: reads the 5-hour, weekly and monthly limits of each account. There is no interface for it yet.
+- Tray icon with a small panel, main window with a console look, dark and light themes, and a choice of theme and
+  language. Accounts cannot be added from the interface yet.
 
 ### Fixed
 - A credential deleted while another one was written could come back.

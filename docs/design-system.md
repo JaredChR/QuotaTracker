@@ -1,49 +1,57 @@
 # Design system
 
-Dense, quiet and legible, closer to an instrument than to a marketing page. No gradients, glass, heavy
-shadows, large radii or decorative motion.
+A dark technical panel that looks like a console, chosen by the owner on 2026-12-21: near-black with green,
+monospaced text, sections drawn with lines, buttons drawn as `[ text ]`. No gradients, glass, shadows, rounded
+corners or motion. The wireframes in `docs/wireframes` still define the content of each screen, not its look.
 
 ## Colour tokens
 
+Defined once in `apps/desktop/src/styles.css`. `src/tokens.test.ts` reads that file and checks every pair.
+
 | Token | Light | Dark | Use |
 |---|---|---|---|
-| `bg` | `#F6F7F5` | `#121513` | Window |
-| `surface` | `#FFFFFF` | `#1A1E1B` | Rows, panels |
-| `border` | `#D5DAD5` | `#303630` | Dividers |
-| `border-strong` | `#7C867E` | `#748077` | Inputs, bar outline |
-| `text` | `#171B18` | `#EAEEEA` | Main text |
-| `text-muted` | `#556058` | `#A3AEA6` | Secondary text |
-| `accent` | `#17614A` | `#6CC9A5` | Primary action, focus, selection |
-| `on-accent` | `#FFFFFF` | `#0D1F18` | Text on accent |
-| `quota-ok` | `#2C7A55` | `#5DB98B` | 0-74% used |
-| `quota-warn` | `#8F5B00` | `#DDA63A` | 75-89% used |
-| `quota-critical` | `#B23A1E` | `#F08463` | 90-99% used |
-| `quota-exhausted` | `#8E1F3B` | `#F0809A` | 100% used |
-| `quota-unknown` | `#626C65` | `#96A199` | Unknown |
+| `bg` | `#F4F7F5` | `#070A08` | Window |
+| `raised` | `#E2EAE4` | `#18211C` | Selection, hover, status bar, empty part of a bar |
+| `line` | `#C3CFC7` | `#223029` | Dividers (decoration) |
+| `line-strong` | `#66786D` | `#6B7F73` | Inputs, unknown bar |
+| `text` | `#122018` | `#DCEBE1` | Main text |
+| `muted` | `#475A4E` | `#8FA398` | Secondary text |
+| `accent` | `#0B6340` | `#5EE0A8` | Primary action, focus, selection, section titles |
+| `quota-ok` | `#0B6340` | `#5EE0A8` | 0-74% used |
+| `quota-warn` | `#744700` | `#F2B84B` | 75-89% used |
+| `quota-critical` | `#A02F0C` | `#FF8A5C` | 90-99% used |
+| `quota-exhausted` | `#9B103C` | `#FF6F91` | 100% used |
+| `quota-unknown` | `#475A4E` | `#8FA398` | Unknown |
 
-Text must reach 4.5:1 and meaningful graphics 3:1 on `bg` and `surface`; a script checks every pair.
+Text must reach 4.5:1 and meaningful graphics 3:1 on `bg` and `raised`.
 
-Provider accents are a 3 px marker beside a text name. No provider logos.
+The theme is dark unless the user chooses light or the one of Windows. Rust sets the native theme, WebView2
+reports it as `prefers-color-scheme`, and `light-dark()` picks the colour, so title bar and page always agree.
+
+No provider logos.
 
 ## Type, space, shape, motion
 
-- Family: Segoe UI Variable, then system UI. No font downloads. Numbers use `tabular-nums`.
-- Sizes: 12, 13 (body), 15, 20, 28. Weights 400 and 600. Nothing below 12 px.
-- Spacing: 4, 8, 12, 16, 24, 32. Radius: 4 for controls, 6 for panels.
-- Elevation: borders only; one small shadow for popovers and dialogs.
-- Motion: 120 ms for state changes, none for numbers. `prefers-reduced-motion` removes it.
-- Icons: Lucide, 16 px, always with text or an accessible name.
+- Family: Cascadia Mono, which comes with Windows 11, then Consolas. No font downloads.
+- Sizes: 12, 13 (body), 15 (title). Weights 400 and 600. Nothing below 12 px.
+- Spacing: multiples of 4 px, 26 px of indentation under a section title. Radius: 0.
+- Icons: Lucide, 14 px, always with text. Characters used as decoration (`>`, `[ ]`, `:~$`) are hidden from
+  screen readers.
 
 ## Components
+
+`pnpm --dir apps/desktop dev` serves every component in every state at `/dev/gallery.html` (`?es` for Spanish).
+The gallery is not part of the build.
 
 | Component | Rules |
 |---|---|
 | `QuotaBar` | Fills with the **used** share. Always next to the text "68% left". Unknown: hatched, no fill. Exhausted: full plus icon and text |
-| `ResetCountdown` | "Resets in 2 h 14 min (today 15:30)". Updates once a minute. Approximate values start with "about" |
-| `FreshnessBadge` | "Updated 4 min ago", "Stale · 3 h ago", "Reset, waiting for sync", "Never synced" |
-| `SourceBadge` | Icon and text: Official, Manual, Estimated. Tooltip explains the source |
-| `AccountRow` | Alias, windows, reset, freshness, sync. Expands with Enter |
-| `ProviderGroup` | Name, health, accounts in the order defined under "Availability" in `architecture.md` |
+| `QuotaText` | Percent left, rounded down. "<1%" when almost nothing is left; "Used up" only at zero |
+| `ResetCountdown` | "resets in 2 hr 14 min"; the tooltip has the local day and time. Updates once a minute. Approximate values say "about" |
+| `FreshnessBadge` | "4 min ago", "stale, 3 hr ago", "reset, waiting for sync", "never synced" |
+| `SourceBadge` | Icon and text: Official, Manual, Estimated. A row shows it only when the source is not official |
+| `AccountRow` | Alias, freshness and one line for each window |
+| `ProviderGroup` | Name and accounts in the order defined under "Availability" in `architecture.md` |
 | `EmptyState` | One sentence and one action |
 | `ErrorState` | What happened, what still works, one action |
 
@@ -63,20 +71,14 @@ control. Targets are at least 28 px high, above the 24 px of WCAG 2.2 AA.
 | Ctrl+1 / 2 / 3 | Overview / Accounts / Settings |
 | Esc | Close panel or popover |
 
+Only shortcuts that already work are shown in the interface.
+
 Live regions announce sync results, never the countdown. Themes: automatic, light, dark. Windows high
 contrast is supported through `forced-colors`.
 
 ## Copy
 
-| Key | English | Spanish |
-|---|---|---|
-| `quota.left` | {n}% left | {n}% libre |
-| `quota.unknown` | Unknown | Desconocido |
-| `quota.exhausted` | Used up | Agotada |
-| `reset.in` | Resets in {duration} ({when}) | Se restablece en {duration} ({when}) |
-| `fresh.stale` | Stale · {age} ago | Desactualizado · hace {age} |
-| `error.auth` | Session expired. Sign in again. | La sesión expiró. Inicia sesión de nuevo. |
-| `empty.title` | See how much quota you have left | Mira cuánta cuota te queda |
-| `empty.body` | Add an account to start. Everything stays on this PC. | Agrega una cuenta para empezar. Todo queda en este PC. |
+Short and lower case where it is data, as in a console. The texts are in `apps/desktop/src/i18n`; this file does not
+repeat them.
 
 Strings live in locale files and use i18next plurals. CI fails on missing keys or hardcoded text.

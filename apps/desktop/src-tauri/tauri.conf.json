@@ -10,20 +10,16 @@
     "frontendDist": "../dist"
   },
   "app": {
-    "windows": [
-      {
-        "label": "main",
-        "title": "Cupo",
-        "width": 1000,
-        "height": 720,
-        "minWidth": 420,
-        "minHeight": 480
-      }
-    ],
+    "windows": [],
     "security": {
-      "capabilities": ["main"],
+      "capabilities": ["main", "popover"],
       "freezePrototype": true,
-      "pattern": { "use": "isolation", "options": { "dir": "../isolation" } },
+      "pattern": {
+        "use": "isolation",
+        "options": {
+          "dir": "../isolation"
+        }
+      },
       "csp": {
         "default-src": "'none'",
         "script-src": "'self'",
@@ -48,6 +44,11 @@
     "targets": ["nsis"],
     "icon": ["icons/32x32.png", "icons/128x128.png", "icons/icon.ico"],
     "license": "MIT OR Apache-2.0",
-    "windows": { "nsis": { "installMode": "currentUser", "languages": ["English", "Spanish"] } }
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser",
+        "languages": ["English", "Spanish"]
+      }
+    }
   }
 }

@@ -174,16 +174,17 @@ zone. Durations are computed from UTC instants, so daylight saving changes canno
 ## Performance budgets
 
 Spike: empty Tauri 2.13.1 release build, one run, 2026-12-21. It is a floor, not a forecast.
+Phase 6: release build without accounts, `scripts/smoke-shell.ps1`, one run, 2026-12-21.
 
-| Metric | Budget | Spike |
-|---|---|---|
-| Tray only, working set | < 50 MB | 20.6 MB |
-| Dashboard open, private memory of the process tree | < 250 MB | 150.7 MB |
-| Idle CPU | < 0.5% average | 0.000% over 10 s |
-| Cold start to tray ready | < 1.5 s | not measured |
-| Installer | < 15 MB | 1.9 MB for the empty Phase 1 app |
-| UI interaction | < 100 ms | not applicable |
-| Database after one year | < 50 MB | 18.4 MB, synthetic worst case |
+| Metric | Budget | Spike | Phase 6 |
+|---|---|---|---|
+| Tray only, working set | < 50 MB | 20.6 MB | 15.7 MB |
+| Dashboard open, private memory of the process tree | < 250 MB | 150.7 MB | 235 MB, with the popover hidden but still loaded |
+| Idle CPU | < 0.5% average | 0.000% over 10 s | 0% of one core over 8 s |
+| Cold start to tray ready | < 1.5 s | not measured | 0.15 s |
+| Installer | < 15 MB | 1.9 MB for the empty Phase 1 app | not measured |
+| UI interaction | < 100 ms | not applicable | not measured |
+| Database after one year | < 50 MB | 18.4 MB, synthetic worst case | unchanged |
 
 The dashboard budget uses **private memory**. Adding the working sets of all seven processes gave
 334.4 MB because pages shared by WebView2 are counted several times. CLI processes during a sync are

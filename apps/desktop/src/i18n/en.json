@@ -1,7 +1,84 @@
 {
-  "app": { "name": "Cupo", "version": "Version {{version}}" },
+  "app": {
+    "name": "Cupo",
+    "version": "Version {{version}}"
+  },
+  "nav": {
+    "label": "Main",
+    "overview": "Overview",
+    "accounts": "Accounts",
+    "settings": "Settings"
+  },
   "empty": {
     "title": "See how much quota you have left",
     "body": "Account setup is not available yet. Everything will stay on this PC."
+  },
+  "status": {
+    "accounts_one": "{{count}} account",
+    "accounts_other": "{{count}} accounts"
+  },
+  "quota": {
+    "left": "{{percent}}% left",
+    "almostNone": "<1% left",
+    "exhausted": "Used up",
+    "unknown": "Unknown"
+  },
+  "window": {
+    "weekly": "Week",
+    "monthly": "Month"
+  },
+  "reset": {
+    "in": "resets in {{duration}}",
+    "about": "resets in about {{duration}}",
+    "passed": "reset, waiting for sync",
+    "notStarted": "starts with next use",
+    "unknown": "no reset data"
+  },
+  "fresh": {
+    "now": "just now",
+    "ago": "{{age}} ago",
+    "stale": "stale, {{age}} ago",
+    "expired": "reset, waiting for sync",
+    "never": "never synced"
+  },
+  "source": {
+    "official": "Official",
+    "estimated": "Estimated",
+    "manual": "Manual"
+  },
+  "settings": {
+    "appearance": "Appearance",
+    "theme": "Theme",
+    "themes": {
+      "auto": "Same as Windows",
+      "light": "Light",
+      "dark": "Dark"
+    },
+    "language": "Language",
+    "languages": {
+      "auto": "Same as Windows",
+      "en": "English",
+      "es": "Español"
+    },
+    "saved": "Saved",
+    "failed": "This could not be saved. Nothing changed."
+  },
+  "storage": {
+    "damaged": {
+      "title": "The local data is damaged",
+      "body": "Cupo did not change the file. Your accounts cannot be shown until a backup is restored."
+    },
+    "newer": {
+      "title": "A newer version of Cupo wrote this data",
+      "body": "Install the latest version to open it. Nothing was changed."
+    },
+    "unavailable": {
+      "title": "The local data cannot be opened",
+      "body": "Another program may be using the file, or the disk may be full. Quit Cupo and open it again."
+    }
+  },
+  "tray": {
+    "open": "Open Cupo",
+    "quit": "Quit"
   }
 }

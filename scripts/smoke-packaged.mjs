@@ -11,11 +11,14 @@ const [exe, option] = process.argv.slice(2);
 const startOnly = option === "--start-only";
 const screenshot = startOnly ? undefined : option;
 const port = 9333;
+const data = mkdtempSync(path.join(tmpdir(), "cupo-smoke-"));
 const app = spawn(exe, [], {
   env: {
     ...process.env,
     WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${port}`,
-    WEBVIEW2_USER_DATA_FOLDER: mkdtempSync(path.join(tmpdir(), "cupo-smoke-")),
+    WEBVIEW2_USER_DATA_FOLDER: path.join(data, "webview"),
+    // Never the data of the user.
+    CUPO_DATA_DIR: data,
   },
 });
 let stage = "waiting for the webview";
@@ -84,8 +87,23 @@ const text = await evaluate("document.body.innerText");
 const checks = {
   "page has a heading": await evaluate("document.querySelector('h1')?.innerText.length > 0"),
   "version arrived through IPC": /0\.0\.0/.test(text),
-  "styles are applied": await evaluate("getComputedStyle(document.querySelector('main')).display === 'grid'"),
+  "styles are applied": await evaluate("getComputedStyle(document.querySelector('main')).display === 'flex'"),
   "nothing overflows the window": await evaluate("document.documentElement.scrollHeight <= innerHeight"),
+  "the theme follows the preference": await evaluate(`(async () => {
+    const color = async (theme) => {
+      await window.__TAURI_INTERNALS__.invoke("set_preferences", { preferences: { theme, language: "auto" } });
+      await new Promise((r) => setTimeout(r, 500));
+      return getComputedStyle(document.body).backgroundColor;
+    };
+    const [light, dark] = [await color("light"), await color("dark")];
+    return light === "rgb(244, 247, 245)" && dark === "rgb(7, 10, 8)";
+  })()`),
+  "invalid preferences are refused":
+    (await evaluate(
+      settle("window.__TAURI_INTERNALS__.invoke('set_preferences', { preferences: { theme: 'x', language: 'en' } })"),
+    )) === "blocked",
+  "commands of the popover are refused":
+    (await evaluate(settle("window.__TAURI_INTERNALS__.invoke('hide_popover')"))) === "blocked",
   "network access is blocked": (await evaluate(settle("fetch('https://example.com')"))) === "blocked",
   "eval is blocked": await evaluate("(() => { try { window.eval('1'); return false } catch { return true } })()"),
   "unlisted command is blocked":

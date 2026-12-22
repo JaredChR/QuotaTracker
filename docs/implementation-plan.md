@@ -60,6 +60,8 @@ diff; en/es complete; keyboard accessible; docs and CHANGELOG updated; ADR for r
 - **Also:** at start-up, delete stored credentials that belong to no account (risk R9). The developer command must
   use another name for its entries first.
 - **Accept:** all states from the wireframes exist; add and delete work with the keyboard only.
+- From Phase 6: connect the sync engine to the windows, sync and pause in the popover, the Ctrl+R, Ctrl+N and Ctrl+K
+  shortcuts, optional autostart, and restoring a backup from the damaged data message.
 
 ## 8. Remaining adapters
 - **8a Codex:** two profiles; refuses plain-text credentials; windows classified by duration.

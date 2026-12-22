@@ -17,11 +17,25 @@ const placeholders = (text: string) => (text.match(/{{\w+}}/g) ?? []).sort();
 
 describe("locales", () => {
   it("have the same keys and placeholders", () => {
+    // Spanish has one plural form more than English.
     const shape = (tree: Tree) =>
-      flatten(tree)
-        .map(([key, text]) => [key, placeholders(text)] as const)
-        .sort(([a], [b]) => a.localeCompare(b));
+      new Map(
+        flatten(tree)
+          .map(
+            ([key, text]) => [key.replace(/_(one|many|other)$/, ""), placeholders(text)] as const,
+          )
+          .sort(([a], [b]) => a.localeCompare(b)),
+      );
     expect(shape(es)).toEqual(shape(en));
+  });
+
+  it("have every plural form of their language", () => {
+    for (const [locale, tree] of Object.entries({ en, es })) {
+      const keys = flatten(tree).map(([key]) => key);
+      const forms = new Intl.PluralRules(locale).resolvedOptions().pluralCategories;
+      for (const key of keys.filter((k) => k.endsWith("_other")))
+        for (const form of forms) expect(keys).toContain(key.replace(/other$/, form));
+    }
   });
 
   it("have no empty text", () => {

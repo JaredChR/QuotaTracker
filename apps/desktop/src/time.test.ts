@@ -1,0 +1,41 @@
+// @vitest-environment node
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+
+import { formatDuration, formatMoment } from "./time";
+
+const MINUTE = 60_000;
+const HOUR = 60 * MINUTE;
+const DAY = 24 * HOUR;
+
+describe("durations", () => {
+  it("use at most two units", () => {
+    const format = (ms: number) => formatDuration(ms, "es").replaceAll("\u00a0", " ");
+    expect(
+      [0, 59_999, 38 * MINUTE, 2 * HOUR, 2 * HOUR + 14 * MINUTE, DAY + 5 * HOUR, 3.9 * DAY].map(
+        format,
+      ),
+    ).toEqual(["1 min", "1 min", "38 min", "2 h", "2 h 14 min", "1 d 5 h", "3 d"]);
+  });
+});
+
+// The clock changes on 2026-11-01 in New York and on 2026-10-25 in Madrid; Lima has no change.
+describe.each([
+  ["America/New_York", Date.UTC(2026, 9, 31, 16), Date.UTC(2026, 10, 1, 17)],
+  ["Europe/Madrid", Date.UTC(2026, 9, 24, 10), Date.UTC(2026, 9, 25, 11)],
+  ["America/Lima", Date.UTC(2026, 9, 31, 17), Date.UTC(2026, 10, 1, 17)],
+])("moments in %s", (zone, noonBefore, noonAfter) => {
+  beforeAll(() => vi.stubEnv("TZ", zone));
+  afterAll(() => vi.unstubAllEnvs());
+
+  it("name near days and keep the local hour over a clock change", () => {
+    const format = (at: number) => formatMoment(at, noonBefore, "es");
+    expect(format(noonBefore + 3.5 * HOUR)).toBe("hoy 15:30");
+    expect(format(noonAfter)).toBe("mañana 12:00");
+    // Three hours later, but already another day.
+    const late = noonBefore + 10 * HOUR;
+    expect(formatMoment(late + 2.5 * HOUR, late, "es")).toBe("mañana 0:30");
+    expect(format(noonBefore - DAY)).toBe("ayer 12:00");
+    expect(format(noonAfter + 2 * DAY)).toMatch(/^(martes|miércoles) 12:00$/);
+    expect(format(noonAfter + 20 * DAY)).toMatch(/^\d+ nov 12:00$/);
+  });
+});
