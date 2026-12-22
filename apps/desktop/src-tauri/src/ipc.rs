@@ -115,6 +115,10 @@ pub(crate) enum CommandError {
     /// The account is still listed, so the user can try again.
     DeletionStopped,
     Autostart,
+    /// The plan has a wrong text, price or date.
+    InvalidPlan,
+    /// The file could not be written.
+    Export,
 }
 
 fn storage_state(storage: &Storage) -> StorageState {

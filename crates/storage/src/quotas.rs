@@ -339,7 +339,7 @@ async fn record(
     }
     if new.unknown_reason.is_none() {
         let newly_exhausted = i64::from(new.remaining == Some(0) && !was_exhausted);
-        aggregate(db, window_id, observed_at, new.used, newly_exhausted).await?;
+        aggregate(db, window_id, observed_at, &new, newly_exhausted).await?;
     }
     Ok(())
 }
@@ -349,13 +349,16 @@ async fn aggregate(
     db: &mut SqliteConnection,
     window_id: i64,
     observed_at: i64,
-    used: Option<i64>,
+    new: &Values,
     newly_exhausted: i64,
 ) -> Result<(), sqlx::Error> {
     sqlx::query!(
-        "INSERT INTO quota_daily (window_id, day_utc, max_used_micros, last_used_micros, exhausted_count, samples)
-         VALUES (?1, date(?2, 'unixepoch'), ?3, ?3, ?4, 1)
+        "INSERT INTO quota_daily (window_id, day_utc, max_used_micros, last_used_micros, exhausted_count, samples,
+           limit_micros)
+         VALUES (?1, date(?2, 'unixepoch'), ?3, ?3, ?4, 1, ?5)
          ON CONFLICT (window_id, day_utc) DO UPDATE SET
+           limit_micros = CASE WHEN excluded.max_used_micros >= coalesce(max_used_micros, 0)
+             THEN excluded.limit_micros ELSE limit_micros END,
            max_used_micros = coalesce(max(max_used_micros, excluded.max_used_micros), max_used_micros,
              excluded.max_used_micros),
            last_used_micros = coalesce(excluded.last_used_micros, last_used_micros),
@@ -363,8 +366,9 @@ async fn aggregate(
            samples = samples + 1",
         window_id,
         observed_at,
-        used,
-        newly_exhausted
+        new.used,
+        newly_exhausted,
+        new.limit
     )
     .execute(db)
     .await?;

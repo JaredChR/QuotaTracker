@@ -1,0 +1,74 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT s.first_observed_at, s.observed_at, s.remaining_micros AS \"remaining!\",\n                 s.limit_micros AS \"limit!\", s.resets_at\n               FROM quota_snapshot s JOIN quota_window w ON w.id = s.window_id\n               WHERE w.account_id = ? AND w.window_key = ? AND s.observed_at >= ?\n                 AND s.remaining_micros IS NOT NULL AND s.limit_micros > 0\n               ORDER BY s.id",
+  "describe": {
+    "columns": [
+      {
+        "name": "first_observed_at",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "quota_snapshot",
+            "name": "first_observed_at"
+          }
+        }
+      },
+      {
+        "name": "observed_at",
+        "ordinal": 1,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "quota_snapshot",
+            "name": "observed_at"
+          }
+        }
+      },
+      {
+        "name": "remaining!",
+        "ordinal": 2,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "quota_snapshot",
+            "name": "remaining_micros"
+          }
+        }
+      },
+      {
+        "name": "limit!",
+        "ordinal": 3,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "quota_snapshot",
+            "name": "limit_micros"
+          }
+        }
+      },
+      {
+        "name": "resets_at",
+        "ordinal": 4,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "quota_snapshot",
+            "name": "resets_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      true,
+      true
+    ]
+  },
+  "hash": "c6ab76dd0fc06ab88737aae3189d6068ce74ab95ea109073817b842bd75e489b"
+}

@@ -70,7 +70,7 @@ control. Targets are at least 28 px high, above the 24 px of WCAG 2.2 AA.
 | Ctrl+K | Command palette |
 | Ctrl+R | Sync all |
 | Ctrl+N | Add account |
-| Ctrl+1 / 2 / 3 | Overview / Accounts / Settings |
+| Ctrl+1 / 2 / 3 / 4 | Overview / Accounts / Insights / Settings |
 | Esc | Close the palette or the popover |
 
 Only shortcuts that already work are shown in the interface.
@@ -80,6 +80,11 @@ it. A deletion always asks first, and the question starts with the focus on Canc
 
 Live regions announce sync results, never the countdown. Themes: automatic, light, dark. Windows high
 contrast is supported through `forced-colors`.
+
+## Charts
+
+One series and one colour, `accent`, so there is no legend. Columns are at most 24 px wide. A striped mark is "no data".
+The line above the chart follows the pointer, and every chart has a table with the same values in words.
 
 ## Copy
 

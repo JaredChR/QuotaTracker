@@ -32,6 +32,18 @@ Para la segunda cuenta de un proveedor, entra con la otra cuenta en el navegador
 - Cada cuenta muestra la antigüedad de sus valores. Si un límite ya se restableció y su valor nuevo no ha llegado, lo dice.
 - Claude no tiene horario de consulta. Sus valores envejecen si no usas Claude Code.
 
+## Qué cuenta usar
+
+El resumen recomienda una cuenta para lo que vas a hacer y dice por qué. En Ajustes eliges qué proveedor va primero en
+cada tarea. En la página de una cuenta pones su reserva y su prioridad. Cupo nunca cambia de cuenta.
+
+## Análisis
+
+- **Últimos 30 días**: el uso máximo de cada límite, cuántas veces se agotó y una estimación de si alcanza.
+- **Historial**: el uso máximo por día, semana o mes, y las horas en que más lo usas.
+- **Próximos resets y renovaciones**, y **Gastos**, con el plan y el precio que escribes en la página de cada cuenta.
+- **Exportar**: un archivo CSV o JSON en Descargas, sin los nombres de tus cuentas.
+
 ## Alertas
 
 En Ajustes eliges los porcentajes, los resets, los problemas y el horario de silencio. Windows muestra las
@@ -49,4 +61,4 @@ sesiones que abrió. Una sesión de Copilot puede quedar en Windows, porque tu C
 
 ## Teclas
 
-Ctrl+1, 2, 3 cambian de página · Ctrl+R sincroniza · Ctrl+N agrega una cuenta · Ctrl+K muestra todos los comandos.
+Ctrl+1 a 4 cambian de página · Ctrl+R sincroniza · Ctrl+N agrega una cuenta · Ctrl+K muestra todos los comandos.

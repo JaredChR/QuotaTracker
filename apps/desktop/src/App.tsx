@@ -12,11 +12,12 @@ import { useCommand, useOverview, useSync } from "./overview";
 import { AccountPage } from "./pages/AccountPage";
 import { AccountsPage } from "./pages/AccountsPage";
 import { AddAccountPage } from "./pages/AddAccountPage";
+import { InsightsPage } from "./pages/InsightsPage";
 import { OverviewPage, useProviderName } from "./pages/OverviewPage";
 import { Settings } from "./Settings";
 import { formatMoment, useNow } from "./time";
 
-const TABS = ["overview", "accounts", "settings"] as const;
+const TABS = ["overview", "accounts", "insights", "settings"] as const;
 type Page = { name: (typeof TABS)[number] | "add" } | { name: "account"; id: string };
 
 /** The main window. */
@@ -164,6 +165,8 @@ export function App({ initial }: { initial: Preferences }) {
             !failed && <p role="status">{t("load.loading")}</p>
           ) : page.name === "overview" ? (
             <OverviewPage overview={overview} now={now} onOpen={open} onAdd={add} />
+          ) : page.name === "insights" ? (
+            <InsightsPage overview={overview} now={now} onAdd={add} />
           ) : page.name === "add" ? (
             <AddAccountPage
               onAdded={open}

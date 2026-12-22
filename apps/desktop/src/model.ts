@@ -38,6 +38,7 @@ const PROVIDER_NAMES: Record<string, string> = {
   "opencode-go": "OpenCode Go",
   "gemini-web": "Gemini",
 };
+export const PROVIDERS = Object.keys(PROVIDER_NAMES);
 
 /** `undefined` for the accounts of a provider without its own entry. */
 export const providerName = (provider: string): string | undefined => PROVIDER_NAMES[provider];

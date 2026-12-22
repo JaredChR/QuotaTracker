@@ -27,7 +27,7 @@ flowchart LR
 | Crate | Responsibility | May depend on |
 |---|---|---|
 | `core-domain` | Types, invariants, reset and staleness rules. No I/O, no async, no clock access | nothing internal |
-| `app-core` | Use cases, scheduler, retry, circuit breaker, alert rules, port traits | `core-domain` |
+| `app-core` | Use cases, scheduler, retry, circuit breaker, alert rules, projection, advisor, port traits | `core-domain` |
 | `storage` | SQLx repositories, migrations, retention, profile directories | `core-domain`, `app-core` ports |
 | `secrets` | OS credential store and native prompt. Uses `unsafe` (ADR-0011) | `app-core` ports |
 | `cli-runner` | Safe execution of official CLIs, over pipes. Uses `unsafe` for Job Objects (ADR-0011) | nothing internal |
@@ -156,6 +156,7 @@ for `codex` 0.175.0 (0.8 s), `copilot` 1.0.103 (2.4 s) and `agy` 1.6.1 (8.2 s), 
 | Overview | `list_overview`, `sync_accounts` (one or all), `set_monitoring_paused` |
 | Accounts | `connect_with_key`, `replace_key`, `connect_with_browser`, `connect_local`, `status_line_change`, `reconnect_status_line`, `get_tool`, `accept_tool`, `sign_in_again`, `cancel_sign_in`, `add_manual_account`, `record_manual`, `update_account`, `delete_account` |
 | Alerts | `get_alert_settings`, `set_alert_settings`, `dismiss_alerts` |
+| Insights | `list_limits`, `limit_history`, `recommend`, `get_advisor`, `set_advisor`, `list_plans`, `set_subscription`, `set_account_rule`, `export_history` |
 | App | `app_info`, `get_preferences`, `set_preferences`, `get_autostart`, `set_autostart`, `repair_storage`, `open_dashboard`, `hide_popover` |
 
 Event: `overview_changed`, without data. The page then calls `list_overview`, and also once a minute.

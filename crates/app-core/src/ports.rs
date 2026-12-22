@@ -1,9 +1,9 @@
 use std::{future::Future, io, path::PathBuf};
 
-use core_domain::{AccountId, Alias, ProviderId, QuotaMeasurement};
-use time::UtcDateTime;
+use core_domain::{AccountId, Alias, ProviderId, QuotaMeasurement, WindowKey};
+use time::{Date, UtcDateTime};
 
-use crate::{Alert, Secret, SecretRef};
+use crate::{AccountRule, Alert, DailyUse, Sample, Secret, SecretRef, Subscription};
 
 /// An account that the user added. It never holds a credential.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -190,6 +190,46 @@ pub trait QuotaRepository {
         &self,
         cutoff: UtcDateTime,
     ) -> impl Future<Output = Result<u64, StoreError>> + Send;
+}
+
+/// Reads what was recorded about each limit.
+pub trait HistoryRepository {
+    /// Highest use of every limit in each day since `day`, oldest first. Days without values are missing.
+    fn daily_use(
+        &self,
+        since: Date,
+    ) -> impl Future<Output = Result<Vec<DailyUse>, StoreError>> + Send;
+    /// Values of one limit observed since a moment, oldest first. Unknown values are missing.
+    fn samples(
+        &self,
+        id: AccountId,
+        window: &WindowKey,
+        since: UtcDateTime,
+    ) -> impl Future<Output = Result<Vec<Sample>, StoreError>> + Send;
+}
+
+/// Stores what the user tells about the plan and the use of each account.
+pub trait PlanRepository {
+    /// Every subscription that the user described.
+    fn subscriptions(
+        &self,
+    ) -> impl Future<Output = Result<Vec<(AccountId, Subscription)>, StoreError>> + Send;
+    /// Replaces the subscription of an account, or removes it.
+    fn set_subscription(
+        &self,
+        id: AccountId,
+        subscription: Option<&Subscription>,
+    ) -> impl Future<Output = Result<(), StoreError>> + Send;
+    /// Every rule that the user set.
+    fn rules(
+        &self,
+    ) -> impl Future<Output = Result<Vec<(AccountId, AccountRule)>, StoreError>> + Send;
+    /// Replaces the rule of an account.
+    fn set_rule(
+        &self,
+        id: AccountId,
+        rule: AccountRule,
+    ) -> impl Future<Output = Result<(), StoreError>> + Send;
 }
 
 /// Stores what was told to the user.

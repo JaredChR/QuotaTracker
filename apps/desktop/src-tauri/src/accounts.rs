@@ -188,11 +188,11 @@ impl From<InvalidManual> for CommandError {
     }
 }
 
-fn core<'a>(storage: &'a State<'_, Storage>) -> Result<&'a Core, CommandError> {
+pub(crate) fn core<'a>(storage: &'a State<'_, Storage>) -> Result<&'a Core, CommandError> {
     storage.core.as_ref().map_err(|_| CommandError::Storage)
 }
 
-fn parse_id(id: &str) -> Result<AccountId, CommandError> {
+pub(crate) fn parse_id(id: &str) -> Result<AccountId, CommandError> {
     AccountId::parse(id).map_err(|_| CommandError::NotFound)
 }
 

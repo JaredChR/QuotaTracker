@@ -7,6 +7,7 @@
     "label": "Main",
     "overview": "Overview",
     "accounts": "Accounts",
+    "insights": "Insights",
     "settings": "Settings",
     "add": "Add account"
   },
@@ -286,7 +287,9 @@
     "theProvider": "The provider",
     "claude_settings": "The settings of Claude Code could not be read or changed. Check that settings.json is valid and does not already have Cupo.",
     "status_line_off": "Your settings of Claude Code turn off every status line (disableAllHooks).",
-    "invalid_time": "That time is not valid."
+    "invalid_time": "That time is not valid.",
+    "invalid_plan": "Check the name, the price and the date of the plan.",
+    "export": "The file could not be written in your Downloads folder."
   },
   "signIn": {
     "waiting": "Complete the sign-in in your browser.",
@@ -335,5 +338,128 @@
     "path": "Program: {{path}}",
     "changed": "Before, Cupo ran another program: {{path}}. If you did not change it, check it before you go on.",
     "accept": "I know this change"
+  },
+  "advisor": {
+    "title": "Recommendation",
+    "task": "For",
+    "model": "with the model",
+    "anyModel": "any",
+    "tasks": {
+      "general": "general chat",
+      "planning": "planning",
+      "implementation": "implementation",
+      "code_review": "code review",
+      "debugging": "debugging",
+      "research": "research"
+    },
+    "nothing": "No account can be recommended now.",
+    "others": "Also: {{list}}",
+    "skipped": "Not recommended: {{count}}",
+    "reasons": {
+      "preferred": "You prefer this provider for this task.",
+      "priority": "You gave it more priority.",
+      "recent": "Its values are more recent.",
+      "lasts": "At the current rate, the other one can be used up before its reset.",
+      "more_left": "It has more left than your other account of this provider.",
+      "sooner_reset": "It resets sooner, so you lose less by using it."
+    },
+    "why": {
+      "paused": "paused",
+      "unknown": "nobody knows what is left",
+      "exhausted": "used up",
+      "reserved": "only your reserve is left",
+      "other_model": "has no limit for that model"
+    },
+    "help": "The provider that goes first for each task. Cupo recommends with fixed rules on this PC and never switches accounts.",
+    "noPreference": "no preference"
+  },
+  "rule": {
+    "title": "When to recommend it",
+    "help": "Below the reserve, Cupo stops recommending this account.",
+    "reserve": "Reserve (%)",
+    "priority": "Priority",
+    "priorities": {
+      "1": "use first",
+      "2": "normal",
+      "3": "use last"
+    }
+  },
+  "plan": {
+    "title": "Plan",
+    "help": "No provider reports this, so you type it. Everything is optional.",
+    "name": "Name of the plan",
+    "kind": "Type",
+    "kinds": {
+      "paid": "paid",
+      "free": "free",
+      "student": "student"
+    },
+    "price": "Price",
+    "currency": "Currency (three letters)",
+    "billing": "Paid",
+    "billings": {
+      "monthly": "each month",
+      "yearly": "each year"
+    },
+    "renewsOn": "Renewal date",
+    "save": "Save",
+    "remove": "Remove plan data",
+    "removed": "Removed",
+    "badPrice": "Write a price such as 20 or 19.99, and a currency such as USD."
+  },
+  "insights": {
+    "limits": "Last 30 days",
+    "limit": "Limit",
+    "peak": "Highest use",
+    "exhausted": "Times used up",
+    "outlook": "At this rate (estimate)",
+    "outlookHelp": "The estimate extends the use of the current period. The wider its range, the less certain it is.",
+    "projection": {
+      "unknown": "Not enough recent data",
+      "lasts": "Lasts until the reset",
+      "maybe": "Could run out from {{from}}",
+      "runsOut": "Runs out between {{from}} and {{to}}"
+    },
+    "percent": "{{percent}}%",
+    "noHistory": "There is no history yet. It appears after the first sync.",
+    "history": "History",
+    "step": "By",
+    "steps": {
+      "day": "day",
+      "week": "week",
+      "month": "month"
+    },
+    "use": "Use",
+    "useTitle": "Highest use of the limit",
+    "useHelp": "Days are in UTC. A striped mark means no data, not zero use.",
+    "noData": "no data",
+    "hoursTitle": "When you use it, by local hour (90 days)",
+    "hour": "Hour",
+    "noHours": "There is not enough data yet to show your peak hours.",
+    "table": "Show as a table",
+    "calendar": "Next resets and renewals",
+    "noEvents": "No reset or renewal is known for the next month.",
+    "allDay": "all day",
+    "about": "~{{time}}",
+    "renewal": "renews",
+    "plans": "Spending",
+    "noPlans": "Write the plan and the price of each account on its page to see what you spend.",
+    "renews": "Renews",
+    "level": "Highest use, 30 days",
+    "levelHelp": "The use is from the longest limit of each account. A low value means that you use little of what you pay.",
+    "per": {
+      "monthly": "{{price}} a month",
+      "yearly": "{{price}} a year"
+    },
+    "total": "Total: {{monthly}} a month, {{yearly}} a year",
+    "export": "Export",
+    "exportHelp": "Writes the daily history in your Downloads folder. Accounts appear as a provider and a number, without the names that you chose.",
+    "formats": {
+      "csv": "Export CSV",
+      "json": "Export JSON"
+    },
+    "exported": "Saved in {{path}}",
+    "times_one": "used up {{count}} time",
+    "times_other": "used up {{count}} times"
   }
 }

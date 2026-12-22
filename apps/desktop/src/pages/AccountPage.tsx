@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 
 import { Button, Field, FormError, INPUT, Section } from "../components/console";
 import { ManualForm } from "../components/ManualForm";
+import { PlanSections } from "../components/PlanForm";
 import { AccountRow, SourceBadge } from "../components/quota";
 import { WaitingForBrowser } from "../components/SignIn";
 import { StatusLineRepair } from "../components/StatusLineChange";
@@ -86,6 +87,7 @@ export function AccountPage({ account, now, syncing, onSync, onBack }: Props) {
           <Readings account={account} />
         </Section>
       )}
+      <PlanSections id={id} />
       <Section title={t("account.name")}>
         <Rename key={alias} account={account} />
       </Section>

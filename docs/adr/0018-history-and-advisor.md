@@ -1,0 +1,27 @@
+# ADR-0018: Projection, advisor and export
+
+Status: accepted, pending owner review · 2026-12-22
+
+**Context.** Phase 11 adds statistics, a projection, a recommendation, plans and an export. Each of them can easily say
+more than the data does.
+
+**Decision.**
+- **Use** is the highest percentage of each day, week or month. Percentages of a limit that restarts several times a day
+  cannot be added. A day without data is drawn as such. A count becomes a percentage only with the limit of that moment
+  (migration 0003).
+- **Projection** compares two rates, of the whole current period and of its last third, and adds the rounding error of
+  the providers. The answer is a range. There is none when the values are older than 3 hours, when they cover less than
+  30 minutes, or when it would reach more than 10 times the observed time.
+- **Peak hours** count only an increase between values at most one hour apart. They come from the detailed values, which
+  are kept for 90 days.
+- **Advisor.** Fixed rules in `app-core`, in this order: preferred provider for the task, priority, recent values, lasts
+  until its reset, more left (only between accounts of one provider), sooner reset. Percentages of two providers are
+  never compared. It leaves out paused, unknown and used up accounts, and those below the reserve of the user. It says
+  which rule decided. It does not claim that a model is better for a task: that preference belongs to the user.
+- **Model.** A limit of a whole product does not say which models it has, so choosing a model leaves only accounts whose
+  limits name it.
+- **Plans** are typed by the user. Money is stored in the smallest unit, and currencies are never added together.
+- **Export** writes a new file in Downloads, without a dialog, which would need another native dependency. Accounts
+  appear as a provider and a number, because a name can be an address. CSV texts cannot start a formula.
+
+**Consequences.** No new dependency and no new network access. The charts are drawn with HTML, with a table for each.

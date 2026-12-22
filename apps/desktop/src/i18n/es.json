@@ -7,6 +7,7 @@
     "label": "Principal",
     "overview": "Resumen",
     "accounts": "Cuentas",
+    "insights": "Análisis",
     "settings": "Ajustes",
     "add": "Agregar cuenta"
   },
@@ -287,7 +288,9 @@
     "theProvider": "El proveedor",
     "claude_settings": "No se pudo leer o cambiar la configuración de Claude Code. Comprueba que settings.json sea válido y que no tenga ya a Cupo.",
     "status_line_off": "Tu configuración de Claude Code desactiva todas las barras de estado (disableAllHooks).",
-    "invalid_time": "Esa hora no es válida."
+    "invalid_time": "Esa hora no es válida.",
+    "invalid_plan": "Revisa el nombre, el precio y la fecha del plan.",
+    "export": "No se pudo escribir el archivo en tu carpeta Descargas."
   },
   "signIn": {
     "waiting": "Completa el inicio de sesión en tu navegador.",
@@ -337,5 +340,129 @@
     "path": "Programa: {{path}}",
     "changed": "Antes, Cupo ejecutaba otro programa: {{path}}. Si tú no lo cambiaste, compruébalo antes de seguir.",
     "accept": "Conozco este cambio"
+  },
+  "advisor": {
+    "title": "Recomendación",
+    "task": "Para",
+    "model": "con el modelo",
+    "anyModel": "cualquiera",
+    "tasks": {
+      "general": "conversación general",
+      "planning": "planificación",
+      "implementation": "implementación",
+      "code_review": "revisión de código",
+      "debugging": "depuración",
+      "research": "investigación"
+    },
+    "nothing": "Ahora no se puede recomendar ninguna cuenta.",
+    "others": "También: {{list}}",
+    "skipped": "No recomendadas: {{count}}",
+    "reasons": {
+      "preferred": "Prefieres este proveedor para esta tarea.",
+      "priority": "Le diste más prioridad.",
+      "recent": "Sus valores son más recientes.",
+      "lasts": "Al ritmo actual, la otra puede agotarse antes de su reset.",
+      "more_left": "Le queda más que a tu otra cuenta de este proveedor.",
+      "sooner_reset": "Se restablece antes, así que pierdes menos al usarla."
+    },
+    "why": {
+      "paused": "en pausa",
+      "unknown": "no se sabe cuánto queda",
+      "exhausted": "agotada",
+      "reserved": "solo queda tu reserva",
+      "other_model": "no tiene un límite para ese modelo"
+    },
+    "help": "El proveedor que va primero en cada tarea. Cupo recomienda con reglas fijas en este PC y nunca cambia de cuenta.",
+    "noPreference": "sin preferencia"
+  },
+  "rule": {
+    "title": "Cuándo recomendarla",
+    "help": "Por debajo de la reserva, Cupo deja de recomendar esta cuenta.",
+    "reserve": "Reserva (%)",
+    "priority": "Prioridad",
+    "priorities": {
+      "1": "usar primero",
+      "2": "normal",
+      "3": "usar al final"
+    }
+  },
+  "plan": {
+    "title": "Plan",
+    "help": "Ningún proveedor informa esto, así que lo escribes tú. Todo es opcional.",
+    "name": "Nombre del plan",
+    "kind": "Tipo",
+    "kinds": {
+      "paid": "de pago",
+      "free": "gratuito",
+      "student": "de estudiante"
+    },
+    "price": "Precio",
+    "currency": "Moneda (tres letras)",
+    "billing": "Se paga",
+    "billings": {
+      "monthly": "cada mes",
+      "yearly": "cada año"
+    },
+    "renewsOn": "Fecha de renovación",
+    "save": "Guardar",
+    "remove": "Quitar datos del plan",
+    "removed": "Quitados",
+    "badPrice": "Escribe un precio como 20 o 19,99 y una moneda como USD."
+  },
+  "insights": {
+    "limits": "Últimos 30 días",
+    "limit": "Límite",
+    "peak": "Uso máximo",
+    "exhausted": "Veces agotado",
+    "outlook": "A este ritmo (estimado)",
+    "outlookHelp": "La estimación prolonga el uso del período actual. Cuanto más amplio el rango, menos segura es.",
+    "projection": {
+      "unknown": "Faltan datos recientes",
+      "lasts": "Alcanza hasta el reset",
+      "maybe": "Podría agotarse desde {{from}}",
+      "runsOut": "Se agota entre {{from}} y {{to}}"
+    },
+    "percent": "{{percent}}%",
+    "noHistory": "Aún no hay historial. Aparece después de la primera sincronización.",
+    "history": "Historial",
+    "step": "Por",
+    "steps": {
+      "day": "día",
+      "week": "semana",
+      "month": "mes"
+    },
+    "use": "Uso",
+    "useTitle": "Uso máximo del límite",
+    "useHelp": "Los días están en UTC. Una marca rayada significa sin datos, no uso cero.",
+    "noData": "sin datos",
+    "hoursTitle": "Cuándo lo usas, por hora local (90 días)",
+    "hour": "Hora",
+    "noHours": "Aún faltan datos para mostrar tus horas pico.",
+    "table": "Ver como tabla",
+    "calendar": "Próximos resets y renovaciones",
+    "noEvents": "No se conoce ningún reset ni renovación en el próximo mes.",
+    "allDay": "todo el día",
+    "about": "~{{time}}",
+    "renewal": "se renueva",
+    "plans": "Gastos",
+    "noPlans": "Escribe el plan y el precio de cada cuenta en su página para ver cuánto gastas.",
+    "renews": "Se renueva",
+    "level": "Uso máximo, 30 días",
+    "levelHelp": "El uso es del límite más largo de cada cuenta. Un valor bajo indica que aprovechas poco lo que pagas.",
+    "per": {
+      "monthly": "{{price}} al mes",
+      "yearly": "{{price}} al año"
+    },
+    "total": "Total: {{monthly}} al mes, {{yearly}} al año",
+    "export": "Exportar",
+    "exportHelp": "Escribe el historial diario en tu carpeta Descargas. Las cuentas aparecen como proveedor y número, sin los nombres que elegiste.",
+    "formats": {
+      "csv": "Exportar CSV",
+      "json": "Exportar JSON"
+    },
+    "exported": "Guardado en {{path}}",
+    "times_one": "agotado {{count}} vez",
+    "times_other": "agotado {{count}} veces",
+    "times_many": "agotado {{count}} veces"
   }
 }

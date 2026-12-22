@@ -3,6 +3,7 @@
 
 mod accounts;
 mod alerts;
+mod insights;
 mod ipc;
 mod overview;
 mod preferences;
@@ -75,7 +76,16 @@ fn main() -> tauri::Result<()> {
             accounts::delete_account,
             alerts::get_alert_settings,
             alerts::set_alert_settings,
-            alerts::dismiss_alerts
+            alerts::dismiss_alerts,
+            insights::list_limits,
+            insights::limit_history,
+            insights::recommend,
+            insights::get_advisor,
+            insights::set_advisor,
+            insights::list_plans,
+            insights::set_subscription,
+            insights::set_account_rule,
+            insights::export_history
         ])
         .setup(|app| Ok(start(app)?))
         .build(context)?;

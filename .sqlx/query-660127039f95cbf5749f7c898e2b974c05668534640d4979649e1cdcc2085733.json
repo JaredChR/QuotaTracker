@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO account_rule (account_id, reserve, priority) VALUES (?, ?, ?)\n             ON CONFLICT (account_id) DO UPDATE SET reserve = excluded.reserve, priority = excluded.priority",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": []
+  },
+  "hash": "660127039f95cbf5749f7c898e2b974c05668534640d4979649e1cdcc2085733"
+}

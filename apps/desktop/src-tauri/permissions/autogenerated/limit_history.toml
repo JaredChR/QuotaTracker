@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-limit-history"
+description = "Enables the limit_history command without any pre-configured scope."
+commands.allow = ["limit_history"]
+
+[[permission]]
+identifier = "deny-limit-history"
+description = "Denies the limit_history command without any pre-configured scope."
+commands.deny = ["limit_history"]

@@ -3,4 +3,4 @@
 /**
  * Why a command failed. The interface has a text for each cause.
  */
-export type CommandError = "storage" | "window" | "not_found" | "duplicate" | "invalid_name" | "cancelled" | "busy" | "invalid_key" | "key_in_use" | "key_rejected" | "not_entitled" | "offline" | "provider" | "credentials" | "no_values" | "invalid_percent" | "invalid_reset" | "invalid_time" | "claude_settings" | "status_line_off" | "cli_missing" | "cli_outdated" | "sign_in_failed" | "unprotected" | "account_in_use" | "other_account" | "session_open" | "deletion_stopped" | "autostart";
+export type CommandError = "storage" | "window" | "not_found" | "duplicate" | "invalid_name" | "cancelled" | "busy" | "invalid_key" | "key_in_use" | "key_rejected" | "not_entitled" | "offline" | "provider" | "credentials" | "no_values" | "invalid_percent" | "invalid_reset" | "invalid_time" | "claude_settings" | "status_line_off" | "cli_missing" | "cli_outdated" | "sign_in_failed" | "unprotected" | "account_in_use" | "other_account" | "session_open" | "deletion_stopped" | "autostart" | "invalid_plan" | "export";

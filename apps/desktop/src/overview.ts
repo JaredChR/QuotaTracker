@@ -109,6 +109,8 @@ const ERRORS: Record<CommandError, true> = {
   other_account: true,
   session_open: true,
   autostart: true,
+  invalid_plan: true,
+  export: true,
 };
 
 /** The cause of a failed command. Anything unexpected is a defect, not a cause of the user. */

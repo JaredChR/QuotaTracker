@@ -33,6 +33,18 @@ For the second account of a provider, sign in with the other account in the brow
   and its new value has not arrived.
 - Claude has no schedule. Its values grow old when you do not use Claude Code.
 
+## Which account to use
+
+The overview recommends an account for what you are going to do, and says why. In Settings you choose the provider that goes
+first for each task. On the page of an account you set its reserve and its priority. Cupo never switches accounts.
+
+## Insights
+
+- **Last 30 days**: the highest use of each limit, how often it was used up, and an estimate of whether it lasts.
+- **History**: the highest use by day, week or month, and the hours in which you use it most.
+- **Next resets and renewals**, and **Spending**, with the plan and price that you type on the page of each account.
+- **Export**: a CSV or JSON file in Downloads, without the names of your accounts.
+
 ## Alerts
 
 In Settings you choose the percentages, the resets, the problems and the quiet hours. Windows shows notifications
@@ -50,4 +62,4 @@ that it opened. A Copilot session can stay in Windows, because your normal Copil
 
 ## Keys
 
-Ctrl+1, 2, 3 change the page · Ctrl+R syncs · Ctrl+N adds an account · Ctrl+K lists every command.
+Ctrl+1 to 4 change the page · Ctrl+R syncs · Ctrl+N adds an account · Ctrl+K lists every command.

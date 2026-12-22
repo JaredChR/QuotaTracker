@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
+import { Advisor } from "../components/Advisor";
 import { Alerts } from "../components/Alerts";
 import { Button, EmptyState, Section } from "../components/console";
 import { ProviderGroup, QuotaText, useWindowName } from "../components/quota";
@@ -56,6 +57,9 @@ export function OverviewPage({ overview, now, onOpen, onAdd }: Props) {
         </p>
       )}
       <Alerts overview={overview} now={now} onOpen={onOpen} />
+      <Section title={t("advisor.title")}>
+        <Advisor overview={overview} now={now} />
+      </Section>
       <div className="flex flex-wrap gap-x-8 gap-y-5">
         <Short title={t("overview.useNow")} empty={t("overview.nothingToUse")}>
           {usable.map((account) => (

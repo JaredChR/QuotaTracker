@@ -104,3 +104,36 @@ export function FormError({ text }: { text: string | undefined }) {
     </p>
   );
 }
+
+/** A list with one chosen option. */
+export function Choice<T extends string>({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: T;
+  options: [T, string][];
+  onChange: (value: T) => void;
+}) {
+  return (
+    <label className="flex max-w-lg flex-wrap items-center justify-between gap-2">
+      {label}
+      <select
+        className="min-h-7 max-w-full border border-line-strong bg-bg px-2 text-text"
+        value={value}
+        onChange={(event) => {
+          const chosen = options.find(([option]) => option === event.target.value);
+          if (chosen) onChange(chosen[0]);
+        }}
+      >
+        {options.map(([option, text]) => (
+          <option key={option} value={option}>
+            {text}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}

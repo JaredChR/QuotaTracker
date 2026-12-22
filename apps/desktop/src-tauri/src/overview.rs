@@ -424,11 +424,11 @@ fn is_old_unknown(m: &QuotaMeasurement, now: UtcDateTime) -> bool {
 }
 
 #[allow(clippy::cast_precision_loss)] // At most 100 million, which an f64 holds exactly.
-fn percent(amount: Amount) -> f64 {
+pub(crate) fn percent(amount: Amount) -> f64 {
     amount.micros() as f64 / 1_000_000.0
 }
 
-fn milliseconds(at: UtcDateTime) -> i64 {
+pub(crate) fn milliseconds(at: UtcDateTime) -> i64 {
     at.unix_timestamp() * 1000
 }
 
