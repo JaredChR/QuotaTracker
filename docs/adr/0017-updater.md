@@ -14,4 +14,6 @@ publishing releases are decisions of the owner. So Phase 10 does not include the
   and adds it to a protected GitHub environment. Only the public half is in the repository.
 - Before the first release: test that a changed installer and one signed with another key are refused.
 
+The first version is 0.1.0 (decided by the owner on 2026-12-22).
+
 **Until then.** The user downloads each new installer. It keeps the data and the connection with Claude Code (tested).

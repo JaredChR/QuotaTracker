@@ -3,11 +3,12 @@
 // --start-only checks that the app starts its webview and stays open. CI uses it because the debugging
 // port does not answer on GitHub's Windows runners; the full check runs locally before each release.
 import { spawn, spawnSync } from "node:child_process";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
 const [exe, option] = process.argv.slice(2);
+const { version } = JSON.parse(readFileSync(new URL("../apps/desktop/package.json", import.meta.url), "utf8"));
 const startOnly = option === "--start-only";
 const screenshot = startOnly ? undefined : option;
 const port = 9333;
@@ -84,13 +85,13 @@ const settle = (promise) =>
 stage = "checking the page";
 // The version is the last thing to arrive. A cold start can need several seconds.
 let text = "";
-for (let i = 0; i < 100 && !/0\.0\.0/.test(text); i++) {
+for (let i = 0; i < 100 && !text.includes(version); i++) {
   await new Promise((r) => setTimeout(r, 200));
   text = String(await evaluate("document.body?.innerText"));
 }
 const checks = {
   "page has a heading": await evaluate("document.querySelector('h1')?.innerText.length > 0"),
-  "version arrived through IPC": /0\.0\.0/.test(text),
+  "version arrived through IPC": text.includes(version),
   "styles are applied": await evaluate("getComputedStyle(document.querySelector('main')).display === 'flex'"),
   "nothing overflows the window": await evaluate("document.documentElement.scrollHeight <= innerHeight"),
   "the theme follows the preference": await evaluate(`(async () => {
