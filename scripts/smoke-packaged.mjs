@@ -82,8 +82,12 @@ const settle = (promise) =>
   `Promise.race([${promise}.then(() => "allowed", () => "blocked"), new Promise(r => setTimeout(r, 3000, "blocked"))])`;
 
 stage = "checking the page";
-await new Promise((r) => setTimeout(r, 2500));
-const text = await evaluate("document.body.innerText");
+// The version is the last thing to arrive. A cold start can need several seconds.
+let text = "";
+for (let i = 0; i < 100 && !/0\.0\.0/.test(text); i++) {
+  await new Promise((r) => setTimeout(r, 200));
+  text = String(await evaluate("document.body?.innerText"));
+}
 const checks = {
   "page has a heading": await evaluate("document.querySelector('h1')?.innerText.length > 0"),
   "version arrived through IPC": /0\.0\.0/.test(text),
