@@ -5,7 +5,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SAMPLE } from "../dev/sample";
 import { App } from "./App";
 import type { AccountView } from "./generated/AccountView";
+import type { AlertView } from "./generated/AlertView";
 import type { AppInfo } from "./generated/AppInfo";
+import type { Overview } from "./generated/Overview";
 import type { Preferences } from "./generated/Preferences";
 import { initI18n } from "./i18n";
 import * as ipc from "./ipc";
@@ -17,6 +19,7 @@ const initial: Preferences = { theme: "dark", language: "auto" };
 const info: AppInfo = { version: "1.2.3", storage: "ready", backupAt: null };
 const all = () => SAMPLE(Date.now()).flatMap(({ accounts }) => accounts);
 let accounts: AccountView[] = [];
+let alerts: AlertView[] = [];
 let changed = () => {
   // Set when the page starts to listen.
 };
@@ -50,11 +53,19 @@ beforeEach(async () => {
     this.dispatchEvent(new Event("close"));
   };
   accounts = [];
+  alerts = [];
   vi.mocked(ipc.onSignInCode).mockResolvedValue(() => undefined);
   vi.mocked(ipc.getAppInfo).mockResolvedValue(info);
   vi.mocked(ipc.getAutostart).mockResolvedValue(false);
+  vi.mocked(ipc.getAlertSettings).mockResolvedValue({
+    notify: true,
+    thresholds: [50, 75, 90, 100],
+    resets: true,
+    problems: true,
+    quiet: null,
+  });
   vi.mocked(ipc.listOverview).mockImplementation(() =>
-    Promise.resolve({ accounts, paused: false }),
+    Promise.resolve({ accounts, paused: false, alerts }),
   );
   vi.mocked(ipc.onOverviewChanged).mockImplementation((callback) => {
     changed = callback;
@@ -90,7 +101,7 @@ describe("App", () => {
 
   it("reads the accounts again after a change and drops late answers", async () => {
     await start();
-    let late: (value: { accounts: AccountView[]; paused: boolean }) => void = () => undefined;
+    let late: (value: Overview) => void = () => undefined;
     vi.mocked(ipc.listOverview).mockImplementationOnce(
       () =>
         new Promise((resolve) => {
@@ -102,10 +113,76 @@ describe("App", () => {
     act(changed);
     expect(await screen.findByText("1 account")).toBeDefined();
     await act(() => {
-      late({ accounts: [], paused: false });
+      late({ accounts: [], paused: false, alerts: [] });
       return Promise.resolve();
     });
     expect(screen.getByText("1 account")).toBeDefined();
+  });
+
+  it("tells what happened until it is dismissed", async () => {
+    accounts = all();
+    const account = accounts[0]?.id ?? "";
+    const alert = (more: Partial<AlertView>): AlertView => ({
+      account,
+      kind: "used",
+      percent: 90,
+      limit: { kind: "rolling", minutes: 300 },
+      group: null,
+      at: Date.now() - 120_000,
+      ...more,
+    });
+    alerts = [
+      alert({}),
+      alert({ kind: "reset", percent: null, limit: { kind: "weekly" }, group: "Gemini" }),
+      alert({ kind: "signedOut", percent: null, limit: null }),
+      alert({ account: "deleted while it was read" }),
+    ];
+    await start();
+    expect(screen.getByText("90% of the 5-hour limit is used")).toBeDefined();
+    expect(screen.getByText("The weekly limit (Gemini) started again")).toBeDefined();
+    expect(screen.getByText("Its session ended. Sign in again")).toBeDefined();
+    expect(screen.getByText("4 alerts")).toBeDefined();
+    await expectAccessible();
+    vi.mocked(ipc.dismissAlerts).mockResolvedValue(undefined);
+    fireEvent.click(button("Dismiss alerts"));
+    expect(ipc.dismissAlerts).toHaveBeenCalledOnce();
+    alerts = [];
+    act(changed);
+    await waitFor(() => {
+      expect(screen.queryByRole("heading", { name: "Alerts" })).toBeNull();
+    });
+  });
+
+  it("saves what the user wants to be told", async () => {
+    await start();
+    press("3");
+    const check = (label: string) => screen.getByLabelText<HTMLInputElement>(label);
+    await screen.findByLabelText("Windows notifications");
+    vi.mocked(ipc.setAlertSettings).mockResolvedValue(undefined);
+    fireEvent.click(check("75%"));
+    await waitFor(() => {
+      expect(check("75%").checked).toBe(false);
+    });
+    fireEvent.click(check("Quiet hours"));
+    fireEvent.change(await screen.findByLabelText("to"), { target: { value: "07:30" } });
+    await waitFor(() => {
+      expect(ipc.setAlertSettings).toHaveBeenLastCalledWith({
+        notify: true,
+        thresholds: [50, 90, 100],
+        resets: true,
+        problems: true,
+        quiet: { from: 1320, to: 450 },
+      });
+    });
+    await expectAccessible();
+
+    vi.mocked(ipc.setAlertSettings).mockRejectedValueOnce("storage");
+    await waitFor(() => {
+      expect(check("50%").disabled).toBe(false);
+    });
+    fireEvent.click(check("50%"));
+    await screen.findByText(/could not/i);
+    expect(check("50%").checked).toBe(true);
   });
 
   it("changes page with the mouse and with the keyboard", async () => {

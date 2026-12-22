@@ -155,10 +155,10 @@ for `codex` 0.175.0 (0.8 s), `copilot` 1.0.103 (2.4 s) and `agy` 1.6.1 (8.2 s), 
 |---|---|
 | Overview | `list_overview`, `sync_accounts` (one or all), `set_monitoring_paused` |
 | Accounts | `connect_with_key`, `replace_key`, `connect_with_browser`, `connect_local`, `status_line_change`, `sign_in_again`, `cancel_sign_in`, `add_manual_account`, `record_manual`, `update_account`, `delete_account` |
+| Alerts | `get_alert_settings`, `set_alert_settings`, `dismiss_alerts` |
 | App | `app_info`, `get_preferences`, `set_preferences`, `get_autostart`, `set_autostart`, `repair_storage`, `open_dashboard`, `hide_popover` |
 
-Event: `overview_changed`, without data. The page then calls `list_overview`, and also once a minute. Phase 9 adds
-the alerts.
+Event: `overview_changed`, without data. The page then calls `list_overview`, and also once a minute.
 
 `connect_with_key` and `replace_key` do not receive a key: Rust opens the Windows prompt. `connect_with_browser` and
 `sign_in_again` open the page of the provider and wait until the official CLI has a session; the event `sign_in_code`
@@ -169,6 +169,12 @@ never with a message or a detail, and the page translates it.
 Inputs are validated for type, length and existing IDs before reaching `app-core`. Outputs are
 dedicated DTOs; types that hold secrets do not implement `Serialize`. TypeScript types are generated
 from Rust and CI fails if they are out of date.
+
+## Alerts
+
+`app-core` decides what is new from the stored values and the earlier alerts. The desktop app asks 20 seconds after a
+change and once a minute, records the news, shows one Windows notification, and lists in the overview what is still
+true and not dismissed. Rules and reasons: ADR-0016.
 
 ## Windows and lifecycle
 

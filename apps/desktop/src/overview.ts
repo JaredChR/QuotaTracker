@@ -97,6 +97,7 @@ const ERRORS: Record<CommandError, true> = {
   no_values: true,
   invalid_percent: true,
   invalid_reset: true,
+  invalid_time: true,
   deletion_stopped: true,
   claude_settings: true,
   status_line_off: true,

@@ -52,12 +52,11 @@ impl Fixture {
         count
     }
 
-    /// Pretends that another version of the app wrote the file. Closing the connection explicitly matters:
-    /// a dropped one is closed later, in the background, and still changes the files.
-    async fn set_version(&self, version: i64) {
+    /// Changes the file as another version of the app would. Closing the connection explicitly matters: a
+    /// dropped one is closed later, in the background, and still changes the files.
+    async fn change(&self, sql: &'static str) {
         let mut raw = self.raw().await;
-        let query = sqlx::query("UPDATE _sqlx_migrations SET version = ?").bind(version);
-        query.execute(&mut raw).await.unwrap();
+        sqlx::raw_sql(sql).execute(&mut raw).await.unwrap();
         raw.close().await.unwrap();
     }
 
@@ -489,7 +488,8 @@ async fn data_survives_reopening_without_needless_backups() {
 async fn a_newer_database_is_not_touched() {
     let f = Fixture::new().await;
     f.account("a").await;
-    f.set_version(9999).await;
+    f.change("UPDATE _sqlx_migrations SET version = 9999 WHERE version = 2")
+        .await;
     f.db.close().await;
     let before = std::fs::read(f.file()).unwrap();
     assert!(matches!(open(&f.dir).await, Err(OpenError::NewerVersion)));
@@ -500,9 +500,10 @@ async fn a_newer_database_is_not_touched() {
 async fn a_pending_migration_makes_a_backup_and_three_are_kept() {
     let f = Fixture::new().await;
     f.account("a").await;
-    // Pretend that the file comes from before migration 1. Applying it again fails, which also shows
+    // The file seems to come from before the last migration. Applying it again fails, which also shows
     // that a failed migration leaves the data and the backup in place.
-    f.set_version(0).await;
+    f.change("DELETE FROM _sqlx_migrations WHERE version = 2")
+        .await;
     f.db.close().await;
     let backups = f.dir.path().join("backups");
     std::fs::create_dir(&backups).unwrap();
@@ -602,4 +603,54 @@ async fn an_identity_belongs_to_one_account_of_a_provider() {
     let all = db.list_accounts().await.unwrap();
     let found = all.iter().find(|x| x.id == a.id).unwrap();
     assert_eq!(found.identity_hash.as_deref(), Some("someone"));
+}
+
+#[tokio::test]
+async fn an_alert_is_recorded_once_for_each_period() {
+    use app_core::{Alert, AlertKind, AlertRepository};
+    let f = Fixture::new().await;
+    let id = f.account("a").await;
+    let m = used(id, 95, T0);
+    f.record(id, std::slice::from_ref(&m), T0).await;
+    let alert = |cycle: i64, raised: i64| Alert {
+        account_id: id,
+        window: Some(m.window().key.clone()),
+        kind: AlertKind::Used(90),
+        cycle_ends_at: Some(at(cycle)),
+        raised_at: at(raised),
+        seen: false,
+    };
+    let (first, next) = (alert(T0 + 10, T0), alert(T0 + DAY, T0 + 20));
+    f.db.record_alerts(&[first.clone(), alert(T0 + 10, T0 + 5)])
+        .await
+        .unwrap();
+    f.db.record_alerts(std::slice::from_ref(&next))
+        .await
+        .unwrap();
+    let all = f.db.alerts_since(at(T0)).await.unwrap();
+    assert_eq!(all, [next.clone(), first]);
+
+    f.db.dismiss_alerts(at(T0 + 10)).await.unwrap();
+    let seen = f.db.alerts_since(at(T0)).await.unwrap();
+    assert_eq!([seen[0].seen, seen[1].seen], [false, true]);
+    f.db.prune_alerts(at(T0 + 1)).await.unwrap();
+    assert_eq!(f.db.alerts_since(at(0)).await.unwrap(), [next]);
+}
+
+#[tokio::test]
+async fn the_first_version_of_the_file_is_updated() {
+    let f = Fixture::new().await;
+    let id = f.account("a").await;
+    f.change(
+        "ALTER TABLE alert_event DROP COLUMN cycle_ends_at;
+         DELETE FROM _sqlx_migrations WHERE version = 2",
+    )
+    .await;
+    f.db.close().await;
+    let db = open(&f.dir).await.unwrap();
+    assert_eq!(db.list_accounts().await.unwrap()[0].id, id);
+    assert_eq!(f.count("alert_event").await, 0);
+    let backups = list_backups(&f.dir.path().join("backups")).unwrap();
+    assert_eq!(backups.len(), 1);
+    db.close().await;
 }

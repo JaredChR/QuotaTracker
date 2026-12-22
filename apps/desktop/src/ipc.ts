@@ -6,6 +6,7 @@ import type { AppInfo } from "./generated/AppInfo";
 import type { ManualValue } from "./generated/ManualValue";
 import type { Overview } from "./generated/Overview";
 import type { Preferences } from "./generated/Preferences";
+import type { AlertSettings } from "./generated/AlertSettings";
 import type { SignInCode } from "./generated/SignInCode";
 import type { StatusLineView } from "./generated/StatusLineView";
 import type { SyncResult } from "./generated/SyncResult";
@@ -56,3 +57,8 @@ export const updateAccount = (id: string, alias: string, paused: boolean) =>
 /** With `anyway`, also when the provider session cannot be closed. */
 export const deleteAccount = (id: string, anyway: boolean) =>
   invoke<undefined>("delete_account", { id, anyway });
+export const getAlertSettings = () => invoke<AlertSettings>("get_alert_settings");
+export const setAlertSettings = (settings: AlertSettings) =>
+  invoke<undefined>("set_alert_settings", { settings });
+/** Hides the alerts of the overview. */
+export const dismissAlerts = () => invoke<undefined>("dismiss_alerts");

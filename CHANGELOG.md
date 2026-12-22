@@ -24,6 +24,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
   shown first, keeps the current status line, and is undone when the account is deleted.
 - Antigravity: reads the limit of each group of models through the official CLI, with the session that already exists.
 - GitHub Copilot: reads the monthly credits through the official CLI, with a separate profile for each account.
+- Alerts at 50, 75, 90 and 100% of use, when a limit that was almost used up starts again, when a session ends and when
+  an account keeps failing. They appear in the overview and as grouped Windows notifications, with quiet hours.
 - An account can be deleted even when its provider session cannot be closed.
 - Command palette, optional start with Windows, and repair of damaged local data.
 

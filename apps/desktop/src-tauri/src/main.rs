@@ -2,6 +2,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod accounts;
+mod alerts;
 mod ipc;
 mod overview;
 mod preferences;
@@ -56,7 +57,10 @@ fn main() -> tauri::Result<()> {
             accounts::add_manual_account,
             accounts::record_manual,
             accounts::update_account,
-            accounts::delete_account
+            accounts::delete_account,
+            alerts::get_alert_settings,
+            alerts::set_alert_settings,
+            alerts::dismiss_alerts
         ])
         .setup(|app| Ok(start(app)?))
         .build(tauri::generate_context!())?;

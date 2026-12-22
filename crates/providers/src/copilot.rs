@@ -539,6 +539,7 @@ mod tests {
             ("https://github.com.evil.example/login/device", "AB12-CD34"),
             ("http://github.com/login/device", "AB12-CD34"),
             (SIGN_IN_PAGE, "ab12-cd34"),
+            (SIGN_IN_PAGE, "AB12-cd34"),
             (SIGN_IN_PAGE, "AB12CD34"),
             (SIGN_IN_PAGE, "<script>"),
         ] {

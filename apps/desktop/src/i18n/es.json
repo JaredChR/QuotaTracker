@@ -286,7 +286,8 @@
     "session_open": "No se pudo cerrar la conexión con {{provider}}. Si eliminas la cuenta de todos modos, su sesión o su configuración pueden quedar en este PC.",
     "theProvider": "El proveedor",
     "claude_settings": "No se pudo leer o cambiar la configuración de Claude Code. Comprueba que settings.json sea válido y que no tenga ya a Cupo.",
-    "status_line_off": "Tu configuración de Claude Code desactiva todas las barras de estado (disableAllHooks)."
+    "status_line_off": "Tu configuración de Claude Code desactiva todas las barras de estado (disableAllHooks).",
+    "invalid_time": "Esa hora no es válida."
   },
   "signIn": {
     "waiting": "Completa el inicio de sesión en tu navegador.",
@@ -297,5 +298,37 @@
     "change": "Esta línea quedará en la configuración de Claude Code:",
     "none": "Ahora no tienes barra de estado. Esta no muestra nada.",
     "kept": "Tu barra de estado actual sigue visible: {{command}}"
+  },
+  "alerts": {
+    "title": "Alertas",
+    "dismiss": "Descartar alertas",
+    "count_one": "{{count}} alerta",
+    "count_many": "{{count}} alertas",
+    "count_other": "{{count}} alertas",
+    "notify": "Notificaciones de Windows",
+    "notifyHelp": "El resumen muestra las alertas aunque las desactives. En el horario de silencio no hay notificaciones.",
+    "used": "Avisar cuando un límite llegue a",
+    "percent": "{{percent}}%",
+    "resets": "Cuando se restablezca un límite que estaba casi agotado",
+    "problems": "Cuando termine una sesión o una cuenta siga fallando",
+    "quiet": "Horario de silencio",
+    "from": "desde",
+    "to": "hasta"
+  },
+  "notice": {
+    "used": "Usado el {{percent}}% del {{limit}}",
+    "exhausted": "Se agotó el {{limit}}",
+    "reset": "Se restableció el {{limit}}",
+    "signedOut": "Terminó su sesión. Inicia sesión de nuevo",
+    "failing": "No se puede actualizar. Abre Cupo para ver por qué",
+    "several": "{{count}} alertas",
+    "more": "Y {{count}} más",
+    "limit": {
+      "hours": "límite de {{hours}} horas",
+      "minutes": "límite de {{minutes}} minutos",
+      "weekly": "límite semanal",
+      "monthly": "límite mensual",
+      "other": "límite {{label}}"
+    }
   }
 }

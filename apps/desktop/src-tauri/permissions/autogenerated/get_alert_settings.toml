@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-get-alert-settings"
+description = "Enables the get_alert_settings command without any pre-configured scope."
+commands.allow = ["get_alert_settings"]
+
+[[permission]]
+identifier = "deny-get-alert-settings"
+description = "Denies the get_alert_settings command without any pre-configured scope."
+commands.deny = ["get_alert_settings"]

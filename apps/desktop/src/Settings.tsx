@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { AlertSettings } from "./components/AlertSettings";
 import { FormError, Section } from "./components/console";
 import type { Preferences } from "./generated/Preferences";
 import { changeLocale } from "./i18n";
@@ -49,6 +50,9 @@ export function Settings({ preferences, onChange }: Props) {
         <p role="status" className={result === "failed" ? "text-critical" : "text-muted"}>
           {result !== undefined && t(`settings.${result}`)}
         </p>
+      </Section>
+      <Section title={t("alerts.title")}>
+        <AlertSettings />
       </Section>
       <Section title={t("settings.start")}>
         <Autostart />

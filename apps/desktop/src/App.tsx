@@ -132,6 +132,7 @@ export function App({ initial }: { initial: Preferences }) {
             <NavButton
               key={name}
               text={t(`nav.${name}`)}
+              news={name === "overview" ? (overview?.alerts.length ?? 0) : 0}
               digit={index + 1}
               current={
                 name === page.name ||
@@ -277,15 +278,19 @@ function StorageError({ info, now }: { info: AppInfo; now: number }) {
 
 function NavButton({
   text,
+  news,
   digit,
   current,
   onClick,
 }: {
   text: string;
+  /** Alerts that wait on that page. */
+  news: number;
   digit: number;
   current: boolean;
   onClick: () => void;
 }) {
+  const { t } = useTranslation();
   return (
     <button
       type="button"
@@ -299,6 +304,12 @@ function NavButton({
           {current ? ">" : ""}
         </span>
         {text}
+        {news > 0 && (
+          <span className="ml-2 text-warn">
+            <span aria-hidden="true">{`!${String(news)}`}</span>
+            <span className="sr-only">{t("alerts.count", { count: news })}</span>
+          </span>
+        )}
       </span>
       <span aria-hidden="true" className="font-normal text-muted">
         ^{digit}

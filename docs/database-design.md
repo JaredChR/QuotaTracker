@@ -40,7 +40,8 @@ A window that the provider stops reporting gets `listed = 0`: hidden, but with i
   `observed_at`) instead of inserting. After a longer gap a new row starts.
 - "Latest" means last recorded, not highest `observed_at`, so a clock correction cannot freeze a value.
 - Unknown values are stored with their reason and never reach `quota_daily`.
-- Alert `dedup_key` = account + window + threshold + reset instant, so each threshold fires once per
+- Alert `dedup_key` = account + window + kind + reset instant. `cycle_ends_at` finds the same period when its reset
+  moved a little (ADR-0016), so each threshold fires once per
   window cycle.
 
 ## Connection settings

@@ -285,7 +285,8 @@
     "session_open": "The connection with {{provider}} could not be closed. If you delete the account anyway, its session or its settings can stay in this PC.",
     "theProvider": "The provider",
     "claude_settings": "The settings of Claude Code could not be read or changed. Check that settings.json is valid and does not already have Cupo.",
-    "status_line_off": "Your settings of Claude Code turn off every status line (disableAllHooks)."
+    "status_line_off": "Your settings of Claude Code turn off every status line (disableAllHooks).",
+    "invalid_time": "That time is not valid."
   },
   "signIn": {
     "waiting": "Complete the sign-in in your browser.",
@@ -296,5 +297,36 @@
     "change": "This line will be in the settings of Claude Code:",
     "none": "You have no status line now. This one shows nothing.",
     "kept": "Your current status line stays visible: {{command}}"
+  },
+  "alerts": {
+    "title": "Alerts",
+    "dismiss": "Dismiss alerts",
+    "count_one": "{{count}} alert",
+    "count_other": "{{count}} alerts",
+    "notify": "Windows notifications",
+    "notifyHelp": "The overview shows the alerts even without them. During quiet hours there are no notifications.",
+    "used": "Tell me when a limit reaches",
+    "percent": "{{percent}}%",
+    "resets": "When a limit that was almost used up starts again",
+    "problems": "When a session ends or an account keeps failing",
+    "quiet": "Quiet hours",
+    "from": "from",
+    "to": "to"
+  },
+  "notice": {
+    "used": "{{percent}}% of the {{limit}} is used",
+    "exhausted": "The {{limit}} is used up",
+    "reset": "The {{limit}} started again",
+    "signedOut": "Its session ended. Sign in again",
+    "failing": "It cannot be updated. Open Cupo to see why",
+    "several": "{{count}} alerts",
+    "more": "And {{count}} more",
+    "limit": {
+      "hours": "{{hours}}-hour limit",
+      "minutes": "{{minutes}}-minute limit",
+      "weekly": "weekly limit",
+      "monthly": "monthly limit",
+      "other": "limit {{label}}"
+    }
   }
 }

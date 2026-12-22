@@ -3,7 +3,7 @@ use std::{future::Future, io, path::PathBuf};
 use core_domain::{AccountId, Alias, ProviderId, QuotaMeasurement};
 use time::UtcDateTime;
 
-use crate::{Secret, SecretRef};
+use crate::{Alert, Secret, SecretRef};
 
 /// An account that the user added. It never holds a credential.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -190,6 +190,30 @@ pub trait QuotaRepository {
         &self,
         cutoff: UtcDateTime,
     ) -> impl Future<Output = Result<u64, StoreError>> + Send;
+}
+
+/// Stores what was told to the user.
+pub trait AlertRepository {
+    /// Records new alerts. One that is already recorded for the same period is ignored.
+    fn record_alerts(
+        &self,
+        alerts: &[Alert],
+    ) -> impl Future<Output = Result<(), StoreError>> + Send;
+    /// Alerts raised since a moment, newest first.
+    fn alerts_since(
+        &self,
+        since: UtcDateTime,
+    ) -> impl Future<Output = Result<Vec<Alert>, StoreError>> + Send;
+    /// Marks as seen every alert raised until a moment.
+    fn dismiss_alerts(
+        &self,
+        until: UtcDateTime,
+    ) -> impl Future<Output = Result<(), StoreError>> + Send;
+    /// Deletes the alerts raised before `cutoff`.
+    fn prune_alerts(
+        &self,
+        cutoff: UtcDateTime,
+    ) -> impl Future<Output = Result<(), StoreError>> + Send;
 }
 
 /// Stores preferences as text. Validation belongs to the use case that owns each key.

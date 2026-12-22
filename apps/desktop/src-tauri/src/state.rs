@@ -18,6 +18,8 @@ use tauri::{AppHandle, Emitter, async_runtime::JoinHandle};
 use time::UtcDateTime;
 use tokio::sync::{Mutex, Notify};
 
+use crate::alerts;
+
 /// Tells every window to read the overview again.
 const CHANGED: &str = "overview_changed";
 /// How often the app looks for new values of Claude Code. It only reads the date of one file.
@@ -137,10 +139,15 @@ impl Core {
     }
 
     /// Starts the schedule and tells the windows about each change. Returns the tasks, to stop them.
-    pub(crate) fn run(&self, app: &AppHandle) -> [JoinHandle<()>; 3] {
+    pub(crate) fn run(&self, app: &AppHandle) -> [JoinHandle<()>; 4] {
         let mut changes = self.engine.changes();
         let app = app.clone();
         [
+            tauri::async_runtime::spawn(alerts::watch(
+                app.clone(),
+                self.database.clone(),
+                self.engine.changes(),
+            )),
             tauri::async_runtime::spawn(Arc::clone(&self.engine).run()),
             tauri::async_runtime::spawn(follow_claude(
                 self.claude.clone(),

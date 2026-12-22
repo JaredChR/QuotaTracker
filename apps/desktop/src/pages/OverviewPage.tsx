@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
+import { Alerts } from "../components/Alerts";
 import { Button, EmptyState, Section } from "../components/console";
 import { ProviderGroup, QuotaText, useWindowName } from "../components/quota";
 import type { AccountView } from "../generated/AccountView";
@@ -38,7 +39,8 @@ export function NoAccounts({ onAdd }: { onAdd: () => void }) {
 }
 
 /** Answers "which account can I use now, and when does the rest come back?" without a click. */
-export function OverviewPage({ overview: { accounts }, now, onOpen, onAdd }: Props) {
+export function OverviewPage({ overview, now, onOpen, onAdd }: Props) {
+  const { accounts } = overview;
   const { t, i18n } = useTranslation();
   const nameOf = useProviderName();
   if (accounts.length === 0) return <NoAccounts onAdd={onAdd} />;
@@ -53,6 +55,7 @@ export function OverviewPage({ overview: { accounts }, now, onOpen, onAdd }: Pro
           <strong>{t("offline.title")}</strong> {t("offline.body")}
         </p>
       )}
+      <Alerts overview={overview} now={now} onOpen={onOpen} />
       <div className="flex flex-wrap gap-x-8 gap-y-5">
         <Short title={t("overview.useNow")} empty={t("overview.nothingToUse")}>
           {usable.map((account) => (
