@@ -4,13 +4,17 @@ import { useTranslation } from "react-i18next";
 import { Button, Field, FormError, INPUT, Section } from "../components/console";
 import { ManualForm } from "../components/ManualForm";
 import { SourceBadge } from "../components/quota";
+import { WaitingForBrowser } from "../components/SignIn";
 import type { ManualLimit } from "../generated/ManualLimit";
-import { addManualAccount, connectWithKey } from "../ipc";
+import { addManualAccount, connectWithBrowser, connectWithKey } from "../ipc";
+import { usesBrowser } from "../model";
 import { useCommand } from "../overview";
 import { useProviderName } from "./OverviewPage";
 
-const PROVIDERS = ["opencode-go", "gemini-web", "manual"] as const;
+const PROVIDERS = ["openai-codex", "opencode-go", "gemini-web", "manual"] as const;
 type Provider = (typeof PROVIDERS)[number];
+
+const isManual = (provider: Provider) => provider === "gemini-web" || provider === "manual";
 
 /** Limits to type for a manual provider. */
 export function limitsOf(provider: string): ManualLimit[] {
@@ -67,7 +71,7 @@ export function AddAccountPage({ onAdded, onCancel }: Props) {
         </Button>
       </div>
       <Section title={nameOf(provider)}>
-        <SourceBadge source={provider === "opencode-go" ? "official" : "manual"} />
+        <SourceBadge source={isManual(provider) ? "manual" : "official"} />
         <p className="max-w-prose">{t(`add.explain.${provider}`)}</p>
         <Connect key={provider} provider={provider} onAdded={onAdded} />
       </Section>
@@ -97,7 +101,7 @@ function Connect({ provider, onAdded }: { provider: Provider; onAdded: (id: stri
       />
     </Field>
   );
-  if (provider !== "opencode-go")
+  if (isManual(provider))
     return (
       <>
         {name}
@@ -112,23 +116,34 @@ function Connect({ provider, onAdded }: { provider: Provider; onAdded: (id: stri
         />
       </>
     );
+  const browser = usesBrowser(provider);
   return (
     <form
       className="flex flex-col items-start gap-3"
       onSubmit={(event) => {
         event.preventDefault();
-        run(() => connectWithKey(provider, alias), onAdded);
+        const connect = browser ? connectWithBrowser : connectWithKey;
+        run(() => connect(provider, alias), onAdded);
       }}
     >
       {name}
-      <p className="max-w-prose text-muted">{t("add.keyHelp")}</p>
+      {browser && (
+        <p className="max-w-prose border border-line-strong p-3">{t("add.codexTerms")}</p>
+      )}
+      <p className="max-w-prose text-muted">{t(browser ? "add.browserHelp" : "add.keyHelp")}</p>
       <FormError text={error} />
-      <p role="status" className="text-muted empty:hidden">
-        {busy && t("add.waiting")}
-      </p>
-      <Button type="submit" primary disabled={busy}>
-        {t("add.enterKey")}
-      </Button>
+      {!browser && (
+        <p role="status" className="text-muted empty:hidden">
+          {busy && t("add.waiting")}
+        </p>
+      )}
+      {browser && busy ? (
+        <WaitingForBrowser />
+      ) : (
+        <Button type="submit" primary disabled={busy}>
+          {t(browser ? "add.openBrowser" : "add.enterKey")}
+        </Button>
+      )}
     </form>
   );
 }

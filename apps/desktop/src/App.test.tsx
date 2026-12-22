@@ -178,6 +178,32 @@ describe("adding an account", () => {
     expect(ipc.connectWithKey).toHaveBeenLastCalledWith("opencode-go", "Personal");
   });
 
+  it("signs in to Codex with the browser, after the notice, and can be cancelled", async () => {
+    let fail: (cause: unknown) => void = () => undefined;
+    vi.mocked(ipc.connectWithBrowser).mockImplementationOnce(
+      () =>
+        new Promise((_, reject) => {
+          fail = reject;
+        }),
+    );
+    vi.mocked(ipc.cancelSignIn).mockImplementation(() => {
+      fail("cancelled");
+      return Promise.resolve(undefined);
+    });
+    await start();
+    press("n");
+    fireEvent.click(button("Codex"));
+    expect(screen.getByText(/About the terms/)).toBeDefined();
+    type("Name to recognise it", "Work");
+    fireEvent.click(button("Sign in with the browser"));
+    expect(ipc.connectWithBrowser).toHaveBeenCalledWith("openai-codex", "Work");
+    expect(screen.queryByRole("button", { name: "Sign in with the browser" })).toBeNull();
+    await expectAccessible();
+    fireEvent.click(button("Cancel"));
+    expect(await screen.findByText(/You cancelled/)).toBeDefined();
+    expect(button("Sign in with the browser")).toBeDefined();
+  });
+
   it("records typed values and refuses the ones that are not numbers", async () => {
     vi.mocked(ipc.addManualAccount).mockRejectedValue("invalid_reset");
     await start();
@@ -236,7 +262,7 @@ describe("one account", () => {
     await waitFor(() => {
       expect(screen.getByRole("heading", { level: 1 }).textContent).toContain("Accounts");
     });
-    expect(ipc.deleteAccount).toHaveBeenCalledExactlyOnceWith("personal");
+    expect(ipc.deleteAccount).toHaveBeenCalledExactlyOnceWith("personal", false);
   });
 
   it("stays open when the deletion stops", async () => {
@@ -245,6 +271,23 @@ describe("one account", () => {
     fireEvent.click(button("Delete account…"));
     fireEvent.click(button("Delete"));
     expect(await screen.findByText(/still listed/)).toBeDefined();
+  });
+
+  it("offers to delete anyway only when the session cannot be closed", async () => {
+    vi.mocked(ipc.deleteAccount).mockRejectedValueOnce("session_open");
+    vi.mocked(ipc.deleteAccount).mockResolvedValueOnce(undefined);
+    vi.mocked(ipc.signInAgain).mockRejectedValue("other_account");
+    accounts = all().map((account) => ({ ...account, provider: "openai-codex" }));
+    await start();
+    fireEvent.click(button("Personal"));
+    fireEvent.click(button("Sign in again"));
+    expect(await screen.findByText(/a different account/)).toBeDefined();
+    fireEvent.click(button("Delete account…"));
+    fireEvent.click(button("Delete"));
+    fireEvent.click(await screen.findByRole("button", { name: "Delete anyway" }));
+    await waitFor(() => {
+      expect(ipc.deleteAccount).toHaveBeenLastCalledWith("personal", true);
+    });
   });
 
   it("renames, pauses and replaces the key", async () => {
@@ -260,7 +303,7 @@ describe("one account", () => {
       fireEvent.click(button("Change key"));
       expect(ipc.replaceKey).toHaveBeenCalledWith("personal");
     });
-    expect(await screen.findByText(/You closed the window/)).toBeDefined();
+    expect(await screen.findByText(/You cancelled/)).toBeDefined();
   });
 
   it("offers typed values only for manual accounts", async () => {

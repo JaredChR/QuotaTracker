@@ -38,7 +38,7 @@ with the GitHub usage page.
 6. **Consumes quota?** Not documented. Two consecutive reads were identical on both accounts (local spike).
 7. **Multi-account.** The keyring entry is `Codex Auth` / `cli|<sha256(CODEX_HOME)[..16]>`, so each home has its own entry; `auth.json` is deleted after a successful save [A5]. This is source code, not a documented contract. Local spike: two fresh homes both reported "signed out" while the default home existed, so they do not inherit its session. After signing in to a different account in each home, both were read at the same time and returned different usage. No `auth.json` was left in either.
 8. **Shared quota.** The help centre says ChatGPT and Codex share one allowance "on Plus accounts with shared usage" [A6]. Whether each account has it is `UNVERIFIED`.
-9. **Terms.** App-server is the documented interface for embedding Codex in other clients [A1]. No specific clause on quota polling was found.
+9. **Terms.** App-server is the documented interface for embedding Codex in other clients [A1]. Read again on 2026-12-22, its "Auth endpoints" section says that a local or open-source application that already uses app-server authentication "can continue using it", recommends moving to Sign in with ChatGPT, and says it "has never been permitted for commercial or hosted services". Cupo is local, open source and not commercial, but new, so this is **ambiguous**. The owner accepted it with conditions on 2026-12-22 (ADR-0015). Sign in with ChatGPT does not replace it: its documentation describes AI requests paid with the plan, documents no way to read the remaining quota, and makes the app keep the tokens [A7]. No specific clause on quota polling was found.
 10. **Stability.** Fields are nullable and windows may be absent. **Classify windows by `windowDurationMins` (300, 10080), never by `primary`/`secondary`.**
 
 Local spike: a full read took 3.3-3.8 s (9 s on the very first run); a signed-out read returns error `-32600`.
@@ -149,6 +149,7 @@ No code was copied. [P1][P2]
 - A4 https://learn.chatgpt.com/docs/auth
 - A5 https://raw.githubusercontent.com/openai/codex/main/codex-rs/login/src/auth/storage.rs
 - A6 https://help.openai.com/en/articles/11369540
+- A7 https://developers.openai.com/siwc/token-sharing-open-source.md and its Codex app-server and preview limitations pages (read 2026-12-22)
 - O1 https://opencode.ai/docs/go/
 - O2 https://opencode.ai/docs/console/api/
 - C1 https://code.claude.com/docs/en/statusline

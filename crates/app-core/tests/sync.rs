@@ -101,6 +101,10 @@ impl AccountRepository for Store {
     async fn update_account(&self, _: AccountId, _: &AccountChanges) -> Result<(), StoreError> {
         Err(StoreError::Unavailable)
     }
+    async fn set_identity(&self, _: AccountId, _: &str) -> Result<(), StoreError> {
+        unreachable!("the engine does not change accounts")
+    }
+
     async fn delete_account(&self, _: AccountId) -> Result<(), StoreError> {
         Err(StoreError::Unavailable)
     }

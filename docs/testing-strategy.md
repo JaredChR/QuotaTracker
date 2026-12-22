@@ -17,6 +17,9 @@ Tests never use real quota, accounts or credentials.
 `crates/cli-runner/fake-cli`: normal, slow, hang, hang with a child process, leave a child behind, crash, partial
 JSON, extra fields, wrong types, endless output, ANSI noise, "not signed in", old version, environment dump, echo.
 
+`crates/providers/fake-codex` speaks the protocol of `codex app-server`: signed in or not, offline, refused or endless
+sign-in, unknown address, plain-text credentials, old version, broken output.
+
 ## Required scenarios
 
 | Scenario | Expected result |
@@ -46,6 +49,7 @@ JSON, extra fields, wrong types, endless output, ANSI noise, "not signed in", ol
 | Changes to the runner, or a new CLI version | `cargo run -p cli-runner --example version -- <exe>` |
 | Changes to the HTTP client | `cargo run -p cupo-desktop --example opencode_go -- check` must print `AuthExpired` |
 | Changes to the OpenCode Go adapter | Same command with `add <alias>`, `sync` and `remove <alias>`, compared with the official page |
+| Changes to the Codex adapter, or a new CLI version | `cargo run -p providers --example codex` (needs no account), then the numbers of a real account against the official page |
 | Changes to the prompt | `cargo run -p secrets --example prompt` with a made-up value |
 
 ## CI

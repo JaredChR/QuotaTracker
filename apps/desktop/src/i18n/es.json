@@ -141,7 +141,10 @@
     "name": "Nombre",
     "newName": "Nombre de la cuenta",
     "rename": "Guardar nombre",
-    "replaceKeyOf": "Cambiar clave de {{name}}"
+    "replaceKeyOf": "Cambiar clave de {{name}}",
+    "signInAgain": "Iniciar sesión de nuevo",
+    "signInAgainTo": "Iniciar sesión de nuevo en {{name}}",
+    "sourceCodex": "La CLI oficial de Codex, con una sesión solo para esta cuenta. La CLI la guarda en el Administrador de credenciales de Windows."
   },
   "sync": {
     "action": "Sincronizar",
@@ -162,7 +165,7 @@
     "resumeShort": "Reanudar"
   },
   "problem": {
-    "auth_expired": "La clave ya no es válida. Cámbiala.",
+    "auth_expired": "El proveedor ya no acepta esta conexión. Renuévala.",
     "not_entitled": "Este plan no incluye datos de uso.",
     "rate_limited": "El proveedor pidió esperar.",
     "cli_missing": "La herramienta oficial no está instalada.",
@@ -187,19 +190,24 @@
     "about": {
       "opencode-go": "Automático. Límites de 5 horas, semana y mes, con reset exacto.",
       "gemini-web": "Manual. Google no ofrece una forma de leer estos límites.",
-      "manual": "Manual. Para cualquier otra cuenta."
+      "manual": "Manual. Para cualquier otra cuenta.",
+      "openai-codex": "Automático. Límites de 5 horas y semana, con reset exacto. Necesita la CLI de Codex."
     },
     "explain": {
       "opencode-go": "Cupo lee los límites de 5 horas, semana y mes de la dirección oficial cada pocos minutos. Crea una clave solo para Cupo en la consola de OpenCode (opencode.ai), así podrás revocarla por separado.",
       "gemini-web": "Google solo muestra estos límites dentro de Gemini, en Configuración, Límites de uso. Tú los escribes aquí y Cupo muestra su antigüedad.",
-      "manual": "Tú escribes los valores y Cupo muestra su antigüedad. Úsalo con un proveedor que Cupo aún no puede leer."
+      "manual": "Tú escribes los valores y Cupo muestra su antigüedad. Úsalo con un proveedor que Cupo aún no puede leer.",
+      "openai-codex": "Cupo pregunta los límites a la CLI oficial de Codex cada 15 minutos aproximadamente. Cada cuenta tiene su propia sesión separada, y tu sesión habitual de Codex no cambia."
     },
     "name": "Nombre para reconocerla",
     "nameOther": "Proveedor y cuenta",
     "keyHelp": "Windows pedirá la clave en su propia ventana. Cupo la comprueba con OpenCode antes de guardarla, y nunca pasa por esta pantalla.",
     "enterKey": "Escribir clave",
     "waiting": "Esperando la ventana de Windows…",
-    "save": "Agregar cuenta"
+    "save": "Agregar cuenta",
+    "codexTerms": "Sobre los términos: OpenAI permite que sigan las apps locales o de código abierto que ya usan este acceso, y no lo permite en servicios comerciales. No menciona con claridad apps nuevas como Cupo. Cupo solo lee tus límites.",
+    "browserHelp": "Se abre la página de OpenAI en tu navegador. La CLI de Codex guarda la sesión en el Administrador de credenciales de Windows; Cupo nunca ve tu contraseña ni tus tokens.",
+    "openBrowser": "Iniciar sesión en el navegador"
   },
   "delete": {
     "title": "Eliminar cuenta",
@@ -208,7 +216,9 @@
     "action": "Eliminar cuenta…",
     "question": "¿Eliminar {{name}}? No se puede deshacer.",
     "cancel": "Cancelar",
-    "confirm": "Eliminar"
+    "confirm": "Eliminar",
+    "bodySession": "Cierra su sesión de Codex y borra de este PC su historial y su carpeta local. No cancela tu suscripción.",
+    "anyway": "Eliminar de todos modos"
   },
   "palette": {
     "title": "Comandos",
@@ -223,8 +233,8 @@
     "not_found": "Esta cuenta ya no existe.",
     "duplicate": "Ya tienes una cuenta con este nombre.",
     "invalid_name": "Escribe un nombre de hasta 60 caracteres.",
-    "cancelled": "Cerraste la ventana. No se guardó nada.",
-    "busy": "Ya hay una ventana esperando una clave.",
+    "cancelled": "Cancelaste. No se guardó nada.",
+    "busy": "Hay un inicio de sesión o una ventana de clave abierta. Termínalo o cancélalo primero.",
     "invalid_key": "Ese texto no puede ser una clave. Cópiala otra vez, sin espacios.",
     "key_in_use": "Otra cuenta ya usa esta clave.",
     "key_rejected": "OpenCode no acepta esta clave. No se guardó nada.",
@@ -236,6 +246,17 @@
     "invalid_percent": "Cada porcentaje debe ser un número entero de 0 a 100.",
     "invalid_reset": "El reset debe ser futuro y caber en la duración de su límite.",
     "deletion_stopped": "No se pudo eliminar la cuenta por completo. Sigue en la lista; inténtalo de nuevo.",
-    "autostart": "Windows no aceptó el cambio."
+    "autostart": "Windows no aceptó el cambio.",
+    "cli_missing": "No se encontró la CLI de Codex. Instálala con npm: npm install -g @openai/codex",
+    "cli_outdated": "Tu CLI de Codex es muy antigua. Actualízala e inténtalo de nuevo.",
+    "sign_in_failed": "No se completó el inicio de sesión. No se guardó nada.",
+    "unprotected": "Codex no protegió la sesión, así que Cupo la cerró. No se guardó nada.",
+    "account_in_use": "Ya agregaste esta cuenta de Codex.",
+    "other_account": "Iniciaste sesión con otra cuenta. Usa la de esta entrada o agrega una nueva.",
+    "session_open": "No se pudo cerrar la sesión de Codex. Si eliminas la cuenta de todos modos, la sesión puede quedar en Windows. Puedes cerrarla desde los ajustes de ChatGPT."
+  },
+  "signIn": {
+    "waiting": "Completa el inicio de sesión en tu navegador.",
+    "cancel": "Cancelar"
   }
 }

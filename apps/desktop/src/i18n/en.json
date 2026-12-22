@@ -140,7 +140,10 @@
     "name": "Name",
     "newName": "Account name",
     "rename": "Save name",
-    "replaceKeyOf": "Change the key of {{name}}"
+    "replaceKeyOf": "Change the key of {{name}}",
+    "signInAgain": "Sign in again",
+    "signInAgainTo": "Sign in again to {{name}}",
+    "sourceCodex": "The official Codex CLI, with a session only for this account. The CLI keeps it in Windows Credential Manager."
   },
   "sync": {
     "action": "Sync",
@@ -161,7 +164,7 @@
     "resumeShort": "Resume"
   },
   "problem": {
-    "auth_expired": "The key is no longer valid. Change it.",
+    "auth_expired": "The provider no longer accepts this connection. Renew it.",
     "not_entitled": "This plan does not include usage data.",
     "rate_limited": "The provider asked to wait.",
     "cli_missing": "The official tool is not installed.",
@@ -186,19 +189,24 @@
     "about": {
       "opencode-go": "Automatic. 5-hour, weekly and monthly limits, with exact resets.",
       "gemini-web": "Manual. Google offers no way to read these limits.",
-      "manual": "Manual. For any other account."
+      "manual": "Manual. For any other account.",
+      "openai-codex": "Automatic. 5-hour and weekly limits, with exact resets. Needs the Codex CLI."
     },
     "explain": {
       "opencode-go": "Cupo reads the 5-hour, weekly and monthly limits from the official address every few minutes. Create a key only for Cupo in the OpenCode console (opencode.ai), so that you can revoke it on its own.",
       "gemini-web": "Google shows these limits only in Gemini, under Settings, Usage limits. You type them here and Cupo shows their age.",
-      "manual": "You type the values and Cupo shows their age. Use it for a provider that Cupo cannot read yet."
+      "manual": "You type the values and Cupo shows their age. Use it for a provider that Cupo cannot read yet.",
+      "openai-codex": "Cupo asks the official Codex CLI for the limits every 15 minutes or so. Each account has its own separate session, and your usual Codex session does not change."
     },
     "name": "Name to recognise it",
     "nameOther": "Provider and account",
     "keyHelp": "Windows will ask for the key in its own window. Cupo checks it with OpenCode before saving it, and it never passes through this screen.",
     "enterKey": "Enter key",
     "waiting": "Waiting for the Windows window…",
-    "save": "Add account"
+    "save": "Add account",
+    "codexTerms": "About the terms: OpenAI lets local or open source apps that already use this access continue, and does not allow it for commercial services. It does not clearly mention new apps such as Cupo. Cupo only reads your limits.",
+    "browserHelp": "The OpenAI page opens in your browser. The Codex CLI keeps the session in Windows Credential Manager; Cupo never sees your password or your tokens.",
+    "openBrowser": "Sign in with the browser"
   },
   "delete": {
     "title": "Delete account",
@@ -207,7 +215,9 @@
     "action": "Delete account…",
     "question": "Delete {{name}}? This cannot be undone.",
     "cancel": "Cancel",
-    "confirm": "Delete"
+    "confirm": "Delete",
+    "bodySession": "Closes its Codex session and deletes its history and its local folder from this PC. It does not cancel your subscription.",
+    "anyway": "Delete anyway"
   },
   "palette": {
     "title": "Commands",
@@ -222,8 +232,8 @@
     "not_found": "This account no longer exists.",
     "duplicate": "You already have an account with this name.",
     "invalid_name": "Write a name of up to 60 characters.",
-    "cancelled": "You closed the window. Nothing was saved.",
-    "busy": "There is already a window waiting for a key.",
+    "cancelled": "You cancelled. Nothing was saved.",
+    "busy": "A sign-in or a key prompt is still open. Finish or cancel it first.",
     "invalid_key": "That text cannot be a key. Copy it again, without spaces.",
     "key_in_use": "Another account already uses this key.",
     "key_rejected": "OpenCode does not accept this key. Nothing was saved.",
@@ -235,6 +245,17 @@
     "invalid_percent": "Each percentage must be a whole number from 0 to 100.",
     "invalid_reset": "A reset must be in the future and within the length of its limit.",
     "deletion_stopped": "The account could not be deleted completely. It is still listed; try again.",
-    "autostart": "Windows did not accept the change."
+    "autostart": "Windows did not accept the change.",
+    "cli_missing": "The Codex CLI was not found. Install it with npm: npm install -g @openai/codex",
+    "cli_outdated": "Your Codex CLI is too old. Update it and try again.",
+    "sign_in_failed": "The sign-in was not completed. Nothing was saved.",
+    "unprotected": "Codex did not protect the session, so Cupo closed it. Nothing was saved.",
+    "account_in_use": "You already added this Codex account.",
+    "other_account": "You signed in with a different account. Use the one of this entry, or add a new one.",
+    "session_open": "The Codex session could not be closed. If you delete the account anyway, the session can stay in Windows. You can close it from your ChatGPT settings."
+  },
+  "signIn": {
+    "waiting": "Complete the sign-in in your browser.",
+    "cancel": "Cancel"
   }
 }

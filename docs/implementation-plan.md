@@ -65,7 +65,8 @@ diff; en/es complete; keyboard accessible; docs and CHANGELOG updated; ADR for r
 - **Not included:** a colour for each account. The console design uses colour only for quota levels.
 
 ## 8. Remaining adapters
-- **8a Codex:** two profiles; refuses plain-text credentials; windows classified by duration.
+- **8a Codex:** two profiles; refuses plain-text credentials; windows classified by duration. Deletion can continue when
+  the session cannot be closed.
 - **8b Claude:** settings round trip restores the original file byte for byte; existing status line kept.
 - **8c Antigravity:** built from the fixture captured with `agy` 1.6.1; unused windows show no countdown.
 - **8d Copilot:** `gh` fallback aborts; `resetDate` is ignored; reset on the first of the month UTC.

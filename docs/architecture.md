@@ -153,13 +153,14 @@ for `codex` 0.175.0 (0.8 s), `copilot` 1.0.103 (2.4 s) and `agy` 1.6.1 (8.2 s), 
 | Area | Commands |
 |---|---|
 | Overview | `list_overview`, `sync_accounts` (one or all), `set_monitoring_paused` |
-| Accounts | `connect_with_key`, `replace_key`, `add_manual_account`, `record_manual`, `update_account`, `delete_account` |
+| Accounts | `connect_with_key`, `replace_key`, `connect_with_browser`, `sign_in_again`, `cancel_sign_in`, `add_manual_account`, `record_manual`, `update_account`, `delete_account` |
 | App | `app_info`, `get_preferences`, `set_preferences`, `get_autostart`, `set_autostart`, `repair_storage`, `open_dashboard`, `hide_popover` |
 
 Event: `overview_changed`, without data. The page then calls `list_overview`, and also once a minute. Phase 9 adds
 the alerts.
 
-`connect_with_key` and `replace_key` do not receive a key: Rust opens the Windows prompt. Commands fail with a code,
+`connect_with_key` and `replace_key` do not receive a key: Rust opens the Windows prompt. `connect_with_browser` and
+`sign_in_again` open the page of the provider and wait until the official CLI has a session. Commands fail with a code,
 never with a message or a detail, and the page translates it.
 
 Inputs are validated for type, length and existing IDs before reaching `app-core`. Outputs are

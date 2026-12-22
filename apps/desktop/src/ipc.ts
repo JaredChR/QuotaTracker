@@ -30,10 +30,17 @@ export const setMonitoringPaused = (paused: boolean) =>
 export const connectWithKey = (provider: string, alias: string) =>
   invoke<string>("connect_with_key", { provider, alias });
 export const replaceKey = (id: string) => invoke<undefined>("replace_key", { id });
+/** The browser asks for the account; its session stays with the official CLI. Returns the new account. */
+export const connectWithBrowser = (provider: string, alias: string) =>
+  invoke<string>("connect_with_browser", { provider, alias });
+export const signInAgain = (id: string) => invoke<undefined>("sign_in_again", { id });
+export const cancelSignIn = () => invoke<undefined>("cancel_sign_in");
 export const addManualAccount = (provider: string, alias: string, values: ManualValue[]) =>
   invoke<string>("add_manual_account", { provider, alias, values });
 export const recordManual = (id: string, values: ManualValue[]) =>
   invoke<undefined>("record_manual", { id, values });
 export const updateAccount = (id: string, alias: string, paused: boolean) =>
   invoke<undefined>("update_account", { id, alias, paused });
-export const deleteAccount = (id: string) => invoke<undefined>("delete_account", { id });
+/** With `anyway`, also when the provider session cannot be closed. */
+export const deleteAccount = (id: string, anyway: boolean) =>
+  invoke<undefined>("delete_account", { id, anyway });

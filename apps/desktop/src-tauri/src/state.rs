@@ -8,16 +8,17 @@ use std::{
 use app_core::{
     AccountService, Adapters, ProviderAdapter, SettingsRepository, SyncEngine, SystemClock,
 };
-use providers::OpenCodeGo;
+use providers::{Codex, OpenCodeGo};
 use secrets::CredentialManager;
 use storage::{Database, OpenError, ProfileDirectories};
 use tauri::{AppHandle, Emitter, async_runtime::JoinHandle};
 use time::UtcDateTime;
-use tokio::sync::Mutex;
+use tokio::sync::{Mutex, Notify};
 
 /// Tells every window to read the overview again.
 const CHANGED: &str = "overview_changed";
 const PAUSED: &str = "monitoring_paused";
+const SALT: &str = "identity_salt";
 
 pub(crate) type Engine = SyncEngine<Database, SystemClock>;
 type Accounts = AccountService<Database, CredentialManager, ProfileDirectories, Arc<Engine>>;
@@ -35,8 +36,12 @@ pub(crate) struct Core {
     pub(crate) accounts: Accounts,
     /// `None` when the web client could not be prepared.
     pub(crate) opencode_go: Option<Arc<OpenCodeGo<CredentialManager>>>,
-    /// Held while Windows asks for a key, so that there is one prompt at a time.
+    /// `None` never happens in practice; see its constructor.
+    pub(crate) codex: Option<Arc<Codex<ProfileDirectories>>>,
+    /// Held while the user connects an account, so that there is one prompt or sign-in at a time.
     pub(crate) prompt: Mutex<()>,
+    /// Stops the sign-in that waits for the browser.
+    pub(crate) cancel_sign_in: Notify,
 }
 
 impl Storage {
@@ -68,9 +73,24 @@ impl Core {
         let opencode_go = OpenCodeGo::new(credentials, Arc::new(SystemClock))
             .ok()
             .map(Arc::new);
-        let adapters = opencode_go
+        // An empty directory, so that a CLI finds no project there. Without it each CLI reports its failure.
+        let work_dir = data.join("work");
+        let _ = std::fs::create_dir_all(&work_dir);
+        let codex = Codex::new(
+            ProfileDirectories::new(data),
+            work_dir,
+            Arc::new(SystemClock),
+        )
+        .ok()
+        .map(Arc::new);
+        let http = opencode_go
             .iter()
             .map(|adapter| Arc::clone(adapter) as Arc<dyn ProviderAdapter>);
+        let adapters = http.chain(
+            codex
+                .iter()
+                .map(|adapter| Arc::clone(adapter) as Arc<dyn ProviderAdapter>),
+        );
         let engine = Arc::new(SyncEngine::new(
             database.clone(),
             SystemClock,
@@ -89,7 +109,9 @@ impl Core {
             engine,
             accounts,
             opencode_go,
+            codex,
             prompt: Mutex::new(()),
+            cancel_sign_in: Notify::new(),
         })
     }
 
@@ -112,6 +134,18 @@ impl Core {
 pub(crate) fn announce(app: &AppHandle) {
     // A window that is closing cannot receive it, and does not need it.
     let _ = app.emit(CHANGED, ());
+}
+
+/// A random text of this computer, so that a stored hash says nothing to anyone else.
+pub(crate) async fn identity_salt(
+    settings: &impl SettingsRepository,
+) -> Result<String, app_core::StoreError> {
+    if let Some(salt) = settings.setting(SALT).await? {
+        return Ok(salt);
+    }
+    let salt = uuid::Uuid::new_v4().to_string();
+    settings.set_setting(SALT, &salt).await?;
+    Ok(salt)
 }
 
 /// Whether the user paused every scheduled sync. An unreadable value counts as not paused.

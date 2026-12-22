@@ -145,6 +145,13 @@ pub trait AccountRepository {
         id: AccountId,
         changes: &AccountChanges,
     ) -> impl Future<Output = Result<(), StoreError>> + Send;
+    /// Records who an account belongs to. [`StoreError::Duplicate`] when another account of the provider
+    /// already belongs to the same one.
+    fn set_identity(
+        &self,
+        id: AccountId,
+        hash: &str,
+    ) -> impl Future<Output = Result<(), StoreError>> + Send;
     /// Deletes an account and everything recorded about it.
     fn delete_account(&self, id: AccountId) -> impl Future<Output = Result<(), StoreError>> + Send;
 }

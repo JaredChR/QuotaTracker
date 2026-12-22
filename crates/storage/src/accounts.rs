@@ -76,6 +76,19 @@ impl AccountRepository for Database {
         found(result.rows_affected())
     }
 
+    async fn set_identity(&self, id: AccountId, hash: &str) -> Result<(), StoreError> {
+        let id = id.to_string();
+        let result = sqlx::query!(
+            "UPDATE account SET identity_hash = ? WHERE id = ?",
+            hash,
+            id
+        )
+        .execute(&self.writer)
+        .await
+        .map_err(|e| store_error(&e))?;
+        found(result.rows_affected())
+    }
+
     async fn delete_account(&self, id: AccountId) -> Result<(), StoreError> {
         let id = id.to_string();
         let result = sqlx::query!("DELETE FROM account WHERE id = ?", id)

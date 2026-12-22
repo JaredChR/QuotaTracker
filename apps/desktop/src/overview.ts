@@ -97,6 +97,13 @@ const ERRORS: Record<CommandError, true> = {
   invalid_percent: true,
   invalid_reset: true,
   deletion_stopped: true,
+  cli_missing: true,
+  cli_outdated: true,
+  sign_in_failed: true,
+  unprotected: true,
+  account_in_use: true,
+  other_account: true,
+  session_open: true,
   autostart: true,
 };
 
@@ -105,19 +112,20 @@ export function errorCode(error: unknown): CommandError | "unknown" {
   return typeof error === "string" && error in ERRORS ? (error as CommandError) : "unknown";
 }
 
-/** Runs one command at a time and keeps the text of its error. */
+/** Runs one command at a time and keeps its error. */
 export function useCommand(): {
   busy: boolean;
   error: string | undefined;
+  code: ReturnType<typeof errorCode> | undefined;
   run: <T>(command: () => Promise<T>, done?: (value: T) => void) => void;
 } {
   const { t } = useTranslation();
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string>();
+  const [code, setCode] = useState<ReturnType<typeof errorCode>>();
   const run = <T>(command: () => Promise<T>, done?: (value: T) => void) => {
     if (busy) return;
     setBusy(true);
-    setError(undefined);
+    setCode(undefined);
     command()
       .then(
         (value) => {
@@ -126,12 +134,12 @@ export function useCommand(): {
         },
         (cause: unknown) => {
           setBusy(false);
-          setError(t(`error.${errorCode(cause)}`));
+          setCode(errorCode(cause));
         },
       )
       .catch(() => {
-        setError(t("error.unknown"));
+        setCode("unknown");
       });
   };
-  return { busy, error, run };
+  return { busy, code, error: code && t(`error.${code}`), run };
 }

@@ -114,7 +114,7 @@ const checks = {
     const values = [{ limit: "weekly", percentLeft: 60, resetsAt: null }];
     const id = await invoke("add_manual_account", { provider: "manual", alias: "Smoke", values });
     const added = await shown(true);
-    await invoke("delete_account", { id });
+    await invoke("delete_account", { id, anyway: false });
     return added && (await shown(false));
   })()`),
   "typed values are refused for an automatic provider":
@@ -138,4 +138,5 @@ if (screenshot) {
   const { data } = await call("Page.captureScreenshot");
   writeFileSync(screenshot, Buffer.from(data, "base64"));
 }
-stop(Object.values(checks).every(Boolean) ? 0 : 1);
+// A failed command answers with its error, which is not `false`.
+stop(Object.values(checks).every((passed) => passed === true) ? 0 : 1);

@@ -2,12 +2,12 @@
 //! through here to the webview.
 
 use app_core::{
-    Account, AccountChanges, AccountError, AccountRepository, DeletionError, InvalidManual,
-    ManualEntry, ManualWindow, NewAccount, ProviderError, QuotaRepository, Refusal, Revocation,
-    Secret, StoreError, SyncErrorKind, SyncOutcome, Trigger, manual_measurements,
+    Account, AccountChanges, AccountError, AccountRepository, DeletionError, DeletionStep,
+    InvalidManual, ManualEntry, ManualWindow, NewAccount, ProviderError, QuotaRepository, Refusal,
+    Revocation, Secret, StoreError, SyncErrorKind, SyncOutcome, Trigger, manual_measurements,
 };
 use core_domain::{AccountId, Alias, ProviderId};
-use providers::OPENCODE_GO;
+use providers::{CODEX, OPENCODE_GO, SignInError};
 use secrets::{PromptError, PromptText, ask_for_secret};
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, State, WebviewWindow};
@@ -16,7 +16,7 @@ use time::UtcDateTime;
 use crate::{
     ipc::{CommandError, current_preferences, locale},
     overview::{self, MANUAL_PROVIDERS, Overview},
-    state::{Core, Storage, announce, is_paused, set_paused},
+    state::{Core, Storage, announce, identity_salt, is_paused, set_paused},
     texts,
 };
 
@@ -102,6 +102,7 @@ impl From<AccountError> for CommandError {
             AccountError::Secret(_) => Self::Credentials,
             AccountError::Profile(_) => Self::Storage,
             AccountError::CredentialInUse => Self::KeyInUse,
+            AccountError::OtherIdentity => Self::OtherAccount,
             AccountError::NoCredential => Self::NotFound,
         }
     }
@@ -113,7 +114,26 @@ impl From<ProviderError> for CommandError {
             SyncErrorKind::AuthExpired => Self::KeyRejected,
             SyncErrorKind::NotEntitled => Self::NotEntitled,
             SyncErrorKind::Offline | SyncErrorKind::Timeout => Self::Offline,
+            SyncErrorKind::CliMissing => Self::CliMissing,
+            SyncErrorKind::CliOutdated => Self::CliOutdated,
             _ => Self::Provider,
+        }
+    }
+}
+
+impl From<SignInError> for CommandError {
+    fn from(error: SignInError) -> Self {
+        match error {
+            SignInError::Provider(error) => match error.kind {
+                SyncErrorKind::CliMissing | SyncErrorKind::CliOutdated | SyncErrorKind::Offline => {
+                    error.into()
+                }
+                _ => Self::SignInFailed,
+            },
+            SignInError::PlainText => Self::Unprotected,
+            SignInError::UnknownAddress | SignInError::Browser | SignInError::NotCompleted => {
+                Self::SignInFailed
+            }
         }
     }
 }
@@ -326,6 +346,104 @@ async fn ask(
     Ok(secret)
 }
 
+/// Opens the sign-in page of the provider in the browser and adds the account when the user completed it.
+/// The official CLI keeps the session.
+#[tauri::command]
+pub(crate) async fn connect_with_browser(
+    app: AppHandle,
+    storage: State<'_, Storage>,
+    provider: String,
+    alias: String,
+) -> Result<String, CommandError> {
+    let core = core(&storage)?;
+    if provider != CODEX {
+        return Err(CommandError::NotFound);
+    }
+    let _one_sign_in = core.prompt.try_lock().map_err(|_| CommandError::Busy)?;
+    let codex = core.codex.as_ref().ok_or(CommandError::Provider)?;
+    codex.check_installed()?;
+    let account = core
+        .accounts
+        .add_with_profile(new_account(&provider, &alias)?, UtcDateTime::now())
+        .await?;
+    if let Err(error) = sign_in(core, account.id).await {
+        // It also closes a session of someone who already has an account. If this fails, the account stays
+        // listed and paused, and the user can delete it.
+        let _ = core.accounts.delete(account.id, Revocation::Skip).await;
+        announce(&app);
+        return Err(error);
+    }
+    core.engine.sync(account.id, Trigger::Manual).await;
+    announce(&app);
+    Ok(account.id.to_string())
+}
+
+/// Signs in again to an account whose session ended.
+#[tauri::command]
+pub(crate) async fn sign_in_again(
+    app: AppHandle,
+    storage: State<'_, Storage>,
+    id: String,
+) -> Result<(), CommandError> {
+    let core = core(&storage)?;
+    let account = find(core, parse_id(&id)?).await?;
+    if account.provider_id.as_str() != CODEX {
+        return Err(CommandError::NotFound);
+    }
+    let _one_sign_in = core.prompt.try_lock().map_err(|_| CommandError::Busy)?;
+    let codex = core.codex.as_ref().ok_or(CommandError::Provider)?;
+    codex.check_installed()?;
+    let before = core.accounts.begin_sign_in_again(account.id).await?;
+    announce(&app);
+    core.engine.stop(account.id).await;
+    let result = sign_in(core, account.id).await;
+    let current = match &result {
+        Ok(()) => before.identity_hash.clone(),
+        // It can fail or be cancelled after someone signed in.
+        Err(_) => match codex.identity(account.id).await {
+            Some(identity) => Some(identity.hash(&identity_salt(&core.database).await?, CODEX)),
+            None => None,
+        },
+    };
+    // An account that just got its first owner is ready.
+    if result.is_err() || before.identity_hash.is_some() {
+        core.accounts
+            .settle_sign_in(&before, current.as_deref())
+            .await?;
+    }
+    announce(&app);
+    result?;
+    core.engine.end_cooldown(account.id);
+    core.engine.sync(account.id, Trigger::Manual).await;
+    announce(&app);
+    Ok(())
+}
+
+/// Stops waiting for the browser.
+#[tauri::command]
+#[allow(clippy::needless_pass_by_value)] // Tauri gives the state by value.
+pub(crate) fn cancel_sign_in(storage: State<'_, Storage>) -> Result<(), CommandError> {
+    core(&storage)?.cancel_sign_in.notify_waiters();
+    Ok(())
+}
+
+async fn sign_in(core: &Core, id: AccountId) -> Result<(), CommandError> {
+    let codex = core.codex.as_ref().ok_or(CommandError::Provider)?;
+    let open = |address: &str| tauri_plugin_opener::open_url(address, None::<&str>).is_ok();
+    let identity = tokio::select! {
+        result = codex.sign_in(id, open) => result?,
+        () = core.cancel_sign_in.notified() => return Err(CommandError::Cancelled),
+    };
+    let hash = identity.hash(&identity_salt(&core.database).await?, CODEX);
+    core.accounts
+        .finish_sign_in(id, &hash)
+        .await
+        .map_err(|error| match error {
+            AccountError::Store(StoreError::Duplicate) => CommandError::AccountInUse,
+            error => error.into(),
+        })
+}
+
 /// Adds an account whose values the user types.
 #[tauri::command]
 pub(crate) async fn add_manual_account(
@@ -405,17 +523,25 @@ pub(crate) async fn update_account(
     Ok(())
 }
 
-/// Deletes an account, its key and its history.
+/// Deletes an account, its key or session, and its history. With `anyway`, also when the provider session cannot
+/// be closed.
 #[tauri::command]
 pub(crate) async fn delete_account(
     app: AppHandle,
     storage: State<'_, Storage>,
     id: String,
+    anyway: bool,
 ) -> Result<(), CommandError> {
     let core = core(&storage)?;
     let account = find(core, parse_id(&id)?).await?;
+    // Someone could be signing in to it, and that session would stay without an account.
+    let _no_sign_in = if is_manual(&account) {
+        None
+    } else {
+        Some(core.prompt.try_lock().map_err(|_| CommandError::Busy)?)
+    };
     // A manual account has no provider session to close.
-    let revocation = if is_manual(&account) {
+    let revocation = if anyway || is_manual(&account) {
         Revocation::Skip
     } else {
         Revocation::Required
@@ -425,6 +551,7 @@ pub(crate) async fn delete_account(
     announce(&app);
     result.map(drop).map_err(|error| match error {
         DeletionError::NotFound => CommandError::NotFound,
+        DeletionError::StoppedAt(DeletionStep::Revoke) => CommandError::SessionOpen,
         DeletionError::StoppedAt(_) => CommandError::DeletionStopped,
     })
 }

@@ -1,6 +1,7 @@
 //! Use cases, sync engine and the ports that infrastructure implements.
 
 mod accounts;
+mod identity;
 mod manual;
 mod ports;
 mod schedule;
@@ -11,6 +12,7 @@ pub use accounts::{
     AccountError, AccountService, DeletionError, DeletionReport, DeletionStep, NewAccount,
     Revocation,
 };
+pub use identity::Identity;
 pub use manual::{InvalidManual, ManualEntry, ManualWindow, manual_measurements};
 pub use ports::{
     Account, AccountChanges, AccountRepository, ProfileError, ProfileStore, ProviderSessions,

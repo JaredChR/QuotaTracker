@@ -578,3 +578,28 @@ async fn a_backup_waits_until_the_file_is_free() {
     release.join().unwrap();
     assert!(open(&f.dir).await.is_ok());
 }
+
+#[tokio::test]
+async fn an_identity_belongs_to_one_account_of_a_provider() {
+    let dir = TempDir::new().unwrap();
+    let db = open(&dir).await.unwrap();
+    let (a, b) = (account("a"), account("b"));
+    for new in [&a, &b] {
+        db.add_account(new).await.unwrap();
+    }
+    db.set_identity(a.id, "someone").await.unwrap();
+    // Signing in again records the same value.
+    db.set_identity(a.id, "someone").await.unwrap();
+    assert_eq!(
+        db.set_identity(b.id, "someone").await,
+        Err(StoreError::Duplicate)
+    );
+    let missing = AccountId::new(uuid::Uuid::new_v4());
+    assert_eq!(
+        db.set_identity(missing, "other").await,
+        Err(StoreError::NotFound)
+    );
+    let all = db.list_accounts().await.unwrap();
+    let found = all.iter().find(|x| x.id == a.id).unwrap();
+    assert_eq!(found.identity_hash.as_deref(), Some("someone"));
+}

@@ -94,6 +94,19 @@ pub(crate) enum CommandError {
     NoValues,
     InvalidPercent,
     InvalidReset,
+    /// The official CLI is not installed.
+    CliMissing,
+    CliOutdated,
+    /// The sign-in in the browser was not completed.
+    SignInFailed,
+    /// The CLI did not protect the session, so it was closed.
+    Unprotected,
+    /// Another account already belongs to the person who signed in.
+    AccountInUse,
+    /// Someone else signed in to an existing account.
+    OtherAccount,
+    /// The provider session could not be closed, so nothing was deleted yet.
+    SessionOpen,
     /// The account is still listed, so the user can try again.
     DeletionStopped,
     Autostart,

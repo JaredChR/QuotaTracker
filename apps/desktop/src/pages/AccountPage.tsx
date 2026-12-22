@@ -4,8 +4,10 @@ import { useTranslation } from "react-i18next";
 import { Button, Field, FormError, INPUT, Section } from "../components/console";
 import { ManualForm } from "../components/ManualForm";
 import { AccountRow, SourceBadge } from "../components/quota";
+import { WaitingForBrowser } from "../components/SignIn";
 import type { AccountView } from "../generated/AccountView";
-import { deleteAccount, recordManual, replaceKey, updateAccount } from "../ipc";
+import { deleteAccount, recordManual, replaceKey, signInAgain, updateAccount } from "../ipc";
+import { usesBrowser } from "../model";
 import { useCommand } from "../overview";
 import { limitsOf } from "./AddAccountPage";
 import { useProviderName } from "./OverviewPage";
@@ -22,6 +24,8 @@ export function AccountPage({ account, now, syncing, onSync, onBack }: Props) {
   const { t } = useTranslation();
   const nameOf = useProviderName();
   const command = useCommand();
+  const connection = useCommand();
+  const browser = usesBrowser(account.provider);
   const { id, alias, paused, manual } = account;
   return (
     <>
@@ -47,24 +51,31 @@ export function AccountPage({ account, now, syncing, onSync, onBack }: Props) {
               {t(paused ? "account.resume" : "account.pause")}
             </Button>
             <Button
-              disabled={command.busy}
+              disabled={connection.busy}
               onClick={() => {
-                command.run(() => replaceKey(id));
+                connection.run(() => (browser ? signInAgain(id) : replaceKey(id)));
               }}
             >
-              {t("account.replaceKey")}
+              {t(browser ? "account.signInAgain" : "account.replaceKey")}
             </Button>
           </>
         )}
       </div>
-      <FormError text={command.error} />
+      {browser && connection.busy && <WaitingForBrowser />}
+      <FormError text={command.error ?? connection.error} />
       <Section title={nameOf(account.provider)}>
         <AccountRow account={account} now={now} />
       </Section>
       <Section title={t("account.source")}>
         <SourceBadge source={account.source} />
         <p className="max-w-prose text-muted">
-          {t(manual ? "account.sourceManual" : "account.sourceOpencode")}
+          {t(
+            manual
+              ? "account.sourceManual"
+              : browser
+                ? "account.sourceCodex"
+                : "account.sourceOpencode",
+          )}
         </p>
       </Section>
       {manual && (
@@ -143,7 +154,7 @@ function Rename({ account }: { account: AccountView }) {
 
 function Delete({ account, onDeleted }: { account: AccountView; onDeleted: () => void }) {
   const { t } = useTranslation();
-  const { busy, error, run } = useCommand();
+  const { busy, code, error, run } = useCommand();
   const [asking, setAsking] = useState(false);
   const question = useRef<HTMLDivElement>(null);
   const start = useRef<HTMLDivElement>(null);
@@ -158,7 +169,13 @@ function Delete({ account, onDeleted }: { account: AccountView; onDeleted: () =>
     asked.current = asking;
   }, [asking]);
 
-  const body = t(account.manual ? "delete.bodyManual" : "delete.body");
+  const body = t(
+    account.manual
+      ? "delete.bodyManual"
+      : usesBrowser(account.provider)
+        ? "delete.bodySession"
+        : "delete.body",
+  );
   if (!asking)
     return (
       <div ref={start} className="flex flex-col items-start gap-2">
@@ -197,10 +214,10 @@ function Delete({ account, onDeleted }: { account: AccountView; onDeleted: () =>
           className="text-critical"
           disabled={busy}
           onClick={() => {
-            run(() => deleteAccount(account.id), onDeleted);
+            run(() => deleteAccount(account.id, code === "session_open"), onDeleted);
           }}
         >
-          {t("delete.confirm")}
+          {t(code === "session_open" ? "delete.anyway" : "delete.confirm")}
         </Button>
       </div>
     </div>

@@ -14,7 +14,7 @@ import type { FreshnessView } from "../generated/FreshnessView";
 import type { QuotaView } from "../generated/QuotaView";
 import type { SourceView } from "../generated/SourceView";
 import type { WindowName } from "../generated/WindowName";
-import { type Level, levelOf } from "../model";
+import { type Level, levelOf, usesBrowser } from "../model";
 import { formatDuration, formatMoment } from "../time";
 import { Button, Section } from "./console";
 
@@ -228,12 +228,15 @@ export function AccountRow({ account, now, onOpen }: AccountRowProps) {
         {account.error === "auth_expired" && onOpen !== undefined && (
           <div>
             <Button
-              aria-label={t("account.replaceKeyOf", { name: account.alias })}
+              aria-label={t(
+                usesBrowser(account.provider) ? "account.signInAgainTo" : "account.replaceKeyOf",
+                { name: account.alias },
+              )}
               onClick={() => {
                 onOpen(account.id);
               }}
             >
-              {t("account.replaceKey")}
+              {t(usesBrowser(account.provider) ? "account.signInAgain" : "account.replaceKey")}
             </Button>
           </div>
         )}

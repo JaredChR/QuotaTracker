@@ -23,7 +23,7 @@ B5 Claude Code ↔ bridge ↔ drop file · B6 build and release pipeline.
 | T06 | T E | XSS in the webview | B1 | Strict CSP, no remote content, no raw HTML, isolation pattern | CSP test, lint rule |
 | T07 | E | Abuse of IPC | B1 | Minimal capabilities per window; validated DTOs; no `shell`, `fs` or `http` plugins | Capability snapshot test |
 | T08 | T | SQL injection | B4 | SQLx macros with bound parameters only | Lint and review |
-| T09 | S E | Fake CLI executable | B3 | Absolute path, known install locations, path shown to the user, warning when it changes | Runner tests |
+| T09 | S E | Fake CLI executable | B3 | Absolute path, known install locations. Planned for Phase 10: show the path and warn when it changes | Runner tests |
 | T10 | T E | Argument or environment injection | B3 | Fixed arguments, no shell, allowlisted environment | Runner tests |
 | T11 | D | CLI hangs or floods output | B3 | 45 s deadline, Job Object, 1 MiB cap | Fake CLI tests |
 | T12 | S T | Network interception | B2 | rustls verification always on, redirects disabled, host allowlist | Tests with a bad certificate and a redirect |

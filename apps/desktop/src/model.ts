@@ -12,12 +12,16 @@ export function levelOf(left: number | null): Level {
 
 /** Names of products, which are not translated. The last one is any other provider. */
 const PROVIDER_NAMES: Record<string, string> = {
+  "openai-codex": "Codex",
   "opencode-go": "OpenCode Go",
   "gemini-web": "Gemini",
 };
 
 /** `undefined` for the accounts of a provider without its own entry. */
 export const providerName = (provider: string): string | undefined => PROVIDER_NAMES[provider];
+
+/** Accounts that sign in with the browser. The others with automatic data use a key. */
+export const usesBrowser = (provider: string): boolean => provider === "openai-codex";
 
 /** Accounts by provider, in the order in which the core sorted them. */
 export function byProvider(accounts: AccountView[]): [string, AccountView[]][] {
