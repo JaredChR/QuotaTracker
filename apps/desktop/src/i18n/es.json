@@ -127,18 +127,14 @@
     "body": "Ves los últimos datos y su antigüedad."
   },
   "overview": {
-    "useNow": "Usa ahora",
-    "nothingToUse": "Ninguna cuenta tiene cuota conocida disponible.",
     "nextResets": "Próximos resets",
-    "noResets": "No hay resets conocidos.",
     "incomplete": "{{name}}, falta algún límite"
   },
   "accounts": {
     "name": "Cuenta",
-    "provider": "Proveedor",
     "state": "Estado",
     "actions": "Acciones",
-    "open": "abrir",
+    "open": "Abrir",
     "openNamed": "Abrir {{name}}",
     "add": "Agregar cuenta",
     "connected": "Conectada"
@@ -361,14 +357,14 @@
     "title": "Recomendación",
     "task": "Para",
     "model": "con el modelo",
-    "anyModel": "cualquiera",
+    "anyModel": "Cualquiera",
     "tasks": {
-      "general": "conversación general",
-      "planning": "planificación",
-      "implementation": "implementación",
-      "code_review": "revisión de código",
-      "debugging": "depuración",
-      "research": "investigación"
+      "general": "Conversación general",
+      "planning": "Planificación",
+      "implementation": "Implementación",
+      "code_review": "Revisión de código",
+      "debugging": "Depuración",
+      "research": "Investigación"
     },
     "nothing": "Ahora no se puede recomendar ninguna cuenta.",
     "others": "También: {{list}}",
@@ -389,7 +385,7 @@
       "other_model": "no tiene un límite para ese modelo"
     },
     "help": "El proveedor que va primero en cada tarea. Argos recomienda con reglas fijas en este PC y nunca cambia de cuenta.",
-    "noPreference": "sin preferencia"
+    "noPreference": "Sin preferencia"
   },
   "rule": {
     "title": "Cuándo recomendarla",
@@ -397,9 +393,9 @@
     "reserve": "Reserva (%)",
     "priority": "Prioridad",
     "priorities": {
-      "1": "usar primero",
-      "2": "normal",
-      "3": "usar al final"
+      "1": "Usar primero",
+      "2": "Normal",
+      "3": "Usar al final"
     }
   },
   "plan": {
@@ -408,16 +404,16 @@
     "name": "Nombre del plan",
     "kind": "Tipo",
     "kinds": {
-      "paid": "de pago",
-      "free": "gratuito",
-      "student": "de estudiante"
+      "paid": "De pago",
+      "free": "Gratuito",
+      "student": "De estudiante"
     },
     "price": "Precio",
     "currency": "Moneda (tres letras)",
     "billing": "Se paga",
     "billings": {
-      "monthly": "cada mes",
-      "yearly": "cada año"
+      "monthly": "Cada mes",
+      "yearly": "Cada año"
     },
     "renewsOn": "Fecha de renovación",
     "save": "Guardar",
@@ -443,9 +439,9 @@
     "history": "Historial",
     "step": "Por",
     "steps": {
-      "day": "día",
-      "week": "semana",
-      "month": "mes"
+      "day": "Día",
+      "week": "Semana",
+      "month": "Mes"
     },
     "use": "Uso",
     "useTitle": "Uso máximo del límite",

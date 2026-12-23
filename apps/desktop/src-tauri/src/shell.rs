@@ -111,6 +111,13 @@ pub(crate) fn open_dashboard(app: &AppHandle) -> tauri::Result<()> {
 fn show_when_loaded(window: WebviewWindow, payload: tauri::webview::PageLoadPayload<'_>) {
     if payload.event() == PageLoadEvent::Finished {
         report(window.show().and_then(|()| window.set_focus()));
+        // The dashboard says more than the popover, so both do not need to use memory.
+        if let (DASHBOARD, Some(popover)) = (
+            window.label(),
+            window.app_handle().get_webview_window(POPOVER),
+        ) {
+            report(popover.destroy());
+        }
     }
 }
 

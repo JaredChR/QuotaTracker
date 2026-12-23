@@ -1,8 +1,19 @@
+import {
+  ChartColumn,
+  Command,
+  CreditCard,
+  House,
+  type LucideIcon,
+  RefreshCw,
+  SlidersHorizontal,
+} from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { Button, ErrorState, FormError, Prompt } from "./components/console";
+import icon from "../icon.svg";
 import { type Action, Palette } from "./components/Palette";
+import { useProviderName } from "./components/quota";
+import { Button, ErrorState, FormError, NOTICE } from "./components/ui";
 import { UpdateNotice, useUpdates } from "./components/Updates";
 import type { AppInfo } from "./generated/AppInfo";
 import type { Overview } from "./generated/Overview";
@@ -14,11 +25,17 @@ import { AccountPage } from "./pages/AccountPage";
 import { AccountsPage } from "./pages/AccountsPage";
 import { AddAccountPage } from "./pages/AddAccountPage";
 import { InsightsPage } from "./pages/InsightsPage";
-import { OverviewPage, useProviderName } from "./pages/OverviewPage";
+import { OverviewPage } from "./pages/OverviewPage";
 import { Settings } from "./Settings";
 import { formatMoment, useNow } from "./time";
 
 const TABS = ["overview", "accounts", "insights", "settings"] as const;
+const ICONS: Record<(typeof TABS)[number], LucideIcon> = {
+  overview: House,
+  accounts: CreditCard,
+  insights: ChartColumn,
+  settings: SlidersHorizontal,
+};
 type Page = { name: (typeof TABS)[number] | "add" } | { name: "account"; id: string };
 
 /** The main window. */
@@ -98,7 +115,7 @@ export function App({ initial }: { initial: Preferences }) {
           },
           ...overview.accounts.map(({ id, provider, alias }) => ({
             id,
-            label: `${nameOf(provider)}/${alias}`,
+            label: `${nameOf(provider)} · ${alias}`,
             run: () => {
               open(id);
             },
@@ -107,33 +124,17 @@ export function App({ initial }: { initial: Preferences }) {
   ];
 
   return (
-    <div className="flex h-screen flex-col">
-      <header
-        ref={header}
-        className="flex min-h-11 items-center justify-between gap-4 border-b border-line px-5"
-      >
-        <Prompt page={title} />
-        {overview !== undefined && overview.accounts.some(({ manual }) => !manual) && (
-          <Button
-            primary
-            aria-keyshortcuts="Control+R"
-            disabled={syncing}
-            onClick={() => {
-              sync();
-            }}
-          >
-            {t("sync.all")}
-          </Button>
-        )}
-      </header>
-      <div className="flex min-h-0 flex-1 flex-col sm:flex-row">
-        <nav
-          aria-label={t("nav.label")}
-          className="flex shrink-0 flex-col gap-0.5 border-line p-2.5 max-sm:border-b sm:w-44 sm:border-r"
-        >
+    <div className="flex h-screen flex-col sm:flex-row">
+      <aside className="flex shrink-0 flex-col gap-5 border-line bg-side p-3 max-sm:border-b sm:w-50 sm:border-r sm:py-4">
+        <div className="flex items-center gap-2.5 px-1.5 max-sm:hidden">
+          <img src={icon} alt="" className="size-8 rounded-lg" />
+          <span className="font-display text-lg font-semibold">{t("app.name")}</span>
+        </div>
+        <nav aria-label={t("nav.label")} className="flex gap-1 max-sm:overflow-x-auto sm:flex-col">
           {TABS.map((name, index) => (
             <NavButton
               key={name}
+              Icon={ICONS[name]}
               text={t(`nav.${name}`)}
               news={name === "overview" ? (overview?.alerts.length ?? 0) : 0}
               digit={index + 1}
@@ -147,77 +148,118 @@ export function App({ initial }: { initial: Preferences }) {
             />
           ))}
         </nav>
-        <main className="flex min-w-0 flex-1 flex-col gap-6 overflow-y-auto p-5 sm:px-6">
-          {info !== undefined && info.storage !== "ready" ? (
-            <StorageError info={info} now={now} />
-          ) : (
-            failed && <ErrorState title={t("load.failedTitle")} body={t("load.failedBody")} />
+        <div className="mt-auto flex flex-col items-stretch gap-2 max-sm:hidden">
+          <button
+            type="button"
+            aria-keyshortcuts="Control+K"
+            className="flex min-h-9 cursor-pointer items-center gap-3 rounded-lg px-2.5 text-left text-muted hover:bg-raised hover:text-text"
+            onClick={() => {
+              setPalette(true);
+            }}
+          >
+            <Command aria-hidden="true" size={17} />
+            {t("palette.title")}
+            <Keys digit="K" />
+          </button>
+          {info !== undefined && (
+            <p className="px-2.5 text-xs text-muted">
+              {t("app.version", { version: info.version })}
+            </p>
           )}
-          {overview?.paused === true && page.name !== "settings" && (
-            <div role="status" className="flex flex-wrap items-center gap-2 border border-line p-2">
-              <span className="px-1.5">{t("monitoring.paused")}</span>
-              <Button onClick={() => void setMonitoringPaused(false).catch(() => undefined)}>
-                {t("monitoring.resume")}
-              </Button>
-            </div>
-          )}
-          {page.name !== "settings" && (
-            <UpdateNotice
-              updates={updates}
-              ask={page.name === "overview" && (overview?.accounts.length ?? 0) > 0}
-            />
-          )}
-          {page.name === "settings" ? (
-            <Settings
-              preferences={preferences}
-              updates={updates}
-              now={now}
-              onChange={setPreferences}
-            />
-          ) : overview === undefined ? (
-            !failed && <p role="status">{t("load.loading")}</p>
-          ) : page.name === "overview" ? (
-            <OverviewPage overview={overview} now={now} onOpen={open} onAdd={add} />
-          ) : page.name === "insights" ? (
-            <InsightsPage overview={overview} now={now} onAdd={add} />
-          ) : page.name === "add" ? (
-            <AddAccountPage
-              onAdded={open}
-              onCancel={() => {
-                go({ name: "accounts" });
-              }}
-            />
-          ) : account !== undefined ? (
-            <AccountPage
-              key={account.id}
-              account={account}
-              now={now}
-              syncing={syncing}
-              onSync={sync}
-              onBack={() => {
-                go({ name: "accounts" });
-              }}
-            />
-          ) : (
-            <AccountsPage overview={overview} onOpen={open} onAdd={add} />
-          )}
+        </div>
+      </aside>
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <header
+          ref={header}
+          className="flex min-h-17 w-full max-w-300 flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 py-3 sm:px-6"
+        >
+          <div className="min-w-0">
+            <h1
+              className="font-display text-2xl leading-tight font-semibold break-words"
+              tabIndex={-1}
+            >
+              {title}
+            </h1>
+            {overview !== undefined && page.name === "overview" && <Counts overview={overview} />}
+          </div>
+          <div className="ml-auto flex flex-wrap items-center justify-end gap-2.5">
+            <span role="status" className="text-[13px] text-muted">
+              {message}
+            </span>
+            {(page.name === "overview" || page.name === "accounts") &&
+              overview?.accounts.some(({ manual }) => !manual) === true && (
+                <Button
+                  look={page.name === "overview" ? "primary" : undefined}
+                  aria-keyshortcuts="Control+R"
+                  disabled={syncing}
+                  onClick={() => {
+                    sync();
+                  }}
+                >
+                  <RefreshCw aria-hidden="true" size={15} />
+                  {t("sync.all")}
+                </Button>
+              )}
+          </div>
+        </header>
+        <main className="min-h-0 flex-1 overflow-y-auto px-5 pt-1 pb-6 sm:px-6">
+          <div className="flex max-w-6xl flex-col gap-6">
+            {info !== undefined && info.storage !== "ready" ? (
+              <StorageError info={info} now={now} />
+            ) : (
+              failed && <ErrorState title={t("load.failedTitle")} body={t("load.failedBody")} />
+            )}
+            {overview?.paused === true && page.name !== "settings" && (
+              <div role="status" className={NOTICE}>
+                <span className="mr-auto">{t("monitoring.paused")}</span>
+                <Button onClick={() => void setMonitoringPaused(false).catch(() => undefined)}>
+                  {t("monitoring.resume")}
+                </Button>
+              </div>
+            )}
+            {page.name !== "settings" && (
+              <UpdateNotice
+                updates={updates}
+                ask={page.name === "overview" && (overview?.accounts.length ?? 0) > 0}
+              />
+            )}
+            {page.name === "settings" ? (
+              <Settings
+                preferences={preferences}
+                updates={updates}
+                now={now}
+                onChange={setPreferences}
+              />
+            ) : overview === undefined ? (
+              !failed && <p role="status">{t("load.loading")}</p>
+            ) : page.name === "overview" ? (
+              <OverviewPage overview={overview} now={now} onOpen={open} onAdd={add} />
+            ) : page.name === "insights" ? (
+              <InsightsPage overview={overview} now={now} onAdd={add} />
+            ) : page.name === "add" ? (
+              <AddAccountPage
+                onAdded={open}
+                onCancel={() => {
+                  go({ name: "accounts" });
+                }}
+              />
+            ) : account !== undefined ? (
+              <AccountPage
+                key={account.id}
+                account={account}
+                now={now}
+                syncing={syncing}
+                onSync={sync}
+                onBack={() => {
+                  go({ name: "accounts" });
+                }}
+              />
+            ) : (
+              <AccountsPage overview={overview} onOpen={open} onAdd={add} />
+            )}
+          </div>
         </main>
       </div>
-      <footer className="flex min-h-8 flex-wrap items-center justify-between gap-x-5 bg-raised px-5 text-xs">
-        <span className="flex flex-wrap gap-x-3">
-          {overview !== undefined && <Counts overview={overview} />}
-          <span role="status">{message}</span>
-        </span>
-        <span className="flex flex-wrap gap-x-4 text-muted">
-          {overview !== undefined && (
-            <>
-              <Hint letter="N" text={t("nav.add")} />
-              <Hint letter="K" text={t("palette.title")} />
-            </>
-          )}
-          {info !== undefined && t("app.version", { version: info.version })}
-        </span>
-      </footer>
       {palette && (
         <Palette
           actions={actions}
@@ -230,11 +272,15 @@ export function App({ initial }: { initial: Preferences }) {
   );
 }
 
-function Hint({ letter, text }: { letter: string; text: string }) {
+/** A shortcut, shown while its button is pointed at or has the focus. */
+function Keys({ digit }: { digit: string }) {
   return (
-    <span aria-hidden="true" className="max-sm:hidden">
-      <span className="text-accent">{`^${letter}`}</span> {text}
-    </span>
+    <kbd
+      aria-hidden="true"
+      className="ml-auto font-sans text-xs font-normal text-muted opacity-0 in-[button:focus-visible]:opacity-100 in-[button:hover]:opacity-100 max-sm:hidden"
+    >
+      {`Ctrl ${digit}`}
+    </kbd>
   );
 }
 
@@ -243,7 +289,7 @@ function Counts({ overview: { accounts } }: { overview: Overview }) {
   const levels = accounts.map(({ summary }) => levelOf(summary.left));
   const count = (level: string) => levels.filter((l) => l === level).length;
   return (
-    <>
+    <p className="flex flex-wrap gap-x-3 text-[13px] text-muted">
       <span>{t("status.accounts", { count: accounts.length })}</span>
       {count("exhausted") > 0 && (
         <span className="text-exhausted">
@@ -253,10 +299,8 @@ function Counts({ overview: { accounts } }: { overview: Overview }) {
       {count("critical") > 0 && (
         <span className="text-critical">{t("status.critical", { count: count("critical") })}</span>
       )}
-      {count("unknown") > 0 && (
-        <span className="text-muted">{t("status.unknown", { count: count("unknown") })}</span>
-      )}
-    </>
+      {count("unknown") > 0 && <span>{t("status.unknown", { count: count("unknown") })}</span>}
+    </p>
   );
 }
 
@@ -277,7 +321,7 @@ function StorageError({ info, now }: { info: AppInfo; now: number }) {
             </p>
             <FormError text={error} />
             <Button
-              primary
+              look="primary"
               disabled={busy}
               onClick={() => {
                 run(repairStorage);
@@ -293,12 +337,14 @@ function StorageError({ info, now }: { info: AppInfo; now: number }) {
 }
 
 function NavButton({
+  Icon,
   text,
   news,
   digit,
   current,
   onClick,
 }: {
+  Icon: LucideIcon;
   text: string;
   /** Alerts that wait on that page. */
   news: number;
@@ -312,24 +358,22 @@ function NavButton({
       type="button"
       aria-current={current ? "page" : undefined}
       aria-keyshortcuts={`Control+${String(digit)}`}
-      className={`flex min-h-8 cursor-pointer items-center justify-between gap-2 px-2.5 text-left lowercase hover:bg-raised ${current ? "bg-raised font-semibold text-accent" : ""}`}
+      className={`flex min-h-9 cursor-pointer items-center gap-3 rounded-lg px-2.5 text-left whitespace-nowrap hover:bg-raised max-sm:flex-1 max-sm:justify-center max-sm:gap-2 ${current ? "bg-raised font-semibold" : "text-muted hover:text-text"}`}
       onClick={onClick}
     >
-      <span>
-        <span aria-hidden="true" className="inline-block w-4">
-          {current ? ">" : ""}
+      <Icon
+        aria-hidden="true"
+        size={17}
+        className={`max-[480px]:hidden ${current ? "text-accent" : ""}`}
+      />
+      {text}
+      {news > 0 && (
+        <span className="rounded-full bg-accent px-1.5 text-xs leading-4.5 font-semibold text-on-accent">
+          <span aria-hidden="true">{news}</span>
+          <span className="sr-only">{t("alerts.count", { count: news })}</span>
         </span>
-        {text}
-        {news > 0 && (
-          <span className="ml-2 text-warn">
-            <span aria-hidden="true">{`!${String(news)}`}</span>
-            <span className="sr-only">{t("alerts.count", { count: news })}</span>
-          </span>
-        )}
-      </span>
-      <span aria-hidden="true" className="font-normal text-muted">
-        ^{digit}
-      </span>
+      )}
+      {news === 0 && <Keys digit={String(digit)} />}
     </button>
   );
 }

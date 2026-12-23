@@ -28,7 +28,8 @@ For the second account of a provider, sign in with the other account in the brow
 
 ## Read the numbers
 
-- **% left** is what remains of the tightest limit. "Unknown" means unknown, never 0% or 100%.
+- **% left** is what remains of each limit, and the bar shows the same. The tray panel shows the tightest one.
+  The time next to the round arrow is what is missing until the reset. "Unknown" means unknown, never 0% or 100%.
 - Each account shows the age of its values. "Stale" is old; "reset, waiting for sync" means that a limit started again
   and its new value has not arrived.
 - Claude has no schedule. Its values grow old when you do not use Claude Code.

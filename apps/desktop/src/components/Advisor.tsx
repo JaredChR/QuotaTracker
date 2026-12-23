@@ -9,9 +9,10 @@ import type { Task } from "../generated/Task";
 import { getAdvisor, recommend, setAdvisor } from "../ipc";
 import { PROVIDERS, providerName } from "../model";
 import { useCommand } from "../overview";
-import { useProviderName } from "../pages/OverviewPage";
 import { formatDuration } from "../time";
-import { Choice, FormError } from "./console";
+import { ProviderLogo } from "./ProviderLogo";
+import { useProviderName } from "./quota";
+import { Choice, FormError } from "./ui";
 
 const TASKS = [
   "general",
@@ -44,71 +45,93 @@ export function Advisor({ overview, now }: { overview: Overview; now: number }) 
     };
   }, [task, group, overview]);
 
+  const find = (id: string) => overview.accounts.find((a) => a.id === id);
   const label = (id: string) => {
-    const account = overview.accounts.find((a) => a.id === id);
-    return account === undefined ? "" : `${nameOf(account.provider)}/${account.alias}`;
+    const account = find(id);
+    return account === undefined ? "" : `${nameOf(account.provider)} · ${account.alias}`;
   };
-  const facts = ({ left, resetsAt }: ChoiceView) =>
-    [
-      left !== null &&
-        (left < 1 ? t("quota.almostNone") : t("quota.left", { percent: Math.floor(left) })),
-      resetsAt !== null &&
-        resetsAt > now &&
-        t("reset.in", { duration: formatDuration(resetsAt - now, i18n.language) }),
-    ]
-      .filter(Boolean)
-      .join(", ");
+  const leftText = (left: number) =>
+    left < 1 ? t("quota.almostNone") : t("quota.left", { percent: Math.floor(left) });
+  const resetText = ({ resetsAt }: ChoiceView) =>
+    resetsAt !== null &&
+    resetsAt > now &&
+    t("reset.in", { duration: formatDuration(resetsAt - now, i18n.language) });
+  const facts = (choice: ChoiceView) =>
+    [choice.left !== null && leftText(choice.left), resetText(choice)].filter(Boolean).join(", ");
   const [first, ...others] = advice?.best ?? [];
+  const best = first && find(first.account);
   const groups = advice?.groups ?? [];
   return (
-    <>
-      <div className="flex flex-wrap gap-x-6 gap-y-2">
-        <Choice
-          label={t("advisor.task")}
-          value={task}
-          options={TASKS.map((name) => [name, t(`advisor.tasks.${name}`)])}
-          onChange={setTask}
-        />
-        {(groups.length > 0 || group !== "") && (
+    <section className="flex flex-col gap-3 rounded-2xl border border-accent/30 bg-hero px-5 py-4">
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+        <h2 className="text-[15px] font-semibold">{t("advisor.title")}</h2>
+        <div className="flex flex-wrap gap-x-5 gap-y-2">
           <Choice
-            label={t("advisor.model")}
-            value={group}
-            options={[
-              ["", t("advisor.anyModel")],
-              ...[...new Set([...groups, group])]
-                .filter((name) => name !== "")
-                .map((name): [string, string] => [name, name]),
-            ]}
-            onChange={setGroup}
+            label={t("advisor.task")}
+            value={task}
+            options={TASKS.map((name) => [name, t(`advisor.tasks.${name}`)])}
+            onChange={setTask}
           />
-        )}
+          {(groups.length > 0 || group !== "") && (
+            <Choice
+              label={t("advisor.model")}
+              value={group}
+              options={[
+                ["", t("advisor.anyModel")],
+                ...[...new Set([...groups, group])]
+                  .filter((name) => name !== "")
+                  .map((name): [string, string] => [name, name]),
+              ]}
+              onChange={setGroup}
+            />
+          )}
+        </div>
       </div>
-      {advice !== undefined && (
-        <div className="flex flex-col gap-1">
-          <p role="status">
-            {first === undefined ? (
-              t("advisor.nothing")
-            ) : (
-              <>
-                <strong className="break-words text-accent">{label(first.account)}</strong>
-                {`: ${facts(first)}. `}
-                {advice.reasons.map((reason) => t(`advisor.reasons.${reason}`)).join(" ")}
-              </>
-            )}
-          </p>
+      {/* The space is kept while the answer comes, so that nothing jumps. */}
+      <div role="status" className="flex min-h-14 flex-wrap items-center gap-x-4 gap-y-3">
+        {advice !== undefined &&
+          (first === undefined || best === undefined ? (
+            <p>{t("advisor.nothing")}</p>
+          ) : (
+            <>
+              <ProviderLogo provider={best.provider} size="large" />
+              <div className="min-w-0 flex-[1_1_220px]">
+                <p className="font-display text-[22px] leading-tight font-semibold break-words">
+                  {best.alias}
+                </p>
+                <p className="text-muted">{nameOf(best.provider)}</p>
+                {advice.reasons.length > 0 && (
+                  <p className="mt-1">
+                    {advice.reasons.map((reason) => t(`advisor.reasons.${reason}`)).join(" ")}
+                  </p>
+                )}
+              </div>
+              <div className="sm:text-right">
+                {first.left !== null && (
+                  <p className="font-display text-[32px] leading-none font-semibold text-accent">
+                    {leftText(first.left)}
+                  </p>
+                )}
+                <p className="mt-1 text-muted">{resetText(first)}</p>
+              </div>
+            </>
+          ))}
+      </div>
+      {advice !== undefined && (others.length > 0 || advice.skipped.length > 0) && (
+        <div className="flex flex-wrap justify-between gap-x-6 gap-y-1 border-t border-accent/20 pt-2.5 text-[13px] text-muted">
           {others.length > 0 && (
-            <p className="text-muted">
+            <p>
               {t("advisor.others", {
-                list: others.map((o) => `${label(o.account)} (${facts(o)})`).join(" · "),
+                list: others.map((o) => `${label(o.account)} (${facts(o)})`).join(", "),
               })}
             </p>
           )}
           {advice.skipped.length > 0 && (
             <details>
-              <summary className="cursor-pointer text-muted">
+              <summary className="cursor-pointer">
                 {t("advisor.skipped", { count: advice.skipped.length })}
               </summary>
-              <ul>
+              <ul className="mt-1">
                 {advice.skipped.map(({ account, why }) => (
                   <li key={account}>{`${label(account)}: ${t(`advisor.why.${why}`)}`}</li>
                 ))}
@@ -117,7 +140,7 @@ export function Advisor({ overview, now }: { overview: Overview; now: number }) 
           )}
         </div>
       )}
-    </>
+    </section>
   );
 }
 

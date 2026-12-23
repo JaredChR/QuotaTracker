@@ -1,16 +1,17 @@
+import { ArrowLeft } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { Button, Field, FormError, INPUT, Section } from "../components/console";
+import { Button, Field, FormError, INPUT, Section } from "../components/ui";
 import { ManualForm } from "../components/ManualForm";
-import { SourceBadge } from "../components/quota";
+import { ProviderLogo } from "../components/ProviderLogo";
+import { SourceBadge, useProviderName } from "../components/quota";
 import { WaitingForBrowser } from "../components/SignIn";
 import { StatusLineChange } from "../components/StatusLineChange";
 import type { ManualLimit } from "../generated/ManualLimit";
 import { addManualAccount, connectLocal, connectWithBrowser, connectWithKey } from "../ipc";
 import { type Automatic, connectionOf } from "../model";
 import { useCommand } from "../overview";
-import { useProviderName } from "./OverviewPage";
 
 const PROVIDERS = [
   "anthropic-claude",
@@ -55,24 +56,34 @@ export function AddAccountPage({ onAdded, onCancel }: Props) {
     return (
       <>
         <div>
-          <Button onClick={onCancel}>{t("add.cancel")}</Button>
+          <Button look="plain" className="-ml-3" onClick={onCancel}>
+            <ArrowLeft aria-hidden="true" size={15} />
+            {t("add.cancel")}
+          </Button>
         </div>
-        <Section title={t("add.chooseProvider")}>
-          <ul className="flex flex-col items-start gap-3">
+        <Section title={t("add.chooseProvider")} bare>
+          <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,300px),1fr))] gap-3">
             {PROVIDERS.map((name) => (
-              <li key={name}>
-                <Button
-                  primary
-                  aria-describedby={`about-${name}`}
-                  onClick={() => {
-                    setProvider(name);
-                  }}
-                >
-                  {nameOf(name)}
-                </Button>
-                <p id={`about-${name}`} className="px-1.5 text-muted">
-                  {t(`add.about.${name}`)}
-                </p>
+              <li
+                key={name}
+                className="relative flex gap-3.5 rounded-xl border border-line bg-card p-4 focus-within:border-line-strong hover:border-line-strong"
+              >
+                <ProviderLogo provider={name} />
+                <div className="min-w-0">
+                  <button
+                    type="button"
+                    aria-describedby={`about-${name}`}
+                    className="cursor-pointer text-left font-semibold after:absolute after:inset-0 after:rounded-xl"
+                    onClick={() => {
+                      setProvider(name);
+                    }}
+                  >
+                    {nameOf(name)}
+                  </button>
+                  <p id={`about-${name}`} className="mt-0.5 text-[13px] text-muted">
+                    {t(`add.about.${name}`)}
+                  </p>
+                </div>
               </li>
             ))}
           </ul>
@@ -80,22 +91,28 @@ export function AddAccountPage({ onAdded, onCancel }: Props) {
       </>
     );
   return (
-    <>
+    <div className="flex max-w-3xl flex-col gap-6">
       <div>
         <Button
+          look="plain"
+          className="-ml-3"
           onClick={() => {
             setProvider(undefined);
           }}
         >
+          <ArrowLeft aria-hidden="true" size={15} />
           {t("add.back")}
         </Button>
       </div>
       <Section title={nameOf(provider)}>
-        <SourceBadge source={isAutomatic(provider) ? "official" : "manual"} />
+        <div className="flex items-center gap-3">
+          <ProviderLogo provider={provider} />
+          <SourceBadge source={isAutomatic(provider) ? "official" : "manual"} />
+        </div>
         <p className="max-w-prose">{t(`add.explain.${provider}`)}</p>
         <Connect key={provider} provider={provider} onAdded={onAdded} />
       </Section>
-    </>
+    </div>
   );
 }
 
@@ -154,7 +171,9 @@ function Connect({ provider, onAdded }: { provider: Provider; onAdded: (id: stri
     >
       {name}
       {notice !== undefined && (
-        <p className="max-w-prose border border-line-strong p-3">{t(`add.notice.${notice}`)}</p>
+        <p className="max-w-prose rounded-lg border border-line bg-bg p-3">
+          {t(`add.notice.${notice}`)}
+        </p>
       )}
       {connection === "status_line" && <StatusLineChange onReady={onReady} />}
       <p className="max-w-prose text-muted">{t(`add.help.${provider}`)}</p>
@@ -167,7 +186,7 @@ function Connect({ provider, onAdded }: { provider: Provider; onAdded: (id: stri
       {connection === "browser" && busy ? (
         <WaitingForBrowser />
       ) : (
-        <Button type="submit" primary disabled={busy || !ready}>
+        <Button type="submit" look="primary" disabled={busy || !ready}>
           {t(`add.connect.${connection}`)}
         </Button>
       )}

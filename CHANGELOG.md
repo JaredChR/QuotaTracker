@@ -14,9 +14,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - Sync engine with limits for every provider, and a runner that starts official CLIs in a restricted environment and
   never leaves a process behind.
 - OpenCode Go: reads the 5-hour, weekly and monthly limits of each account.
-- Tray icon with a small panel, main window with a console look, dark and light themes, and a choice of theme and
+- Tray icon with a small panel, main window, dark and light themes, and a choice of theme and
   language.
-- Overview that shows which account to use now and which limit resets next. Accounts can be added, renamed, paused,
+- Overview with a card for each account, the recommended one on top, and the limits that reset next. Each provider has
+  its logo. Accounts can be added, renamed, paused,
   synced and deleted, also with the keyboard only.
 - Manual accounts for Gemini on the web and any other provider, with the age of each value.
 - Codex: reads the 5-hour and weekly limits through the official CLI, with a separate session for each account.

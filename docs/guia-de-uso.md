@@ -28,7 +28,8 @@ Para la segunda cuenta de un proveedor, entra con la otra cuenta en el navegador
 
 ## Leer los números
 
-- **% libre** es lo que queda del límite más ajustado. "Desconocido" es desconocido, nunca 0% ni 100%.
+- **% libre** es lo que queda de cada límite, y la barra muestra lo mismo. El panel de la bandeja muestra el más ajustado.
+  El tiempo junto a la flecha circular es lo que falta para el reset. "Desconocido" es desconocido, nunca 0% ni 100%.
 - Cada cuenta muestra la antigüedad de sus valores. Si un límite ya se restableció y su valor nuevo no ha llegado, lo dice.
 - Claude no tiene horario de consulta. Sus valores envejecen si no usas Claude Code.
 

@@ -75,7 +75,7 @@ describe("nextRenewal", () => {
 describe("calendar", () => {
   it("has known resets and renewals in order, and no reset that passed", () => {
     const now = Date.now();
-    const accounts = SAMPLE(now).flatMap(({ accounts: list }) => list);
+    const accounts = SAMPLE(now);
     const first = accounts[0]?.id ?? "";
     const tomorrow = new Date(now + 24 * 3_600_000);
     const text = [tomorrow.getFullYear(), tomorrow.getMonth() + 1, tomorrow.getDate()]

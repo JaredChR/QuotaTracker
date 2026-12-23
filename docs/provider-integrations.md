@@ -141,7 +141,7 @@ other product.
 3. Add redacted fixtures and contract tests.
 4. Register it. No change in `core-domain`, `app-core` or `storage` should be needed; if one is,
    write an ADR.
-5. Add en/es strings and update this document.
+5. Add its logo to `ProviderLogo.tsx` when its licence allows it, en/es strings, and update this document.
 
 ## Detecting breakage
 

@@ -5,7 +5,7 @@ import type { AlertSettings as Settings } from "../generated/AlertSettings";
 import type { Quiet } from "../generated/Quiet";
 import { getAlertSettings, setAlertSettings } from "../ipc";
 import { useCommand } from "../overview";
-import { FormError, INPUT } from "./console";
+import { FormError, INPUT, Switch } from "./ui";
 
 const THRESHOLDS = [50, 75, 90, 100];
 const NIGHT: Quiet = { from: 22 * 60, to: 8 * 60 };
@@ -40,18 +40,7 @@ export function AlertSettings() {
     );
   };
   const check = (label: string, checked: boolean, onChange: (checked: boolean) => void) => (
-    <label key={label} className="flex items-center gap-2">
-      <input
-        type="checkbox"
-        className="size-4 accent-accent"
-        disabled={busy}
-        checked={checked}
-        onChange={(event) => {
-          onChange(event.target.checked);
-        }}
-      />
-      {label}
-    </label>
+    <Switch label={label} disabled={busy} checked={checked} onChange={onChange} />
   );
   const time = (side: keyof Quiet, quiet: Quiet) => (
     <label className="flex items-center gap-2">
@@ -74,15 +63,30 @@ export function AlertSettings() {
         save({ notify });
       })}
       <p className="max-w-prose text-muted">{t("alerts.notifyHelp")}</p>
-      <fieldset className="flex flex-wrap items-center gap-x-4 gap-y-1">
-        <legend className="float-left mr-4">{t("alerts.used")}</legend>
-        {THRESHOLDS.map((percent) =>
-          check(t("alerts.percent", { percent }), thresholds.includes(percent), (on) => {
-            save({
-              thresholds: THRESHOLDS.filter((p) => (p === percent ? on : thresholds.includes(p))),
-            });
-          }),
-        )}
+      <fieldset className="flex flex-wrap items-center gap-2">
+        <legend className="float-left mr-auto">{t("alerts.used")}</legend>
+        {THRESHOLDS.map((percent) => (
+          <label
+            key={percent}
+            className="flex min-h-8 cursor-pointer items-center gap-2 rounded-lg border border-line bg-bg px-2.5"
+          >
+            <input
+              type="checkbox"
+              className="size-4 accent-accent"
+              disabled={busy}
+              checked={thresholds.includes(percent)}
+              onChange={(event) => {
+                const on = event.target.checked;
+                save({
+                  thresholds: THRESHOLDS.filter((p) =>
+                    p === percent ? on : thresholds.includes(p),
+                  ),
+                });
+              }}
+            />
+            {t("alerts.percent", { percent })}
+          </label>
+        ))}
       </fieldset>
       {check(t("alerts.resets"), settings.resets, (resets) => {
         save({ resets });

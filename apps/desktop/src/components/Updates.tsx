@@ -11,7 +11,7 @@ import {
 } from "../ipc";
 import { useCommand } from "../overview";
 import { formatMoment } from "../time";
-import { Button, FormError } from "./console";
+import { Button, FormError, NOTICE, Switch } from "./ui";
 
 /** What is known about new versions, and how to change the daily check. */
 export function useUpdates() {
@@ -53,7 +53,7 @@ function Install({ version }: { version: string }) {
   return (
     <>
       <Button
-        primary
+        look="primary"
         disabled={busy}
         onClick={() => {
           run(installUpdate);
@@ -67,8 +67,6 @@ function Install({ version }: { version: string }) {
   );
 }
 
-const NOTICE = "flex flex-wrap items-center gap-2 border border-line p-2";
-
 /** Asks once whether to look for new versions. Later it only appears when there is one. */
 export function UpdateNotice({ updates, ask }: { updates: Updates; ask: boolean }) {
   const { t } = useTranslation();
@@ -77,7 +75,7 @@ export function UpdateNotice({ updates, ask }: { updates: Updates; ask: boolean 
   if (view?.available != null)
     return (
       <div className={NOTICE}>
-        <span role="status" className="px-1.5">
+        <span role="status" className="mr-auto">
           {t("updates.available", { version: view.available })}
         </span>
         <Install version={view.available} />
@@ -86,7 +84,7 @@ export function UpdateNotice({ updates, ask }: { updates: Updates; ask: boolean 
   if (!ask || view?.automatic !== null) return null;
   return (
     <div role="group" aria-label={t("updates.title")} className={NOTICE}>
-      <span className="px-1.5">{t("updates.ask")}</span>
+      <span className="mr-auto">{t("updates.ask")}</span>
       {([true, false] as const).map((answer) => (
         <Button
           key={String(answer)}
@@ -111,21 +109,15 @@ export function UpdateSettings({ updates, now }: { updates: Updates; now: number
   if (view === undefined) return null;
   return (
     <>
-      <label className="flex items-center gap-2">
-        <input
-          type="checkbox"
-          className="size-4 accent-accent"
-          disabled={automatic.busy}
-          checked={view.automatic === true}
-          onChange={(event) => {
-            automatic.setAutomatic(event.target.checked);
-          }}
-        />
-        {t("updates.automatic")}
-      </label>
+      <Switch
+        label={t("updates.automatic")}
+        disabled={automatic.busy}
+        checked={view.automatic === true}
+        onChange={automatic.setAutomatic}
+      />
       <FormError text={automatic.error} />
       <p className="max-w-prose text-muted">{t("updates.privacy")}</p>
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-3">
         <Button
           disabled={check.busy}
           onClick={() => {

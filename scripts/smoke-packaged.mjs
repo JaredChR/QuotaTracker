@@ -92,7 +92,7 @@ for (let i = 0; i < 100 && !text.includes(version); i++) {
 const checks = {
   "page has a heading": await evaluate("document.querySelector('h1')?.innerText.length > 0"),
   "version arrived through IPC": text.includes(version),
-  "styles are applied": await evaluate("getComputedStyle(document.querySelector('main')).display === 'flex'"),
+  "styles are applied": await evaluate("getComputedStyle(document.body).fontSize === '14px'"),
   "nothing overflows the window": await evaluate("document.documentElement.scrollHeight <= innerHeight"),
   "the theme follows the preference": await evaluate(`(async () => {
     const color = async (theme) => {
@@ -101,7 +101,7 @@ const checks = {
       return getComputedStyle(document.body).backgroundColor;
     };
     const [light, dark] = [await color("light"), await color("dark")];
-    return light === "rgb(244, 247, 245)" && dark === "rgb(7, 10, 8)";
+    return light === "rgb(245, 248, 246)" && dark === "rgb(16, 21, 18)";
   })()`),
   "invalid preferences are refused":
     (await evaluate(

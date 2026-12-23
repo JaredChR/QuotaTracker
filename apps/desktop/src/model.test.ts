@@ -2,12 +2,12 @@ import { describe, expect, it } from "vitest";
 
 import { SAMPLE } from "../dev/sample";
 import type { AccountView } from "./generated/AccountView";
-import { nextResets, usableNow } from "./model";
+import { nextResets } from "./model";
 
 const NOW = Date.UTC(2026, 0, 1);
 
 function account(id: string, left: number | null, resetIn: number | null): AccountView {
-  const template = SAMPLE(NOW)[0]?.accounts[0];
+  const template = SAMPLE(NOW)[0];
   if (!template) throw new Error("the sample has an account");
   const reset = resetIn === null ? null : { at: NOW + resetIn, approximate: false };
   return {
@@ -17,24 +17,6 @@ function account(id: string, left: number | null, resetIn: number | null): Accou
     summary: { left, window: "w", resetsAt: null, incomplete: false },
   };
 }
-
-const ids = (accounts: AccountView[]) => accounts.map(({ id }) => id);
-
-describe("usableNow", () => {
-  it("gives the first account of each provider and never compares providers", () => {
-    const other = { ...account("c", 5, null), provider: "manual" };
-    expect(ids(usableNow([account("a", 40, null), account("b", 90, null), other]))).toEqual([
-      "a",
-      "c",
-    ]);
-  });
-
-  it("leaves out paused, used up and unknown accounts", () => {
-    expect(usableNow([{ ...account("a", 40, null), paused: true }])).toEqual([]);
-    expect(usableNow([account("a", 0, null)])).toEqual([]);
-    expect(usableNow([account("a", null, null)])).toEqual([]);
-  });
-});
 
 describe("nextResets", () => {
   it("sorts the resets that give something back", () => {

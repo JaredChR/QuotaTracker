@@ -4,9 +4,9 @@ import type { AlertView } from "../generated/AlertView";
 import type { Overview } from "../generated/Overview";
 import type { WindowName } from "../generated/WindowName";
 import { dismissAlerts } from "../ipc";
-import { providerName } from "../model";
 import { formatDuration } from "../time";
-import { Button, Section } from "./console";
+import { AccountName } from "./quota";
+import { Button, Section } from "./ui";
 
 const SHOWN = 6;
 const COLOR = {
@@ -29,30 +29,34 @@ export function Alerts({ overview: { alerts, accounts }, now, onOpen }: Props) {
   const sentence = useSentence();
   if (alerts.length === 0) return null;
   return (
-    <Section title={t("alerts.title")}>
-      <ul className="flex flex-col gap-1">
+    <Section
+      title={t("alerts.title")}
+      action={
+        <Button look="plain" onClick={() => void dismissAlerts().catch(() => undefined)}>
+          {t("alerts.dismiss")}
+        </Button>
+      }
+    >
+      <ul className="flex flex-col gap-2.5">
         {alerts.slice(0, SHOWN).map((alert) => {
           const account = accounts.find(({ id }) => id === alert.account);
           if (account === undefined) return null;
           return (
             <li
               key={`${alert.account} ${alert.kind} ${String(alert.at)} ${sentence(alert)}`}
-              className="flex flex-wrap items-baseline gap-x-3"
+              className="flex flex-wrap items-center gap-x-3 gap-y-0.5"
             >
               <button
                 type="button"
-                className="cursor-pointer text-left break-words hover:underline"
+                className="max-w-full cursor-pointer text-left font-semibold hover:underline"
                 onClick={() => {
                   onOpen(alert.account);
                 }}
               >
-                <span className="text-muted">
-                  {providerName(account.provider) ?? t("provider.other")}/
-                </span>
-                {account.alias}
+                <AccountName account={account} />
               </button>
               <span className={COLOR[alert.kind]}>{sentence(alert)}</span>
-              <span className="text-xs text-muted">
+              <span className="ml-auto text-xs text-muted">
                 {t("fresh.ago", { age: formatDuration(now - alert.at, i18n.language) })}
               </span>
             </li>
@@ -62,11 +66,6 @@ export function Alerts({ overview: { alerts, accounts }, now, onOpen }: Props) {
       {alerts.length > SHOWN && (
         <p className="text-muted">{t("notice.more", { count: alerts.length - SHOWN })}</p>
       )}
-      <div>
-        <Button onClick={() => void dismissAlerts().catch(() => undefined)}>
-          {t("alerts.dismiss")}
-        </Button>
-      </div>
     </Section>
   );
 }

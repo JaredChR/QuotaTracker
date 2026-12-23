@@ -57,8 +57,18 @@ function web() {
     }));
 }
 
+/** Files that were copied into the project instead of installed. */
+const copied = [
+  {
+    name: "@lobehub/icons-static-svg 1.107.0 (provider logos)",
+    license: "MIT",
+    url: "https://github.com/lobehub/lobe-icons",
+    texts: texts("apps/desktop/src/logos"),
+  },
+];
+
 const output = process.argv[2];
-const all = [...rust(), ...web()].sort((a, b) => a.name.localeCompare(b.name));
+const all = [...rust(), ...web(), ...copied].sort((a, b) => a.name.localeCompare(b.name));
 const unknown = all.filter((p) => p.texts.length === 0 && !p.license);
 if (output === undefined || unknown.length > 0) {
   console.error(output === undefined ? "Give the output file" : `No licence: ${unknown.map((p) => p.name)}`);

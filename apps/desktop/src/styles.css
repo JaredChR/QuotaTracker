@@ -3,44 +3,59 @@
 /* Windows decides the scheme from the theme that the user chose, so there is one source of truth. */
 :root {
   color-scheme: light dark;
-  --bg: light-dark(#f4f7f5, #070a08);
-  --raised: light-dark(#e2eae4, #18211c);
-  --line: light-dark(#c3cfc7, #223029);
-  --line-strong: light-dark(#66786d, #6b7f73);
-  --text: light-dark(#122018, #dcebe1);
-  --muted: light-dark(#475a4e, #8fa398);
+  --side: light-dark(#eef3f0, #0b0f0d);
+  --bg: light-dark(#f5f8f6, #101512);
+  --card: light-dark(#ffffff, #161d19);
+  --raised: light-dark(#dde8e1, #202a25);
+  --hero: light-dark(#dcf1e5, #142e24);
+  --line: light-dark(#d3ddd7, #28332d);
+  --line-strong: light-dark(#66786d, #75897d);
+  --text: light-dark(#122018, #edf4ef);
+  --muted: light-dark(#475a4e, #9dafa5);
   --accent: light-dark(#0b6340, #5ee0a8);
+  --accent-strong: light-dark(#084b30, #86ecc0);
+  --on-accent: light-dark(#ffffff, #06281a);
   --quota-ok: light-dark(#0b6340, #5ee0a8);
   --quota-warn: light-dark(#744700, #f2b84b);
   --quota-critical: light-dark(#a02f0c, #ff8a5c);
-  --quota-exhausted: light-dark(#9b103c, #ff6f91);
-  --quota-unknown: light-dark(#475a4e, #8fa398);
+  --quota-exhausted: light-dark(#9b103c, #ff7d9c);
+  --quota-unknown: light-dark(#475a4e, #9dafa5);
 }
 
 @theme inline {
   --color-*: initial;
+  --color-transparent: transparent;
+  --color-side: var(--side);
   --color-bg: var(--bg);
+  --color-card: var(--card);
   --color-raised: var(--raised);
+  --color-hero: var(--hero);
   --color-line: var(--line);
   --color-line-strong: var(--line-strong);
   --color-text: var(--text);
   --color-muted: var(--muted);
   --color-accent: var(--accent);
+  --color-accent-strong: var(--accent-strong);
+  --color-on-accent: var(--on-accent);
   --color-ok: var(--quota-ok);
   --color-warn: var(--quota-warn);
   --color-critical: var(--quota-critical);
   --color-exhausted: var(--quota-exhausted);
   --color-unknown: var(--quota-unknown);
+  /* Both fonts come with Windows 11. */
+  --font-display: "Segoe UI Variable Display", "Segoe UI", sans-serif;
+  --font-mono: "Cascadia Mono", Consolas, monospace;
 }
 
 body {
   background: var(--bg);
   color: var(--text);
-  /* Cascadia Mono comes with Windows 11. */
   font:
-    13px/1.5 "Cascadia Mono",
-    Consolas,
-    monospace;
+    14px/1.45 "Segoe UI Variable Text",
+    "Segoe UI",
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  scrollbar-color: var(--line-strong) transparent;
 }
 
 :focus-visible {
@@ -53,9 +68,9 @@ h1:focus-visible {
   outline: none;
 }
 
-/* The palette would cut a ring outside its field. */
+/* The field of the palette always has the focus while it is open, and its cursor shows it. */
 dialog input:focus-visible {
-  outline-offset: -2px;
+  outline: none;
 }
 
 .quota-unknown-bar {
@@ -63,7 +78,46 @@ dialog input:focus-visible {
   background: repeating-linear-gradient(135deg, transparent 0 5px, var(--line-strong) 5px 6px);
 }
 
-/* High contrast replaces backgrounds, which would hide the bars. */
+.switch {
+  appearance: none;
+  position: relative;
+  flex: none;
+  width: 38px;
+  height: 22px;
+  border: 1px solid var(--line-strong);
+  border-radius: 11px;
+  background: var(--raised);
+  cursor: inherit;
+}
+.switch::before {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 14px;
+  height: 14px;
+  border-radius: 7px;
+  background: var(--muted);
+}
+.switch:checked {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+.switch:checked::before {
+  left: 19px;
+  background: var(--on-accent);
+}
+.switch:disabled {
+  opacity: 0.6;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .switch::before {
+    transition: left 120ms;
+  }
+}
+
+/* High contrast replaces backgrounds, which would hide the bars and the switches. */
 @media (forced-colors: active) {
   .quota-bar {
     border: 1px solid CanvasText;
@@ -71,6 +125,14 @@ dialog input:focus-visible {
   .quota-fill {
     forced-color-adjust: none;
     background: CanvasText;
+  }
+  .switch {
+    appearance: auto;
+    width: 16px;
+    height: 16px;
+  }
+  .switch::before {
+    content: none;
   }
 }
 

@@ -17,7 +17,7 @@ vi.mock("./ipc");
 
 const initial: Preferences = { theme: "dark", language: "auto" };
 const info: AppInfo = { version: "1.2.3", storage: "ready", backupAt: null };
-const all = () => SAMPLE(Date.now()).flatMap(({ accounts }) => accounts);
+const all = () => SAMPLE(Date.now());
 let accounts: AccountView[] = [];
 let alerts: AlertView[] = [];
 let changed = () => {
@@ -104,7 +104,7 @@ describe("App", () => {
     await start();
     const section = (name: string) =>
       within(screen.getByRole("heading", { name }).closest("section") ?? document.body);
-    expect(section("Use now").getByText("41% left")).toBeDefined();
+    expect(section("Accounts").getByText("41% left")).toBeDefined();
     const resets = section("Next resets").getAllByRole("listitem");
     expect(resets.map((item) => item.textContent)).toEqual([
       expect.stringContaining("Study38"),
@@ -371,7 +371,9 @@ describe("adding an account", () => {
       groups: ["Gemini"],
     });
     await start();
-    expect(await screen.findByText(/68% left, resets in 1 hr/)).toBeDefined();
+    expect(await screen.findByText("resets in 1 hr")).toBeDefined();
+    // In the recommendation and on its card.
+    expect(screen.getAllByText("68% left")).toHaveLength(2);
     expect(screen.getByText(/You prefer this provider.*It has more left/)).toBeDefined();
     expect(screen.getByText(/^Also: .*<1% left/)).toBeDefined();
     expect(screen.getByText(/only your reserve is left/)).toBeDefined();
@@ -421,7 +423,7 @@ describe("adding an account", () => {
     expect(rows.at(-1)?.textContent).toContain("59%, used up 2 times");
     expect(rows.at(-2)?.textContent).toContain("no data");
     expect(within(hours ?? document.body).getByText("75%")).toBeDefined();
-    expect(screen.getByText("Plus · student")).toBeDefined();
+    expect(screen.getByText("Plus · Student")).toBeDefined();
     expect(screen.getByText("Total: $19.99 a month, $239.88 a year")).toBeDefined();
     await expectAccessible();
 
@@ -488,8 +490,8 @@ describe("adding an account", () => {
     vi.mocked(ipc.setAdvisor).mockResolvedValue(undefined);
     await start();
     press("4");
-    await screen.findByLabelText("planning");
-    type("planning", "openai-codex");
+    await screen.findByLabelText("Planning");
+    type("Planning", "openai-codex");
     await waitFor(() => {
       expect(ipc.setAdvisor).toHaveBeenCalledWith([{ task: "planning", provider: "openai-codex" }]);
     });
@@ -595,11 +597,11 @@ describe("adding an account", () => {
 describe("one account", () => {
   it("leads from an invalid key to the account that needs a new one", async () => {
     accounts = all().map((account) =>
-      account.alias === "Study" ? { ...account, error: "auth_expired" } : account,
+      account.alias === "Second" ? { ...account, error: "auth_expired" } : account,
     );
     await start();
-    fireEvent.click(button("Change the key of Study"));
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toContain("Study");
+    fireEvent.click(button("Change the key of Second"));
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toContain("Second");
     expect(button("Change key")).toBeDefined();
   });
 
@@ -655,15 +657,15 @@ describe("one account", () => {
   it("renames, pauses and replaces the key", async () => {
     vi.mocked(ipc.updateAccount).mockResolvedValue(undefined);
     vi.mocked(ipc.replaceKey).mockRejectedValue("cancelled");
-    await openAccount("Personal");
+    await openAccount("Second");
     fireEvent.click(button("Pause"));
-    expect(ipc.updateAccount).toHaveBeenLastCalledWith("personal", "Personal", true);
+    expect(ipc.updateAccount).toHaveBeenLastCalledWith("second", "Second", true);
     fireEvent.change(screen.getByLabelText("Account name"), { target: { value: "Home" } });
     fireEvent.click(button("Save name"));
-    expect(ipc.updateAccount).toHaveBeenLastCalledWith("personal", "Home", false);
+    expect(ipc.updateAccount).toHaveBeenLastCalledWith("second", "Home", false);
     await waitFor(() => {
       fireEvent.click(button("Change key"));
-      expect(ipc.replaceKey).toHaveBeenCalledWith("personal");
+      expect(ipc.replaceKey).toHaveBeenCalledWith("second");
     });
     expect(await screen.findByText(/You cancelled/)).toBeDefined();
   });
@@ -757,7 +759,7 @@ describe("Popover", () => {
     const line = (name: string) => screen.getByText(name).closest("li")?.textContent;
     expect(line("Personal")).toContain("41% left");
     expect(line("Study")).toContain("Used up");
-    expect(line("Antigravity")).toContain("Unknown");
+    expect(line("Google")).toContain("Unknown");
     fireEvent.click(button("Pause"));
     expect(ipc.setMonitoringPaused).toHaveBeenCalledWith(true);
     await expectAccessible();

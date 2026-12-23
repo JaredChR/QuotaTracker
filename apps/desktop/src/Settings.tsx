@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 
 import { AdvisorSettings } from "./components/Advisor";
 import { AlertSettings } from "./components/AlertSettings";
-import { Choice, FormError, Section } from "./components/console";
+import { Choice, FormError, Section, Switch } from "./components/ui";
 import { UpdateSettings, type useUpdates } from "./components/Updates";
 import type { Preferences } from "./generated/Preferences";
 import { changeLocale } from "./i18n";
@@ -37,7 +37,7 @@ export function Settings({ preferences, updates, now, onChange }: Props) {
   };
 
   return (
-    <>
+    <div className="flex max-w-3xl flex-col gap-6">
       <Section title={t("settings.appearance")}>
         <Choice
           label={t("settings.theme")}
@@ -51,7 +51,10 @@ export function Settings({ preferences, updates, now, onChange }: Props) {
           options={LANGUAGES.map((language) => [language, t(`settings.languages.${language}`)])}
           onChange={(language) => void save({ language })}
         />
-        <p role="status" className={result === "failed" ? "text-critical" : "text-muted"}>
+        <p
+          role="status"
+          className={`empty:hidden ${result === "failed" ? "text-critical" : "text-muted"}`}
+        >
           {result !== undefined && t(`settings.${result}`)}
         </p>
       </Section>
@@ -67,7 +70,7 @@ export function Settings({ preferences, updates, now, onChange }: Props) {
       <Section title={t("updates.title")}>
         <UpdateSettings updates={updates} now={now} />
       </Section>
-    </>
+    </div>
   );
 }
 
@@ -81,24 +84,19 @@ function Autostart() {
   }, []);
   return (
     <>
-      <label className="flex items-center gap-2">
-        <input
-          type="checkbox"
-          className="size-4 accent-accent"
-          disabled={busy || enabled === undefined}
-          checked={enabled ?? false}
-          onChange={(event) => {
-            const wanted = event.target.checked;
-            run(
-              () => setAutostart(wanted),
-              () => {
-                setEnabled(wanted);
-              },
-            );
-          }}
-        />
-        {t("settings.autostart")}
-      </label>
+      <Switch
+        label={t("settings.autostart")}
+        disabled={busy || enabled === undefined}
+        checked={enabled ?? false}
+        onChange={(wanted) => {
+          run(
+            () => setAutostart(wanted),
+            () => {
+              setEnabled(wanted);
+            },
+          );
+        }}
+      />
       <FormError text={error} />
     </>
   );

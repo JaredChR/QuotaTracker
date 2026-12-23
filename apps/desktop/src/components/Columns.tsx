@@ -29,9 +29,9 @@ export function Columns({ title, columns, max, scale, heading, main }: Props) {
   const shown = columns.find(({ key }) => key === (pointed ?? main));
   const middle = columns[Math.floor(columns.length / 2)];
   return (
-    <figure className="flex max-w-3xl flex-col gap-2">
+    <figure className="flex flex-col gap-2">
       <figcaption className="flex flex-wrap justify-between gap-x-4">
-        <span>{title}</span>
+        <span className="font-semibold">{title}</span>
         {shown !== undefined && (
           <span aria-hidden="true" data-readout>
             <strong>{shown.text}</strong> <span className="text-muted">{shown.label}</span>
@@ -60,10 +60,10 @@ export function Columns({ title, columns, max, scale, heading, main }: Props) {
                 }}
               >
                 {value === null ? (
-                  <div className="quota-unknown-bar h-2 w-full max-w-6" />
+                  <div className="quota-unknown-bar h-1.5 w-full max-w-6 rounded-sm" />
                 ) : (
                   <div
-                    className="quota-fill w-full max-w-6 bg-accent"
+                    className="quota-fill w-full max-w-6 rounded-t bg-accent"
                     style={{ height: `${String(max > 0 ? (value / max) * 100 : 0)}%` }}
                   />
                 )}

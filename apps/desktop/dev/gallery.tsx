@@ -4,8 +4,8 @@ import "../src/styles.css";
 
 import { createRoot } from "react-dom/client";
 
-import { Button, EmptyState, ErrorState, Prompt, Section } from "../src/components/console";
-import { ProviderGroup, SourceBadge } from "../src/components/quota";
+import { Button, EmptyState, ErrorState, Section, Switch } from "../src/components/ui";
+import { AccountGrid, SourceBadge } from "../src/components/quota";
 import { initI18n } from "../src/i18n";
 import { SAMPLE } from "./sample";
 
@@ -15,22 +15,27 @@ const root = document.getElementById("root");
 if (root)
   createRoot(root).render(
     <main className="flex flex-col gap-6 p-5">
-      <Prompt page="Gallery" />
-      {SAMPLE(now).map(({ name, accounts }) => (
-        <ProviderGroup key={name} name={name} accounts={accounts} now={now} />
-      ))}
+      <h1 className="font-display text-2xl font-semibold">Gallery</h1>
+      <AccountGrid accounts={SAMPLE(now)} now={now} onOpen={() => undefined} />
       <Section title="Controls">
         <div className="flex gap-2">
-          <Button primary>Primary</Button>
+          <Button look="primary">Primary</Button>
           <Button>Default</Button>
+          <Button look="plain">Plain</Button>
           <Button disabled>Disabled</Button>
         </div>
+        <Switch label="On" checked disabled={false} onChange={() => undefined} />
+        <Switch label="Off" checked={false} disabled={false} onChange={() => undefined} />
         <div className="flex gap-4">
           <SourceBadge source="official" />
           <SourceBadge source="estimated" />
           <SourceBadge source="manual" />
         </div>
-        <EmptyState title="Empty" body="One sentence." action={<Button primary>Act</Button>} />
+        <EmptyState
+          title="Empty"
+          body="One sentence."
+          action={<Button look="primary">Act</Button>}
+        />
         <ErrorState title="Error" body="What still works." action={<Button>Act</Button>} />
       </Section>
     </main>,

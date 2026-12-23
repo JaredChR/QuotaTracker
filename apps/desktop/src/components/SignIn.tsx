@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 
 import type { SignInCode } from "../generated/SignInCode";
 import { cancelSignIn, onSignInCode } from "../ipc";
-import { Button } from "./console";
+import { Button } from "./ui";
 
 /** Shown while the browser has the sign-in page. Cancelling ends the command that waits for it. */
 export function WaitingForBrowser() {
@@ -24,7 +24,7 @@ export function WaitingForBrowser() {
         {request !== undefined && (
           <>
             <p className="max-w-prose">{t("signIn.code", { page: request.page })}</p>
-            <p className="text-xl font-bold tracking-widest text-accent select-all">
+            <p className="font-mono text-xl font-bold tracking-widest text-accent select-all">
               {request.code}
             </p>
           </>

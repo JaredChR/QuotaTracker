@@ -126,18 +126,14 @@
     "body": "You see the last values and their age."
   },
   "overview": {
-    "useNow": "Use now",
-    "nothingToUse": "No account has known quota left.",
     "nextResets": "Next resets",
-    "noResets": "No known reset is coming.",
     "incomplete": "{{name}}, other limits unknown"
   },
   "accounts": {
     "name": "Account",
-    "provider": "Provider",
     "state": "State",
     "actions": "Actions",
-    "open": "open",
+    "open": "Open",
     "openNamed": "Open {{name}}",
     "add": "Add account",
     "connected": "Connected"
@@ -359,14 +355,14 @@
     "title": "Recommendation",
     "task": "For",
     "model": "with the model",
-    "anyModel": "any",
+    "anyModel": "Any",
     "tasks": {
-      "general": "general chat",
-      "planning": "planning",
-      "implementation": "implementation",
-      "code_review": "code review",
-      "debugging": "debugging",
-      "research": "research"
+      "general": "General chat",
+      "planning": "Planning",
+      "implementation": "Implementation",
+      "code_review": "Code review",
+      "debugging": "Debugging",
+      "research": "Research"
     },
     "nothing": "No account can be recommended now.",
     "others": "Also: {{list}}",
@@ -387,7 +383,7 @@
       "other_model": "has no limit for that model"
     },
     "help": "The provider that goes first for each task. Argos recommends with fixed rules on this PC and never switches accounts.",
-    "noPreference": "no preference"
+    "noPreference": "No preference"
   },
   "rule": {
     "title": "When to recommend it",
@@ -395,9 +391,9 @@
     "reserve": "Reserve (%)",
     "priority": "Priority",
     "priorities": {
-      "1": "use first",
-      "2": "normal",
-      "3": "use last"
+      "1": "Use first",
+      "2": "Normal",
+      "3": "Use last"
     }
   },
   "plan": {
@@ -406,16 +402,16 @@
     "name": "Name of the plan",
     "kind": "Type",
     "kinds": {
-      "paid": "paid",
-      "free": "free",
-      "student": "student"
+      "paid": "Paid",
+      "free": "Free",
+      "student": "Student"
     },
     "price": "Price",
     "currency": "Currency (three letters)",
     "billing": "Paid",
     "billings": {
-      "monthly": "each month",
-      "yearly": "each year"
+      "monthly": "Each month",
+      "yearly": "Each year"
     },
     "renewsOn": "Renewal date",
     "save": "Save",
@@ -441,9 +437,9 @@
     "history": "History",
     "step": "By",
     "steps": {
-      "day": "day",
-      "week": "week",
-      "month": "month"
+      "day": "Day",
+      "week": "Week",
+      "month": "Month"
     },
     "use": "Use",
     "useTitle": "Highest use of the limit",

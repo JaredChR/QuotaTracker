@@ -63,7 +63,7 @@ try {
   $tree = @($app.Id); $all = Get-CimInstance Win32_Process
   for ($i = 0; $i -lt $tree.Count; $i++) { $tree += @($all | Where-Object ParentProcessId -eq $tree[$i] | ForEach-Object { [int]$_.ProcessId }) }
   $private = (Get-Process -Id $tree -ErrorAction SilentlyContinue | Measure-Object PrivateMemorySize64 -Sum).Sum
-  $results['main window open and popover hidden, private MB of the process tree'] = [math]::Round($private / 1MB, 1)
+  $results['main window open after the popover, private MB of the process tree'] = [math]::Round($private / 1MB, 1)
 
   $window = @(Shown)[0]
   [void][Win]::PostMessage([IntPtr][long]($window -split '\|')[0], 0x0010, [IntPtr]::Zero, [IntPtr]::Zero)

@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { SAMPLE } from "../../dev/sample";
 import { initI18n } from "../i18n";
 import { levelOf } from "../model";
-import { ProviderGroup, QuotaBar, QuotaText } from "./quota";
+import { AccountGrid, QuotaBar, QuotaText } from "./quota";
 
 const NOW = new Date(2026, 11, 21, 12, 0).getTime();
 
@@ -15,9 +15,7 @@ afterEach(cleanup);
 const renderAll = () =>
   render(
     <main>
-      {SAMPLE(NOW).map((group) => (
-        <ProviderGroup key={group.name} {...group} now={NOW} />
-      ))}
+      <AccountGrid accounts={SAMPLE(NOW)} now={NOW} onOpen={() => undefined} />
     </main>,
   );
 const row = (name: string) => within(screen.getByRole("article", { name }));
@@ -52,10 +50,10 @@ describe("quota", () => {
     ]);
   });
 
-  it("fills the bar with the used share and leaves unknown without fill", () => {
+  it("fills the bar with what is left and leaves unknown without fill", () => {
     const { container, rerender } = render(<QuotaBar left={30} />);
     const fill = () => container.querySelector<HTMLElement>(".quota-fill");
-    expect(fill()?.style.width).toBe("70%");
+    expect(fill()?.style.width).toBe("30%");
     rerender(<QuotaBar left={null} />);
     expect(fill()).toBeNull();
     expect(container.querySelector(".quota-unknown-bar")).not.toBeNull();
@@ -68,9 +66,9 @@ describe("quota", () => {
     expect(row("Main").getByText("starts with next use")).toBeDefined();
     expect(row("Main").getByText("just now")).toBeDefined();
     expect(row("Claude Pro").getByText("stale, 3 hr ago")).toBeDefined();
-    expect(row("After a reset").getAllByText("reset, waiting for sync")).toHaveLength(2);
-    expect(row("Antigravity").getByText("never synced")).toBeDefined();
-    expect(row("Antigravity").queryByText(/%/)).toBeNull();
+    expect(row("After a reset").getByText("reset, waiting for sync")).toBeDefined();
+    expect(row("Google").getByText("never synced")).toBeDefined();
+    expect(row("Google").queryByText(/%/)).toBeNull();
     const manual = row("Gemini web, an account with a very long name to see how it wraps");
     expect(manual.getByText("Manual")).toBeDefined();
     expect(manual.getByText("resets in about 4 days")).toBeDefined();

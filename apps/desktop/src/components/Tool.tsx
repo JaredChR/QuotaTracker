@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import type { ToolView } from "../generated/ToolView";
 import { acceptTool, getTool } from "../ipc";
 import { useCommand } from "../overview";
-import { Button, FormError } from "./console";
+import { Button, FormError } from "./ui";
 
 /** The official program that Argos runs, and a warning when it is not the one of before. */
 export function Tool({ provider }: { provider: string }) {
@@ -28,7 +28,10 @@ export function Tool({ provider }: { provider: string }) {
     <>
       <p className="max-w-prose break-all text-muted">{t("tool.path", { path: tool.path })}</p>
       {tool.before !== null && (
-        <div role="alert" className="flex flex-col items-start gap-2 border border-warn p-3">
+        <div
+          role="alert"
+          className="flex flex-col items-start gap-2 rounded-lg border border-warn p-3"
+        >
           <p className="max-w-prose break-all">{t("tool.changed", { path: tool.before })}</p>
           <FormError text={error} />
           <Button

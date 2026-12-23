@@ -1,3 +1,4 @@
+import { Search } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -39,13 +40,11 @@ export function Palette({ actions, onClose }: { actions: Action[]; onClose: () =
     <dialog
       ref={dialog}
       aria-label={t("palette.title")}
-      className="mx-auto mt-20 w-full max-w-md border border-line-strong bg-bg p-0 text-text backdrop:bg-black/50"
+      className="mx-auto mt-20 w-full max-w-lg rounded-xl border border-line-strong bg-card p-0 text-text backdrop:bg-black/50"
       onClose={onClose}
     >
       <label className="flex items-center gap-2 border-b border-line px-3">
-        <span aria-hidden="true" className="text-accent">
-          {">"}
-        </span>
+        <Search aria-hidden="true" size={16} className="text-muted" />
         <span className="sr-only">{t("palette.title")}</span>
         <input
           ref={input}
@@ -54,7 +53,7 @@ export function Palette({ actions, onClose }: { actions: Action[]; onClose: () =
           aria-controls={list}
           aria-activedescendant={current && `${list}-${current.id}`}
           placeholder={t("palette.hint")}
-          className="min-h-10 flex-1 bg-bg placeholder:text-muted"
+          className="min-h-11 flex-1 bg-card placeholder:text-muted"
           value={query}
           onChange={(event) => {
             setQuery(event.target.value);
@@ -77,7 +76,7 @@ export function Palette({ actions, onClose }: { actions: Action[]; onClose: () =
         id={list}
         role="listbox"
         aria-label={t("palette.title")}
-        className="flex max-h-80 flex-col overflow-y-auto py-1"
+        className="flex max-h-80 flex-col overflow-y-auto p-1.5"
       >
         {found.map((action) => (
           <button
@@ -91,7 +90,7 @@ export function Palette({ actions, onClose }: { actions: Action[]; onClose: () =
             ref={(element) => {
               if (action === current) element?.scrollIntoView({ block: "nearest" });
             }}
-            className={`cursor-pointer px-3 py-1 text-left hover:bg-raised ${action === current ? "bg-raised text-accent" : ""}`}
+            className={`cursor-pointer rounded-lg px-3 py-1.5 text-left hover:bg-raised ${action === current ? "bg-raised font-semibold" : ""}`}
             onClick={() => {
               start(action);
             }}

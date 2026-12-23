@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import type { StatusLineView } from "../generated/StatusLineView";
 import { reconnectStatusLine, statusLineChange } from "../ipc";
 import { errorCode, useCommand } from "../overview";
-import { Button, FormError } from "./console";
+import { Button, FormError } from "./ui";
 
 /** `undefined` while it loads, and `null` when Claude Code already runs Argos. */
 function useStatusLineChange() {
@@ -70,10 +70,10 @@ export function StatusLineRepair() {
 function Change({ change }: { change: StatusLineView }) {
   const { t } = useTranslation();
   return (
-    <div className="flex w-full max-w-prose flex-col gap-1.5 border border-line-strong p-3">
+    <div className="flex w-full max-w-prose flex-col gap-1.5 rounded-lg border border-line bg-bg p-3">
       <p>{t("statusLine.change")}</p>
       <p className="break-all text-muted">{change.file}</p>
-      <code className="break-all">{`"statusLine": ${change.after}`}</code>
+      <code className="font-mono text-[13px] break-all">{`"statusLine": ${change.after}`}</code>
       <p className="text-muted">
         {change.before === null
           ? t("statusLine.none")

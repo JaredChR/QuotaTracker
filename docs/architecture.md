@@ -182,7 +182,8 @@ true and not dismissed. Rules and reasons: ADR-0016.
 ## Windows and lifecycle
 
 - Tray process runs without a webview. The popover and dashboard are created on demand; the
-  dashboard is destroyed on close, the popover after 60 s hidden.
+  dashboard is destroyed on close, the popover after 60 s hidden or when the
+  dashboard opens.
 - Single instance; a second launch focuses the dashboard.
 - Autostart is optional and off by default.
 
@@ -208,15 +209,15 @@ zone. Durations are computed from UTC instants, so daylight saving changes canno
 Spike: empty Tauri 2.13.1 release build, one run, 2026-12-21. It is a floor, not a forecast.
 Phases 6 and 7: release build without accounts, `scripts/smoke-shell.ps1`, one run each, 2026-12-21 and 2026-12-22.
 
-| Metric | Budget | Spike | Phase 6 | Phase 7 | Phase 10 |
-|---|---|---|---|---|---|
-| Tray only, working set | < 50 MB | 20.6 MB | 15.7 MB | 17.3 MB | 17.6 MB |
-| Dashboard open, private memory of the process tree | < 250 MB | 150.7 MB | 235 MB, with the popover hidden but still loaded | 224 MB, same case | 225 MB, same case |
-| Idle CPU | < 0.5% average | 0.000% over 10 s | 0% of one core over 8 s | 0% | 0% |
-| Cold start to tray ready | < 1.5 s | not measured | 0.15 s | 0.19 s | not repeated |
-| Installer | < 15 MB | 1.9 MB for the empty Phase 1 app | not measured | not measured | 4.8 MB; 5.2 MB with the updater |
-| UI interaction | < 100 ms | not applicable | not measured |
-| Database after one year | < 50 MB | 18.4 MB, synthetic worst case | unchanged |
+| Metric | Budget | Spike | Phase 6 | Phase 7 | Phase 10 | New design |
+|---|---|---|---|---|---|---|
+| Tray only, working set | < 50 MB | 20.6 MB | 15.7 MB | 17.3 MB | 17.6 MB | 17.9 MB |
+| Dashboard open, private memory of the process tree | < 250 MB | 150.7 MB | 235 MB, with the popover hidden but still loaded | 224 MB, same case | 225 MB, same case | 211-216 MB in four runs, with the popover closed |
+| Idle CPU | < 0.5% average | 0.000% over 10 s | 0% of one core over 8 s | 0% | 0% | 0% |
+| Cold start to tray ready | < 1.5 s | not measured | 0.15 s | 0.19 s | not repeated | 0.15 s |
+| Installer | < 15 MB | 1.9 MB for the empty Phase 1 app | not measured | not measured | 4.8 MB; 5.2 MB with the updater | 5.2 MB |
+| UI interaction | < 100 ms | not applicable | not measured | not measured | not measured | not measured |
+| Database after one year | < 50 MB | 18.4 MB, synthetic worst case | unchanged | unchanged | unchanged | unchanged |
 
 The dashboard budget uses **private memory**. Adding the working sets of all seven processes gave
 334.4 MB because pages shared by WebView2 are counted several times. CLI processes during a sync are

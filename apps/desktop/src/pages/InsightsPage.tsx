@@ -2,8 +2,8 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { type Column, Columns } from "../components/Columns";
-import { Button, Choice, FormError, Section } from "../components/console";
-import { useWindowName } from "../components/quota";
+import { Button, Choice, FormError, Section } from "../components/ui";
+import { AccountName, useProviderName, useWindowName } from "../components/quota";
 import type { AccountView } from "../generated/AccountView";
 import type { HistoryView } from "../generated/HistoryView";
 import type { LimitView } from "../generated/LimitView";
@@ -21,7 +21,7 @@ import {
 import { exportHistory, limitHistory, listLimits, listPlans } from "../ipc";
 import { useCommand } from "../overview";
 import { formatMoment } from "../time";
-import { NoAccounts, useProviderName } from "./OverviewPage";
+import { NoAccounts } from "./OverviewPage";
 
 const STEPS = ["day", "week", "month"] as const satisfies Step[];
 
@@ -95,17 +95,22 @@ export function InsightsPage({ overview, now, onAdd }: Props) {
 function useLabels(accounts: AccountView[]) {
   const providerOf = useProviderName();
   const windowOf = useWindowName();
+  const find = (id: string) => accounts.find((a) => a.id === id);
   const accountOf = (id: string) => {
-    const account = accounts.find((a) => a.id === id);
-    return account === undefined ? "" : `${providerOf(account.provider)}/${account.alias}`;
+    const account = find(id);
+    return account === undefined ? "" : `${providerOf(account.provider)} · ${account.alias}`;
   };
   const limitOf = ({ name, group }: Pick<LimitView, "name" | "group">) =>
     group === null ? windowOf(name) : `${group} · ${windowOf(name)}`;
-  return { accountOf, limitOf };
+  const nameOf = (id: string) => {
+    const account = find(id);
+    return account && <AccountName account={account} />;
+  };
+  return { accountOf, nameOf, limitOf };
 }
 
-const TH = "pb-1 pr-4 font-normal";
-const TD = "py-1.5 pr-4 align-top";
+const TH = "pb-2 pr-4 text-[13px] font-normal";
+const TD = "border-t border-line py-2.5 pr-4";
 
 function Limits({
   limits,
@@ -117,7 +122,7 @@ function Limits({
   now: number;
 }) {
   const { t, i18n } = useTranslation();
-  const { accountOf, limitOf } = useLabels(accounts);
+  const { nameOf, limitOf } = useLabels(accounts);
   const outlook = ({ projection }: LimitView) => {
     if (projection.kind !== "runs_out") return t(`insights.projection.${projection.kind}`);
     const from = formatMoment(projection.from, now, i18n.language);
@@ -131,7 +136,7 @@ function Limits({
   return (
     <>
       <div className="overflow-x-auto">
-        <table className="w-full max-w-4xl text-left">
+        <table className="w-full text-left">
           <thead className="text-muted">
             <tr>
               <th className={TH}>{t("insights.limit")}</th>
@@ -142,10 +147,12 @@ function Limits({
           </thead>
           <tbody>
             {limits.map((limit) => (
-              <tr key={`${limit.account} ${limit.window}`} className="border-t border-line">
-                <th scope="row" className={`${TD} max-w-60 font-normal break-words`}>
-                  <span className="font-semibold">{accountOf(limit.account)}</span>{" "}
-                  <span className="text-muted">{limitOf(limit)}</span>
+              <tr key={`${limit.account} ${limit.window}`}>
+                <th scope="row" className={`${TD} max-w-60`}>
+                  <span className="font-semibold">{nameOf(limit.account)}</span>
+                  <span className="ml-8.5 text-[13px] font-normal text-muted">
+                    {limitOf(limit)}
+                  </span>
                 </th>
                 <td className={TD}>
                   {limit.peak === null
@@ -280,7 +287,7 @@ function Calendar({
   now: number;
 }) {
   const { t, i18n } = useTranslation();
-  const { accountOf, limitOf } = useLabels(accounts);
+  const { nameOf, limitOf } = useLabels(accounts);
   const days = calendar(accounts, plans, now);
   if (days.length === 0) return <p className="text-muted">{t("insights.noEvents")}</p>;
   const day = new Intl.DateTimeFormat(i18n.language, {
@@ -290,26 +297,30 @@ function Calendar({
   });
   const time = new Intl.DateTimeFormat(i18n.language, { hour: "numeric", minute: "2-digit" });
   return (
-    <dl className="flex max-w-3xl flex-col gap-2">
+    <dl className="flex flex-col gap-3">
       {days.map(([start, events]) => (
-        <div key={start} className="flex flex-wrap gap-x-4 border-t border-line pt-1.5">
+        <div
+          key={start}
+          className="flex flex-wrap gap-x-4 gap-y-1 border-line not-first:border-t not-first:pt-3"
+        >
           <dt className="w-28 font-semibold">{day.format(start)}</dt>
           <dd className="min-w-0 flex-1">
-            <ul>
+            <ul className="flex flex-col gap-1.5">
               {events.map(({ at, account, quota }) => (
-                <li key={`${account.id} ${quota?.id ?? ""}`} className="flex flex-wrap gap-x-3">
-                  <span className="w-28 text-muted">
+                <li
+                  key={`${account.id} ${quota?.id ?? ""}`}
+                  className="flex flex-wrap items-center gap-x-3"
+                >
+                  <span className="w-24 text-muted">
                     {quota === null
                       ? t("insights.allDay")
                       : quota.reset?.approximate === true
                         ? t("insights.about", { time: time.format(at) })
                         : time.format(at)}
                   </span>
-                  <span className="min-w-0 break-words">
-                    {accountOf(account.id)}{" "}
-                    <span className="text-muted">
-                      {quota === null ? t("insights.renewal") : limitOf(quota)}
-                    </span>
+                  {nameOf(account.id)}
+                  <span className="text-muted">
+                    {quota === null ? t("insights.renewal") : limitOf(quota)}
                   </span>
                 </li>
               ))}
@@ -333,7 +344,7 @@ function Plans({
   now: number;
 }) {
   const { t, i18n } = useTranslation();
-  const { accountOf, limitOf } = useLabels(accounts);
+  const { nameOf, limitOf } = useLabels(accounts);
   if (plans.size === 0) return <p className="max-w-prose text-muted">{t("insights.noPlans")}</p>;
   const date = new Intl.DateTimeFormat(i18n.language, { day: "numeric", month: "short" });
   const rows = accounts.flatMap(({ id }) => {
@@ -346,7 +357,7 @@ function Plans({
   return (
     <>
       <div className="overflow-x-auto">
-        <table className="w-full max-w-4xl text-left">
+        <table className="w-full text-left">
           <thead className="text-muted">
             <tr>
               <th className={TH}>{t("accounts.name")}</th>
@@ -358,9 +369,9 @@ function Plans({
           </thead>
           <tbody>
             {rows.map(({ id, plan, renewal, level }) => (
-              <tr key={id} className="border-t border-line">
-                <th scope="row" className={`${TD} max-w-60 font-semibold break-words`}>
-                  {accountOf(id)}
+              <tr key={id}>
+                <th scope="row" className={`${TD} max-w-60 font-semibold`}>
+                  {nameOf(id)}
                 </th>
                 <td className={TD}>
                   {[plan.plan, plan.kind === "paid" ? null : t(`plan.kinds.${plan.kind}`)]
@@ -385,7 +396,7 @@ function Plans({
           </tbody>
         </table>
       </div>
-      <ul>
+      <ul className="font-semibold">
         {spendingOf([...plans.values()]).map(({ currency, monthly, yearly }) => (
           <li key={currency}>
             {t("insights.total", {

@@ -1,10 +1,11 @@
+import { ArrowLeft, RefreshCw } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { Button, Field, FormError, INPUT, Section } from "../components/console";
+import { Button, Field, FormError, INPUT, Section } from "../components/ui";
 import { ManualForm } from "../components/ManualForm";
 import { PlanSections } from "../components/PlanForm";
-import { AccountRow, SourceBadge } from "../components/quota";
+import { AccountCard, SourceBadge } from "../components/quota";
 import { WaitingForBrowser } from "../components/SignIn";
 import { StatusLineRepair } from "../components/StatusLineChange";
 import { Tool } from "../components/Tool";
@@ -13,7 +14,6 @@ import { deleteAccount, recordManual, replaceKey, signInAgain, updateAccount } f
 import { automatic, connectionOf } from "../model";
 import { useCommand } from "../overview";
 import { limitsOf } from "./AddAccountPage";
-import { useProviderName } from "./OverviewPage";
 
 interface Props {
   account: AccountView;
@@ -25,26 +25,29 @@ interface Props {
 
 export function AccountPage({ account, now, syncing, onSync, onBack }: Props) {
   const { t } = useTranslation();
-  const nameOf = useProviderName();
   const command = useCommand();
   const connection = useCommand(account.provider);
   const kind = connectionOf(account.provider);
   const browser = kind === "browser";
   const { id, alias, paused, manual } = account;
   return (
-    <>
+    <div className="flex max-w-3xl flex-col gap-6">
       <div className="flex flex-wrap gap-2">
-        <Button onClick={onBack}>{t("account.back")}</Button>
+        <Button look="plain" className="mr-auto -ml-3" onClick={onBack}>
+          <ArrowLeft aria-hidden="true" size={15} />
+          {t("account.back")}
+        </Button>
         {!manual && (
           <>
             {kind !== "status_line" && (
               <Button
-                primary
+                look="primary"
                 disabled={syncing || paused}
                 onClick={() => {
                   onSync(id);
                 }}
               >
+                <RefreshCw aria-hidden="true" size={15} />
                 {t("sync.action")}
               </Button>
             )}
@@ -71,9 +74,7 @@ export function AccountPage({ account, now, syncing, onSync, onBack }: Props) {
       </div>
       {browser && connection.busy && <WaitingForBrowser />}
       <FormError text={command.error ?? connection.error} />
-      <Section title={nameOf(account.provider)}>
-        <AccountRow account={account} now={now} />
-      </Section>
+      <AccountCard account={account} now={now} />
       <Section title={t("account.source")}>
         <SourceBadge source={account.source} />
         <p className="max-w-prose text-muted">
@@ -94,7 +95,7 @@ export function AccountPage({ account, now, syncing, onSync, onBack }: Props) {
       <Section title={t("delete.title")}>
         <Delete account={account} onDeleted={onBack} />
       </Section>
-    </>
+    </div>
   );
 }
 
@@ -193,7 +194,7 @@ function Delete({ account, onDeleted }: { account: AccountView; onDeleted: () =>
       ref={question}
       role="group"
       aria-labelledby="delete-question"
-      className="flex flex-col items-start gap-2 border border-critical p-3"
+      className="flex flex-col items-start gap-2 rounded-lg border border-critical p-3"
     >
       <p id="delete-question" className="font-semibold">
         {t("delete.question", { name: account.alias })}

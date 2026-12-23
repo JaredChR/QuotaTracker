@@ -6,7 +6,7 @@ import type { SubscriptionView } from "../generated/SubscriptionView";
 import { parsePrice, priceText } from "../insights";
 import { listPlans, setAccountRule, setSubscription } from "../ipc";
 import { useCommand } from "../overview";
-import { Button, Choice, Field, FormError, INPUT, Section } from "./console";
+import { Button, Choice, Field, FormError, INPUT, Section } from "./ui";
 
 const KINDS = ["paid", "free", "student"] as const;
 const BILLINGS = ["monthly", "yearly"] as const;
