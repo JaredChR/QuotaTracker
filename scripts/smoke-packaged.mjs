@@ -103,6 +103,14 @@ const checks = {
     const [light, dark] = [await color("light"), await color("dark")];
     return light === "rgb(245, 248, 246)" && dark === "rgb(16, 21, 18)";
   })()`),
+  "the window buttons maximize and restore": await evaluate(`(async () => {
+    const press = async (index) => {
+      document.querySelectorAll("[data-tauri-drag-region] button")[index].click();
+      await new Promise((r) => setTimeout(r, 600));
+      return window.__TAURI_INTERNALS__.invoke("plugin:window|is_maximized", { label: "main" });
+    };
+    return (await press(1)) === true && (await press(1)) === false;
+  })()`),
   "invalid preferences are refused":
     (await evaluate(
       settle("window.__TAURI_INTERNALS__.invoke('set_preferences', { preferences: { theme: 'x', language: 'en' } })"),

@@ -11,6 +11,12 @@
     "settings": "Settings",
     "add": "Add account"
   },
+  "titleBar": {
+    "minimize": "Minimize",
+    "maximize": "Maximize",
+    "restore": "Restore",
+    "close": "Close"
+  },
   "empty": {
     "title": "See how much quota you have left",
     "body": "Add an account to start. Everything stays on this PC.",

@@ -48,8 +48,8 @@ their owners, and the README says that Argos is not affiliated with them. The br
   No font downloads.
 - Sizes: 12, 13, 14 (body), 15 (section), 22-24 (titles), 32 (recommended percentage). Weights 400 and 600. Nothing
   below 12 px.
-- Spacing: multiples of 4 px. Radius: 8 px for controls, 12 px for cards, 16 px for the recommendation. No shadows,
-  glass or gradients.
+- Spacing: multiples of 4 px. Radius: 8 px for controls, 12 px for cards, 16 px for the recommendation. A shadow only
+  under an open list. No glass or gradients.
 - Icons: Lucide, 14-17 px, with text.
 - Motion: only the knob of a switch, and not when Windows asks for less motion.
 
@@ -70,9 +70,12 @@ the build.
 | `AccountCard` | Logo, alias, provider, each window and freshness. On the overview the whole card opens the account |
 | `AccountGrid` | Cards in the order defined under "Availability" in `architecture.md` |
 | `Section` | A title and a card |
-| `Switch` | On or off, saved at once |
+| `TitleBar` | Logo, name and the three window buttons, drawn by the page. It moves the window, and a double click maximizes it. The snap menu of Windows opens with Win+Z, not from the button |
+| `Choice` | A native list with our look (`appearance: base-select`), so keyboard and screen readers work as in Windows. An older WebView2 shows its own look |
+| `Switch` | On or off, saved at once. It is an eye: closed when off, open with iris and pupil when on |
+| Scroll bars | Thin, `line-strong`, and `accent` under the pointer. Without arrows |
 | `ManualForm` | Percent left and optional reset for each limit. Empty limits are not saved |
-| `Palette` | Pages, actions and accounts by name. Ignores accents and case |
+| `Palette` | Pages, actions and accounts by name. Ignores accents and case. Esc or a click outside closes it |
 | `EmptyState` | One sentence and one action |
 | `ErrorState` | What happened, what still works, one action |
 

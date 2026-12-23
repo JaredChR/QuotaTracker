@@ -1,4 +1,4 @@
-import { ChevronDown, CircleAlert } from "lucide-react";
+import { CircleAlert } from "lucide-react";
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 import { useId } from "react";
 
@@ -127,28 +127,21 @@ export function Choice<T extends string>({
   return (
     <div className={ROW}>
       <label htmlFor={id}>{label}</label>
-      <span className="relative max-w-full">
-        <select
-          id={id}
-          className={`${INPUT} w-full cursor-pointer appearance-none truncate pr-8`}
-          value={value}
-          onChange={(event) => {
-            const chosen = options.find(([option]) => option === event.target.value);
-            if (chosen) onChange(chosen[0]);
-          }}
-        >
-          {options.map(([option, text]) => (
-            <option key={option} value={option}>
-              {text}
-            </option>
-          ))}
-        </select>
-        <ChevronDown
-          aria-hidden="true"
-          size={14}
-          className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 text-muted"
-        />
-      </span>
+      <select
+        id={id}
+        className={`${INPUT} min-w-44 cursor-pointer`}
+        value={value}
+        onChange={(event) => {
+          const chosen = options.find(([option]) => option === event.target.value);
+          if (chosen) onChange(chosen[0]);
+        }}
+      >
+        {options.map(([option, text]) => (
+          <option key={option} value={option}>
+            {text}
+          </option>
+        ))}
+      </select>
     </div>
   );
 }

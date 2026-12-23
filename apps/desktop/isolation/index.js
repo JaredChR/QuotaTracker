@@ -41,6 +41,12 @@ const ALLOWED = new Set([
   "install_update",
   "open_dashboard",
   "hide_popover",
+  "plugin:window|start_dragging",
+  "plugin:window|internal_toggle_maximize",
+  "plugin:window|toggle_maximize",
+  "plugin:window|is_maximized",
+  "plugin:window|minimize",
+  "plugin:window|close",
   "plugin:event|listen",
   "plugin:event|unlisten",
 ]);

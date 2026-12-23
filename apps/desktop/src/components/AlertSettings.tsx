@@ -72,7 +72,7 @@ export function AlertSettings() {
           >
             <input
               type="checkbox"
-              className="size-4 accent-accent"
+              className="check"
               disabled={busy}
               checked={thresholds.includes(percent)}
               onChange={(event) => {

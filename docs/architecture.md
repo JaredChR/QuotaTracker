@@ -160,6 +160,9 @@ for `codex` 0.175.0 (0.8 s), `copilot` 1.0.103 (2.4 s) and `agy` 1.6.1 (8.2 s), 
 | App | `app_info`, `get_preferences`, `set_preferences`, `get_autostart`, `set_autostart`, `repair_storage`, `open_dashboard`, `hide_popover` |
 | Updates | `get_updates`, `set_automatic_updates`, `check_updates`, `install_update` |
 
+The main window has no frame of Windows. Its page draws the title bar and may only use these commands of the Tauri window
+plugin: `start_dragging`, `internal_toggle_maximize`, `toggle_maximize`, `is_maximized`, `minimize` and `close`.
+
 Events: `update_changed` and `overview_changed`, without data. After the second, the page calls
 `list_overview`, and also once a minute.
 
@@ -212,7 +215,7 @@ Phases 6 and 7: release build without accounts, `scripts/smoke-shell.ps1`, one r
 | Metric | Budget | Spike | Phase 6 | Phase 7 | Phase 10 | New design |
 |---|---|---|---|---|---|---|
 | Tray only, working set | < 50 MB | 20.6 MB | 15.7 MB | 17.3 MB | 17.6 MB | 17.9 MB |
-| Dashboard open, private memory of the process tree | < 250 MB | 150.7 MB | 235 MB, with the popover hidden but still loaded | 224 MB, same case | 225 MB, same case | 211-216 MB in four runs, with the popover closed |
+| Dashboard open, private memory of the process tree | < 250 MB | 150.7 MB | 235 MB, with the popover hidden but still loaded | 224 MB, same case | 225 MB, same case | 211-221 MB in five runs, with the popover closed |
 | Idle CPU | < 0.5% average | 0.000% over 10 s | 0% of one core over 8 s | 0% | 0% | 0% |
 | Cold start to tray ready | < 1.5 s | not measured | 0.15 s | 0.19 s | not repeated | 0.15 s |
 | Installer | < 15 MB | 1.9 MB for the empty Phase 1 app | not measured | not measured | 4.8 MB; 5.2 MB with the updater | 5.2 MB |

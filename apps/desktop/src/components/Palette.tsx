@@ -26,8 +26,17 @@ export function Palette({ actions, onClose }: { actions: Action[]; onClose: () =
   const current = found[Math.min(selected, found.length - 1)];
 
   useEffect(() => {
-    dialog.current?.showModal();
+    const box = dialog.current;
+    box?.showModal();
     input.current?.focus();
+    // The backdrop belongs to the dialog, and its content covers the rest of it.
+    const onPointerDown = (event: PointerEvent) => {
+      if (event.target === box) box?.close();
+    };
+    box?.addEventListener("pointerdown", onPointerDown);
+    return () => {
+      box?.removeEventListener("pointerdown", onPointerDown);
+    };
   }, []);
 
   const start = (action: Action) => {
@@ -40,7 +49,7 @@ export function Palette({ actions, onClose }: { actions: Action[]; onClose: () =
     <dialog
       ref={dialog}
       aria-label={t("palette.title")}
-      className="mx-auto mt-20 w-full max-w-lg rounded-xl border border-line-strong bg-card p-0 text-text backdrop:bg-black/50"
+      className="mx-auto mt-20 w-full max-w-lg overflow-hidden rounded-xl border border-line-strong bg-card p-0 text-text backdrop:bg-black/50"
       onClose={onClose}
     >
       <label className="flex items-center gap-2 border-b border-line px-3">

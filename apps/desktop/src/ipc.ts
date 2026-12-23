@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 
 import type { Appearance } from "./generated/Appearance";
 import type { AppInfo } from "./generated/AppInfo";
@@ -27,6 +28,12 @@ export const setPreferences = (preferences: Preferences) =>
   invoke<Appearance>("set_preferences", { preferences });
 export const openDashboard = () => invoke<undefined>("open_dashboard");
 export const hidePopover = () => invoke<undefined>("hide_popover");
+export const minimizeWindow = () => getCurrentWindow().minimize();
+export const toggleMaximized = () => getCurrentWindow().toggleMaximize();
+export const closeWindow = () => getCurrentWindow().close();
+export const isMaximized = () => getCurrentWindow().isMaximized();
+/** Calls back after each change of size. Returns how to stop. */
+export const onWindowResized = (callback: () => void) => getCurrentWindow().onResized(callback);
 export const getAutostart = () => invoke<boolean>("get_autostart");
 export const setAutostart = (enabled: boolean) => invoke<undefined>("set_autostart", { enabled });
 export const repairStorage = () => invoke<undefined>("repair_storage");

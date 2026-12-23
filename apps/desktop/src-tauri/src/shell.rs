@@ -99,6 +99,8 @@ pub(crate) fn open_dashboard(app: &AppHandle) -> tauri::Result<()> {
         .title("Argos")
         .inner_size(1000.0, 720.0)
         .min_inner_size(420.0, 480.0)
+        // The page draws its own title bar.
+        .decorations(false)
         .center()
         .visible(false)
         .on_page_load(show_when_loaded)

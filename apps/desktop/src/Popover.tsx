@@ -49,7 +49,7 @@ export function Popover() {
           </Button>
         )}
       </header>
-      <main className="min-h-0 flex-1 overflow-y-auto py-2">
+      <main className="relative min-h-0 flex-1 overflow-y-auto py-2">
         {failed && (
           <div className="p-3.5">
             <ErrorState title={t("load.failedTitle")} body={t("load.openForMore")} />

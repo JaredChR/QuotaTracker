@@ -10,10 +10,10 @@ import {
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import icon from "../icon.svg";
 import { type Action, Palette } from "./components/Palette";
 import { useProviderName } from "./components/quota";
 import { Button, ErrorState, FormError, NOTICE } from "./components/ui";
+import { TitleBar } from "./components/TitleBar";
 import { UpdateNotice, useUpdates } from "./components/Updates";
 import type { AppInfo } from "./generated/AppInfo";
 import type { Overview } from "./generated/Overview";
@@ -124,141 +124,143 @@ export function App({ initial }: { initial: Preferences }) {
   ];
 
   return (
-    <div className="flex h-screen flex-col sm:flex-row">
-      <aside className="flex shrink-0 flex-col gap-5 border-line bg-side p-3 max-sm:border-b sm:w-50 sm:border-r sm:py-4">
-        <div className="flex items-center gap-2.5 px-1.5 max-sm:hidden">
-          <img src={icon} alt="" className="size-8 rounded-lg" />
-          <span className="font-display text-lg font-semibold">{t("app.name")}</span>
-        </div>
-        <nav aria-label={t("nav.label")} className="flex gap-1 max-sm:overflow-x-auto sm:flex-col">
-          {TABS.map((name, index) => (
-            <NavButton
-              key={name}
-              Icon={ICONS[name]}
-              text={t(`nav.${name}`)}
-              news={name === "overview" ? (overview?.alerts.length ?? 0) : 0}
-              digit={index + 1}
-              current={
-                name === page.name ||
-                (name === "accounts" && (page.name === "account" || page.name === "add"))
-              }
-              onClick={() => {
-                go({ name });
-              }}
-            />
-          ))}
-        </nav>
-        <div className="mt-auto flex flex-col items-stretch gap-2 max-sm:hidden">
-          <button
-            type="button"
-            aria-keyshortcuts="Control+K"
-            className="flex min-h-9 cursor-pointer items-center gap-3 rounded-lg px-2.5 text-left text-muted hover:bg-raised hover:text-text"
-            onClick={() => {
-              setPalette(true);
-            }}
+    <div className="flex h-screen flex-col">
+      <TitleBar />
+      <div className="flex min-h-0 flex-1 flex-col sm:flex-row">
+        <aside className="flex shrink-0 flex-col gap-5 border-line bg-side p-3 max-sm:border-b sm:w-50 sm:border-r sm:py-3.5">
+          <nav
+            aria-label={t("nav.label")}
+            className="flex gap-1 max-sm:overflow-x-auto sm:flex-col"
           >
-            <Command aria-hidden="true" size={17} />
-            {t("palette.title")}
-            <Keys digit="K" />
-          </button>
-          {info !== undefined && (
-            <p className="px-2.5 text-xs text-muted">
-              {t("app.version", { version: info.version })}
-            </p>
-          )}
-        </div>
-      </aside>
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <header
-          ref={header}
-          className="flex min-h-17 w-full max-w-300 flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 py-3 sm:px-6"
-        >
-          <div className="min-w-0">
-            <h1
-              className="font-display text-2xl leading-tight font-semibold break-words"
-              tabIndex={-1}
+            {TABS.map((name, index) => (
+              <NavButton
+                key={name}
+                Icon={ICONS[name]}
+                text={t(`nav.${name}`)}
+                news={name === "overview" ? (overview?.alerts.length ?? 0) : 0}
+                digit={index + 1}
+                current={
+                  name === page.name ||
+                  (name === "accounts" && (page.name === "account" || page.name === "add"))
+                }
+                onClick={() => {
+                  go({ name });
+                }}
+              />
+            ))}
+          </nav>
+          <div className="mt-auto flex flex-col items-stretch gap-2 max-sm:hidden">
+            <button
+              type="button"
+              aria-keyshortcuts="Control+K"
+              className="flex min-h-9 cursor-pointer items-center gap-3 rounded-lg px-2.5 text-left text-muted hover:bg-raised hover:text-text"
+              onClick={() => {
+                setPalette(true);
+              }}
             >
-              {title}
-            </h1>
-            {overview !== undefined && page.name === "overview" && <Counts overview={overview} />}
+              <Command aria-hidden="true" size={17} />
+              {t("palette.title")}
+              <Keys digit="K" />
+            </button>
+            {info !== undefined && (
+              <p className="px-2.5 text-xs text-muted">
+                {t("app.version", { version: info.version })}
+              </p>
+            )}
           </div>
-          <div className="ml-auto flex flex-wrap items-center justify-end gap-2.5">
-            <span role="status" className="text-[13px] text-muted">
-              {message}
-            </span>
-            {(page.name === "overview" || page.name === "accounts") &&
-              overview?.accounts.some(({ manual }) => !manual) === true && (
-                <Button
-                  look={page.name === "overview" ? "primary" : undefined}
-                  aria-keyshortcuts="Control+R"
-                  disabled={syncing}
-                  onClick={() => {
-                    sync();
-                  }}
-                >
-                  <RefreshCw aria-hidden="true" size={15} />
-                  {t("sync.all")}
-                </Button>
+        </aside>
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+          <header
+            ref={header}
+            className="flex min-h-17 w-full max-w-300 flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 py-3 sm:px-6"
+          >
+            <div className="min-w-0">
+              <h1
+                className="font-display text-2xl leading-tight font-semibold break-words"
+                tabIndex={-1}
+              >
+                {title}
+              </h1>
+              {overview !== undefined && page.name === "overview" && <Counts overview={overview} />}
+            </div>
+            <div className="ml-auto flex flex-wrap items-center justify-end gap-2.5">
+              <span role="status" className="text-[13px] text-muted">
+                {message}
+              </span>
+              {(page.name === "overview" || page.name === "accounts") &&
+                overview?.accounts.some(({ manual }) => !manual) === true && (
+                  <Button
+                    look={page.name === "overview" ? "primary" : undefined}
+                    aria-keyshortcuts="Control+R"
+                    disabled={syncing}
+                    onClick={() => {
+                      sync();
+                    }}
+                  >
+                    <RefreshCw aria-hidden="true" size={15} />
+                    {t("sync.all")}
+                  </Button>
+                )}
+            </div>
+          </header>
+          <main className="relative min-h-0 flex-1 overflow-y-auto px-5 pt-1 pb-6 sm:px-6">
+            <div className="flex max-w-6xl flex-col gap-6">
+              {info !== undefined && info.storage !== "ready" ? (
+                <StorageError info={info} now={now} />
+              ) : (
+                failed && <ErrorState title={t("load.failedTitle")} body={t("load.failedBody")} />
               )}
-          </div>
-        </header>
-        <main className="min-h-0 flex-1 overflow-y-auto px-5 pt-1 pb-6 sm:px-6">
-          <div className="flex max-w-6xl flex-col gap-6">
-            {info !== undefined && info.storage !== "ready" ? (
-              <StorageError info={info} now={now} />
-            ) : (
-              failed && <ErrorState title={t("load.failedTitle")} body={t("load.failedBody")} />
-            )}
-            {overview?.paused === true && page.name !== "settings" && (
-              <div role="status" className={NOTICE}>
-                <span className="mr-auto">{t("monitoring.paused")}</span>
-                <Button onClick={() => void setMonitoringPaused(false).catch(() => undefined)}>
-                  {t("monitoring.resume")}
-                </Button>
-              </div>
-            )}
-            {page.name !== "settings" && (
-              <UpdateNotice
-                updates={updates}
-                ask={page.name === "overview" && (overview?.accounts.length ?? 0) > 0}
-              />
-            )}
-            {page.name === "settings" ? (
-              <Settings
-                preferences={preferences}
-                updates={updates}
-                now={now}
-                onChange={setPreferences}
-              />
-            ) : overview === undefined ? (
-              !failed && <p role="status">{t("load.loading")}</p>
-            ) : page.name === "overview" ? (
-              <OverviewPage overview={overview} now={now} onOpen={open} onAdd={add} />
-            ) : page.name === "insights" ? (
-              <InsightsPage overview={overview} now={now} onAdd={add} />
-            ) : page.name === "add" ? (
-              <AddAccountPage
-                onAdded={open}
-                onCancel={() => {
-                  go({ name: "accounts" });
-                }}
-              />
-            ) : account !== undefined ? (
-              <AccountPage
-                key={account.id}
-                account={account}
-                now={now}
-                syncing={syncing}
-                onSync={sync}
-                onBack={() => {
-                  go({ name: "accounts" });
-                }}
-              />
-            ) : (
-              <AccountsPage overview={overview} onOpen={open} onAdd={add} />
-            )}
-          </div>
-        </main>
+              {overview?.paused === true && page.name !== "settings" && (
+                <div role="status" className={NOTICE}>
+                  <span className="mr-auto">{t("monitoring.paused")}</span>
+                  <Button onClick={() => void setMonitoringPaused(false).catch(() => undefined)}>
+                    {t("monitoring.resume")}
+                  </Button>
+                </div>
+              )}
+              {page.name !== "settings" && (
+                <UpdateNotice
+                  updates={updates}
+                  ask={page.name === "overview" && (overview?.accounts.length ?? 0) > 0}
+                />
+              )}
+              {page.name === "settings" ? (
+                <Settings
+                  preferences={preferences}
+                  updates={updates}
+                  now={now}
+                  onChange={setPreferences}
+                />
+              ) : overview === undefined ? (
+                !failed && <p role="status">{t("load.loading")}</p>
+              ) : page.name === "overview" ? (
+                <OverviewPage overview={overview} now={now} onOpen={open} onAdd={add} />
+              ) : page.name === "insights" ? (
+                <InsightsPage overview={overview} now={now} onAdd={add} />
+              ) : page.name === "add" ? (
+                <AddAccountPage
+                  onAdded={open}
+                  onCancel={() => {
+                    go({ name: "accounts" });
+                  }}
+                />
+              ) : account !== undefined ? (
+                <AccountPage
+                  key={account.id}
+                  account={account}
+                  now={now}
+                  syncing={syncing}
+                  onSync={sync}
+                  onBack={() => {
+                    go({ name: "accounts" });
+                  }}
+                />
+              ) : (
+                <AccountsPage overview={overview} onOpen={open} onAdd={add} />
+              )}
+            </div>
+          </main>
+        </div>
       </div>
       {palette && (
         <Palette

@@ -4,7 +4,8 @@
 # Do not use other windows meanwhile: the popover hides when it loses the focus.
 param([Parameter(Mandatory)][string]$Exe)
 $ErrorActionPreference = 'Stop'
-if (Get-Process argos-desktop -ErrorAction SilentlyContinue) { throw 'Quit Argos first: only one instance can run.' }
+# A copy with another name and identifier can run next to the installed app.
+if (Get-Process ([IO.Path]::GetFileNameWithoutExtension($Exe)) -ErrorAction SilentlyContinue) { throw 'Quit Argos first: only one instance can run.' }
 Add-Type @'
 using System; using System.Collections.Generic; using System.Runtime.InteropServices; using System.Text;
 public static class Win {

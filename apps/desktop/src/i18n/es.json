@@ -11,6 +11,12 @@
     "settings": "Ajustes",
     "add": "Agregar cuenta"
   },
+  "titleBar": {
+    "minimize": "Minimizar",
+    "maximize": "Maximizar",
+    "restore": "Restaurar",
+    "close": "Cerrar"
+  },
   "empty": {
     "title": "Mira cuánta cuota te queda",
     "body": "Agrega una cuenta para empezar. Todo queda en este PC.",

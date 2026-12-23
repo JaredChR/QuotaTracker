@@ -35,6 +35,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - Recommendation of an account for each kind of task, with the reason, from fixed rules on this PC.
 - An account can be deleted even when its provider session cannot be closed.
 - Command palette, optional start with Windows, and repair of damaged local data.
+- Own title bar, lists, switches and scroll bars, in the colours of Argos.
 - Optional updates: a daily check that the user accepts first, and installation after a click with a mandatory signature.
 
 ### Fixed

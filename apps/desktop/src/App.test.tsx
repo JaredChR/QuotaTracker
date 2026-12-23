@@ -54,6 +54,8 @@ beforeEach(async () => {
   };
   accounts = [];
   alerts = [];
+  vi.mocked(ipc.isMaximized).mockResolvedValue(false);
+  vi.mocked(ipc.onWindowResized).mockResolvedValue(() => undefined);
   vi.mocked(ipc.onSignInCode).mockResolvedValue(() => undefined);
   vi.mocked(ipc.statusLineChange).mockResolvedValue(null);
   vi.mocked(ipc.getTool).mockResolvedValue({ path: "C:/tool.exe", before: null });
@@ -235,6 +237,36 @@ describe("App", () => {
     fireEvent.keyDown(input, { key: "Enter" });
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(screen.getByRole("heading", { level: 1 }).textContent).toContain("Study");
+  });
+
+  it("closes the commands with a click outside, not inside", async () => {
+    await start();
+    press("k");
+    const dialog = screen.getByRole("dialog");
+    fireEvent.pointerDown(within(dialog).getByRole("combobox"));
+    expect(screen.queryByRole("dialog")).not.toBeNull();
+    fireEvent.pointerDown(dialog);
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("has its own window buttons", async () => {
+    let resized: () => void = () => undefined;
+    vi.mocked(ipc.onWindowResized).mockImplementation((callback) => {
+      resized = callback;
+      return Promise.resolve(() => undefined);
+    });
+    for (const command of [ipc.minimizeWindow, ipc.toggleMaximized, ipc.closeWindow])
+      vi.mocked(command).mockResolvedValue(undefined);
+    await start();
+    fireEvent.click(button("Minimize"));
+    expect(ipc.minimizeWindow).toHaveBeenCalledOnce();
+    fireEvent.click(button("Maximize"));
+    expect(ipc.toggleMaximized).toHaveBeenCalledOnce();
+    vi.mocked(ipc.isMaximized).mockResolvedValue(true);
+    act(resized);
+    expect(await screen.findByRole("button", { name: "Restore" })).toBeDefined();
+    fireEvent.click(button("Close"));
+    expect(ipc.closeWindow).toHaveBeenCalledOnce();
   });
 
   it("moves through the commands with the arrows", async () => {
