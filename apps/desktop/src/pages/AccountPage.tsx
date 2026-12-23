@@ -1,11 +1,12 @@
-import { ArrowLeft, RefreshCw } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { Button, Field, FormError, INPUT, Section } from "../components/ui";
+import { Button, FIELD, Field, FormError, PageTitle, Section } from "../components/ui";
 import { ManualForm } from "../components/ManualForm";
 import { PlanSections } from "../components/PlanForm";
-import { AccountLimits, SourceBadge } from "../components/quota";
+import { ProviderLogo } from "../components/ProviderLogo";
+import { AccountLimits, AccountNote, SourceBadge } from "../components/quota";
 import { WaitingForBrowser } from "../components/SignIn";
 import { StatusLineRepair } from "../components/StatusLineChange";
 import { Tool } from "../components/Tool";
@@ -31,12 +32,13 @@ export function AccountPage({ account, now, syncing, onSync, onBack }: Props) {
   const browser = kind === "browser";
   const { id, alias, paused, manual } = account;
   return (
-    <div className="flex max-w-3xl flex-col gap-6">
-      <div className="flex flex-wrap gap-2">
-        <Button look="plain" className="mr-auto -ml-3" onClick={onBack}>
-          <ArrowLeft aria-hidden="true" size={15} />
-          {t("account.back")}
-        </Button>
+    <>
+      <PageTitle
+        title={alias}
+        logo={<ProviderLogo provider={account.provider} />}
+        note={<AccountNote account={account} now={now} />}
+        back={{ label: t("account.back"), run: onBack }}
+      >
         {!manual && (
           <>
             {kind !== "status_line" && (
@@ -71,7 +73,7 @@ export function AccountPage({ account, now, syncing, onSync, onBack }: Props) {
             )}
           </>
         )}
-      </div>
+      </PageTitle>
       {browser && connection.busy && <WaitingForBrowser />}
       <FormError text={command.error ?? connection.error} />
       <AccountLimits account={account} now={now} />
@@ -95,7 +97,7 @@ export function AccountPage({ account, now, syncing, onSync, onBack }: Props) {
       <Section title={t("delete.title")}>
         <Delete account={account} onDeleted={onBack} />
       </Section>
-    </div>
+    </>
   );
 }
 
@@ -134,7 +136,7 @@ function Rename({ account }: { account: AccountView }) {
   const [alias, setAlias] = useState(account.alias);
   return (
     <form
-      className="flex flex-col items-start gap-2"
+      className="flex flex-col items-start gap-3.5"
       onSubmit={(event) => {
         event.preventDefault();
         run(() => updateAccount(account.id, alias, account.paused));
@@ -142,7 +144,7 @@ function Rename({ account }: { account: AccountView }) {
     >
       <Field label={t("account.newName")}>
         <input
-          className={INPUT}
+          className={FIELD}
           maxLength={60}
           value={alias}
           onChange={(event) => {

@@ -45,8 +45,8 @@ export function AccountTable({ accounts, now, onOpen, best }: Props) {
       />
     ));
   return (
-    <table className="-mx-5 w-[calc(100%+40px)] table-fixed border-separate border-spacing-0 text-left first:-mt-5 not-first:border-t not-first:border-line">
-      <thead className="text-xs text-muted *:*:sticky *:*:-top-5 *:*:z-20 *:*:border-b *:*:border-line *:*:bg-bg *:*:py-2 *:*:align-bottom *:*:font-normal">
+    <table className="-mx-5 w-[calc(100%+40px)] table-fixed border-separate border-spacing-0 border-t border-line text-left">
+      <thead className="text-xs text-muted *:*:sticky *:*:top-0 *:*:z-20 *:*:border-b *:*:border-line *:*:bg-bg *:*:py-2 *:*:align-bottom *:*:font-normal">
         <tr>
           <th className="w-[32%] pr-3 pl-5 sm:w-52">{t("accounts.name")}</th>
           {columns.map(({ kind, minutes }) => (

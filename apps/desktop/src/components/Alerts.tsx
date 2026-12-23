@@ -33,7 +33,11 @@ export function Alerts({ overview: { alerts, accounts }, now, onOpen }: Props) {
       wide
       title={t("alerts.title")}
       action={
-        <Button look="plain" onClick={() => void dismissAlerts().catch(() => undefined)}>
+        <Button
+          look="plain"
+          className="-mr-3"
+          onClick={() => void dismissAlerts().catch(() => undefined)}
+        >
           {t("alerts.dismiss")}
         </Button>
       }

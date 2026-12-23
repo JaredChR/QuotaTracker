@@ -6,7 +6,7 @@ import type { SubscriptionView } from "../generated/SubscriptionView";
 import { parsePrice, priceText } from "../insights";
 import { listPlans, setAccountRule, setSubscription } from "../ipc";
 import { useCommand } from "../overview";
-import { Button, Choice, Field, FormError, INPUT, Section } from "./ui";
+import { Button, Choice, FIELD, Field, FormError, Section } from "./ui";
 
 const KINDS = ["paid", "free", "student"] as const;
 const BILLINGS = ["monthly", "yearly"] as const;
@@ -57,7 +57,7 @@ function RuleForm({ plan }: { plan: PlanView }) {
   const valid = /^\d{1,3}$/.test(reserve.trim()) && Number(reserve) <= 100;
   return (
     <form
-      className="flex flex-col gap-2"
+      className="flex flex-col gap-3.5"
       onSubmit={(event) => {
         event.preventDefault();
         setSaved(false);
@@ -72,7 +72,7 @@ function RuleForm({ plan }: { plan: PlanView }) {
       <p className="max-w-prose text-muted">{t("rule.help")}</p>
       <Field label={t("rule.reserve")}>
         <input
-          className={`${INPUT} w-20`}
+          className={FIELD}
           inputMode="numeric"
           aria-invalid={!valid}
           value={reserve}
@@ -117,10 +117,10 @@ function PlanForm({ id, subscription }: { id: string; subscription: Subscription
     renewsOn: start.renewsOn ?? "",
   });
   const [message, setMessage] = useState<"saved" | "removed" | "badPrice">();
-  const input = (name: keyof typeof text, label: string, type = "text", more = "") => (
+  const input = (name: keyof typeof text, label: string, type = "text") => (
     <Field label={label}>
       <input
-        className={`${INPUT} ${more}`}
+        className={FIELD}
         type={type}
         maxLength={60}
         value={text[name]}
@@ -156,7 +156,7 @@ function PlanForm({ id, subscription }: { id: string; subscription: Subscription
   };
   return (
     <form
-      className="flex flex-col gap-2"
+      className="flex flex-col gap-3.5"
       onSubmit={(event) => {
         event.preventDefault();
         save();
@@ -170,8 +170,8 @@ function PlanForm({ id, subscription }: { id: string; subscription: Subscription
         options={KINDS.map((k) => [k, t(`plan.kinds.${k}`)])}
         onChange={setKind}
       />
-      {input("price", t("plan.price"), "text", "w-28")}
-      {input("currency", t("plan.currency"), "text", "w-20")}
+      {input("price", t("plan.price"))}
+      {input("currency", t("plan.currency"))}
       <Choice
         label={t("plan.billing")}
         value={billing}

@@ -53,7 +53,9 @@ from search summaries of 2026-12-22, not from the full texts. The rules of Googl
 
 - Family: Segoe UI Variable, which comes with Windows 11, then Segoe UI. Cascadia Mono only for codes and settings.
   No font downloads.
-- Sizes: 12 (secondary), 13 (body), 14 (titles), 20-22 (empty page, limits on the page of an account). Weights 400, 500
+- Every page has the same column, centred and at most 960 px wide. Its title, its lines and its tables share both edges.
+- Sizes, from the first thing to read to the last: 26 (what a chart says), 22 (title of the page), 16 (section),
+  13 semibold (part of a section), 13 (body), 12 grey (headings of columns, notes). Weights 400, 500
   and 600. Nothing below 12 px.
 - Spacing: multiples of 2 px. Radius: 6 px for controls, 8 px for the main panel and what floats. A shadow only under
   an open list and the palette. No glass or gradients.
@@ -78,8 +80,10 @@ the build.
 | `AdvisedAccounts` | The table with the recommended account in the first group. The task is part of its header. The reason opens the other options |
 | `AccountLimits` | The limits of one account, with large numbers |
 | `Section` | A title on the left and its content on the right, with a line above. `wide` puts the title above, for tables and charts |
-| `WindowButtons` | The three window buttons, drawn by the page. The headers move the window, and a double click maximizes it. The snap menu of Windows opens with Win+Z, not from the button |
+| `PageTitle` | The title of a page, one line about it and its actions at the right. A page always opens at its top |
+| `WindowButtons` | The three window buttons, drawn by the page. The strip above the page moves the window, and a double click maximizes it. The snap menu of Windows opens with Win+Z, not from the button |
 | `Choice` | A native list with our look (`appearance: base-select`), so keyboard and screen readers work as in Windows. An older WebView2 shows its own look. `inline` makes it part of a sentence |
+| `Segments` | Two to four short options, all in sight. Longer lists use `Choice`, with a heading for each provider when it lists accounts |
 | `Switch` | On or off, saved at once. It is an eye: closed when off, open with iris and pupil when on |
 | Scroll bars | Thin, `line-strong`, and `muted` under the pointer. Without arrows |
 | `ManualForm` | Percent left and optional reset for each limit. Empty limits are not saved |
@@ -113,8 +117,11 @@ contrast is supported through `forced-colors`.
 
 ## Charts
 
-One series in grey, with the described column in `accent`, so there is no legend. Columns are at most 24 px wide. A striped mark is "no data".
-The line above the chart follows the pointer, and every chart has a table with the same values in words.
+One series in grey, so there is no legend. `Columns` starts with what the chart says, "85%, the highest value", and that
+column has the `accent` colour. A column is at most 24 px wide and the scale has three lines. Steps without data are one
+striped area that says so, never a zero, and the chart starts near the first value. The pointer shows the value of a
+column, and every chart has a table with the same values in words. Two charts next to each other have the same height.
+The tables of a page share their columns, so that they line up from one section to the next.
 
 ## Copy
 

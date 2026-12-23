@@ -13,9 +13,8 @@ import { useTranslation } from "react-i18next";
 
 import { type Action, Palette } from "./components/Palette";
 import { Mark } from "./components/Mark";
-import { ProviderLogo } from "./components/ProviderLogo";
 import { useProviderName } from "./components/quota";
-import { Button, ErrorState, FormError, NOTICE } from "./components/ui";
+import { Button, ErrorState, FormError, NOTICE, PageTitle } from "./components/ui";
 import { UpdateNotice, useUpdates } from "./components/Updates";
 import { WindowButtons } from "./components/WindowButtons";
 import type { AppInfo } from "./generated/AppInfo";
@@ -51,14 +50,21 @@ export function App({ initial }: { initial: Preferences }) {
   const updates = useUpdates();
   const { overview, failed } = useOverview(now);
   const { syncing, message, sync } = useSync();
-  const header = useRef<HTMLElement>(null);
+  const main = useRef<HTMLElement>(null);
   const ready = overview !== undefined;
 
   const go = useCallback((next: Page) => {
     setPage(next);
-    // Tells screen readers where they are, as a page load would. A form can take the focus after this.
-    header.current?.querySelector("h1")?.focus();
   }, []);
+  // Tells screen readers where they are, as a page load would. A form can take the focus after this.
+  const loaded = useRef(page);
+  useEffect(() => {
+    if (loaded.current === page) return;
+    loaded.current = page;
+    if (main.current === null) return;
+    main.current.scrollTop = 0;
+    main.current.querySelector("h1")?.focus();
+  }, [page]);
   const open = (id: string) => {
     go({ name: "account", id });
   };
@@ -89,7 +95,8 @@ export function App({ initial }: { initial: Preferences }) {
 
   const account =
     page.name === "account" ? overview?.accounts.find(({ id }) => id === page.id) : undefined;
-  const title = account?.alias ?? t(`nav.${page.name === "account" ? "accounts" : page.name}`);
+  // These two know more about themselves, so they write their own title.
+  const ownTitle = account !== undefined || (page.name === "add" && ready);
   const actions: Action[] = [
     ...TABS.map((name) => ({
       id: name,
@@ -180,40 +187,39 @@ export function App({ initial }: { initial: Preferences }) {
         </div>
       </aside>
       <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden border-line bg-bg max-sm:border-t sm:my-2 sm:mr-2 sm:rounded-lg sm:border">
-        <header
-          ref={header}
-          data-tauri-drag-region="deep"
-          className="flex min-h-12 flex-wrap items-center gap-x-3 gap-y-1 border-b border-line px-5 py-2 select-none sm:pr-40"
+        {/* The window moves from here. Its buttons are on top. */}
+        <div data-tauri-drag-region="deep" className="h-12 shrink-0 max-sm:hidden" />
+        <main
+          ref={main}
+          className="relative min-h-0 flex-1 overflow-y-auto px-5 [scrollbar-gutter:stable_both-edges]"
         >
-          {account !== undefined && <ProviderLogo provider={account.provider} size="small" />}
-          <h1 className="min-w-0 text-sm font-semibold break-words" tabIndex={-1}>
-            {title}
-          </h1>
-          <span role="status" className="ml-auto text-xs text-muted">
-            {message}
-          </span>
-          {(page.name === "overview" || page.name === "accounts") &&
-            overview?.accounts.some(({ manual }) => !manual) === true && (
-              <Button
-                aria-keyshortcuts="Control+R"
-                disabled={syncing}
-                onClick={() => {
-                  sync();
-                }}
-              >
-                <RefreshCw aria-hidden="true" size={13} />
-                {t("sync.all")}
-              </Button>
+          <div className="mx-auto flex max-w-240 flex-col gap-7 pb-10 max-sm:pt-4">
+            {!ownTitle && (
+              <PageTitle title={t(`nav.${page.name === "account" ? "accounts" : page.name}`)}>
+                <span role="status" className="ml-auto text-xs text-muted">
+                  {message}
+                </span>
+                {(page.name === "overview" || page.name === "accounts") &&
+                  overview?.accounts.some(({ manual }) => !manual) === true && (
+                    <Button
+                      aria-keyshortcuts="Control+R"
+                      disabled={syncing}
+                      onClick={() => {
+                        sync();
+                      }}
+                    >
+                      <RefreshCw aria-hidden="true" size={13} />
+                      {t("sync.all")}
+                    </Button>
+                  )}
+                {page.name === "accounts" && (overview?.accounts.length ?? 0) > 0 && (
+                  <Button look="primary" aria-keyshortcuts="Control+N" onClick={add}>
+                    <Plus aria-hidden="true" size={14} />
+                    {t("accounts.add")}
+                  </Button>
+                )}
+              </PageTitle>
             )}
-          {page.name === "accounts" && (overview?.accounts.length ?? 0) > 0 && (
-            <Button look="primary" aria-keyshortcuts="Control+N" onClick={add}>
-              <Plus aria-hidden="true" size={14} />
-              {t("accounts.add")}
-            </Button>
-          )}
-        </header>
-        <main className="relative min-h-0 flex-1 overflow-y-auto p-5">
-          <div className="flex flex-col gap-6">
             {info !== undefined && info.storage !== "ready" ? (
               <StorageError info={info} now={now} />
             ) : (

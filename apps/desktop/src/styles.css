@@ -75,6 +75,11 @@ dialog input:focus-visible {
   background: repeating-linear-gradient(135deg, transparent 0 5px, var(--line-strong) 5px 6px);
 }
 
+/* Quieter than an unknown limit, because it can fill most of a chart. */
+.no-data {
+  background: repeating-linear-gradient(135deg, transparent 0 6px, var(--line) 6px 7px);
+}
+
 ::-webkit-scrollbar {
   width: 12px;
   height: 12px;
@@ -114,8 +119,8 @@ dialog input:focus-visible {
     width: 7px;
     height: 7px;
     margin: 0 2px 4px auto;
-    border: solid var(--accent);
-    border-width: 0 2px 2px 0;
+    border: solid var(--muted);
+    border-width: 0 1.5px 1.5px 0;
     rotate: 45deg;
   }
   select:open::picker-icon {
@@ -154,15 +159,30 @@ dialog input:focus-visible {
     color: var(--accent);
     font-weight: 600;
   }
-  /* The chosen one carries the iris of the logo. */
   option::checkmark {
     content: "";
     order: 1;
-    width: 10px;
-    height: 10px;
-    margin-left: auto;
-    border: 3px solid var(--accent);
-    border-radius: 50%;
+    width: 5px;
+    height: 9px;
+    margin: -3px 3px 0 auto;
+    border: solid var(--accent);
+    border-width: 0 2px 2px 0;
+    rotate: 45deg;
+  }
+  optgroup {
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 400;
+  }
+  optgroup:not(:first-of-type) {
+    margin-top: 6px;
+    padding-top: 6px;
+    border-top: 1px solid var(--line);
+  }
+  optgroup option {
+    color: var(--text);
+    padding-left: 6px;
+    font-size: 13px;
   }
 }
 

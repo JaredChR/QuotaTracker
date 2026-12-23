@@ -216,20 +216,27 @@ export function SyncProblemText({ account }: { account: AccountView }) {
   );
 }
 
+/** Below the name of an account: its provider and the age of its values. */
+export function AccountNote({ account, now }: { account: AccountView; now: number }) {
+  const { t } = useTranslation();
+  const providerOf = useProviderName();
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 text-muted">
+      <span>{providerOf(account.provider)}</span>
+      <span className="inline-block first-letter:uppercase">
+        <FreshnessBadge freshness={account.freshness} observedAt={account.observedAt} now={now} />
+      </span>
+      {account.paused && <span>{t("account.paused")}</span>}
+    </div>
+  );
+}
+
 /** The limits of one account, large enough to be the first thing on its page. */
 export function AccountLimits({ account, now }: { account: AccountView; now: number }) {
   const { t } = useTranslation();
-  const providerOf = useProviderName();
   const nameOf = useWindowName();
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-muted">
-        <span className="text-text">{providerOf(account.provider)}</span>
-        <span className="inline-block first-letter:uppercase">
-          <FreshnessBadge freshness={account.freshness} observedAt={account.observedAt} now={now} />
-        </span>
-        {account.paused && <span>{t("account.paused")}</span>}
-      </div>
+    <div className="flex flex-col gap-4 border-t border-line pt-6">
       <SyncProblemText account={account} />
       {account.windows.length > 0 ? (
         <ul className="flex flex-col">
@@ -240,7 +247,7 @@ export function AccountLimits({ account, now }: { account: AccountView; now: num
             >
               <div className="flex flex-wrap items-end justify-between gap-x-4">
                 <div>
-                  <p className="font-semibold">
+                  <p className="text-sm font-semibold">
                     {quota.group === null
                       ? nameOf(quota.name)
                       : `${quota.group}, ${nameOf(quota.name)}`}

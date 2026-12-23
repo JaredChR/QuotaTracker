@@ -1,5 +1,5 @@
 // The whole app with made-up data and without Rust. Only the development server serves this page:
-// pnpm dev, then http://localhost:1420/dev/app.html?lang=es&theme=light&page=3 (or &popover)
+// pnpm dev, then http://localhost:1420/dev/app.html?lang=es&theme=light&page=3 (or &popover). &new has one day of history
 import "../src/styles.css";
 
 import { mockIPC, mockWindows } from "@tauri-apps/api/mocks";
@@ -51,12 +51,14 @@ const limits: LimitView[] = accounts.slice(0, 5).flatMap(({ id: account, windows
   })),
 );
 const history: HistoryView = {
-  days: Array.from({ length: 24 }, (_, i) => ({
+  days: Array.from({ length: query.has("new") ? 1 : 24 }, (_, i) => ({
     day: new Date(now - i * DAY).toISOString().slice(0, 10),
     used: 45 + 40 * Math.sin(i * 1.7),
     exhausted: i % 9 === 4 ? 1 : 0,
   })),
-  hours: Array.from({ length: 24 }, (_, h) => Math.max(0, 30 * Math.sin((h - 7) / 4.5))),
+  hours: Array.from({ length: 24 }, (_, h) =>
+    query.has("new") ? Number(h === 20) : Math.max(0, 30 * Math.sin((h - 7) / 4.5)),
+  ),
 };
 const plans: PlanView[] = accounts.map(({ id: account }, i) => ({
   account,

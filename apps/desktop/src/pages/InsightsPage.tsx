@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { type Column, Columns } from "../components/Columns";
-import { Button, Choice, FormError, Section } from "../components/ui";
+import { Button, Choice, FormError, Section, Segments } from "../components/ui";
+import { ProviderLogo } from "../components/ProviderLogo";
 import { AccountName, useProviderName, useWindowName } from "../components/quota";
 import type { AccountView } from "../generated/AccountView";
 import type { HistoryView } from "../generated/HistoryView";
@@ -17,6 +18,7 @@ import {
   nextRenewal,
   spendingOf,
   planUse,
+  withoutEmptyStart,
 } from "../insights";
 import { exportHistory, limitHistory, listLimits, listPlans } from "../ipc";
 import { useCommand } from "../overview";
@@ -79,13 +81,13 @@ export function InsightsPage({ overview, now, onAdd }: Props) {
           <History limits={limits} accounts={accounts} now={now} />
         </Section>
       )}
-      <Section title={t("insights.calendar")}>
+      <Section wide title={t("insights.calendar")}>
         <Calendar accounts={accounts} plans={plans} now={now} />
       </Section>
       <Section wide title={t("insights.plans")}>
         <Plans accounts={accounts} plans={plans} limits={limits} now={now} />
       </Section>
-      <Section title={t("insights.export")}>
+      <Section wide title={t("insights.export")}>
         <Export />
       </Section>
     </>
@@ -93,24 +95,44 @@ export function InsightsPage({ overview, now, onAdd }: Props) {
 }
 
 function useLabels(accounts: AccountView[]) {
-  const providerOf = useProviderName();
   const windowOf = useWindowName();
   const find = (id: string) => accounts.find((a) => a.id === id);
-  const accountOf = (id: string) => {
-    const account = find(id);
-    return account === undefined ? "" : `${providerOf(account.provider)} ${account.alias}`;
-  };
   const limitOf = ({ name, group }: Pick<LimitView, "name" | "group">) =>
     group === null ? windowOf(name) : `${group}, ${windowOf(name)}`;
   const nameOf = (id: string) => {
     const account = find(id);
     return account && <AccountName account={account} />;
   };
-  return { accountOf, nameOf, limitOf };
+  return { nameOf, limitOf };
 }
 
 const TH = "pb-2 pr-4 text-xs font-normal";
-const TD = "border-t border-line py-2.5 pr-4";
+const TD = "border-t border-line py-2.5 pr-4 align-top";
+const TABLE = "w-full min-w-150 table-fixed text-left";
+
+/** The tables of this page share their columns, so that they line up from one to the next. */
+function Head({ titles }: { titles: [string, string, string, string, string] }) {
+  const widths = ["w-[26%]", "w-[18%]", "w-[18%]", "w-[14%]", "w-[24%]"];
+  return (
+    <thead className="text-muted">
+      <tr>
+        {titles.map((title, index) => (
+          <th key={title} scope="col" className={`${TH} ${widths[index] ?? ""}`}>
+            {title}
+          </th>
+        ))}
+      </tr>
+    </thead>
+  );
+}
+
+/** The limits of each account that has some, in the order of the accounts. */
+function byAccount(accounts: AccountView[], limits: LimitView[]) {
+  return accounts.flatMap((account) => {
+    const own = limits.filter((limit) => limit.account === account.id);
+    return own.length === 0 ? [] : [{ account, own }];
+  });
+}
 
 function Limits({
   limits,
@@ -136,32 +158,45 @@ function Limits({
   return (
     <>
       <div className="overflow-x-auto">
-        <table className="w-full text-left">
-          <thead className="text-muted">
-            <tr>
-              <th className={TH}>{t("insights.limit")}</th>
-              <th className={TH}>{t("insights.peak")}</th>
-              <th className={TH}>{t("insights.exhausted")}</th>
-              <th className={TH}>{t("insights.outlook")}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {limits.map((limit) => (
-              <tr key={`${limit.account} ${limit.window}`}>
-                <th scope="row" className={`${TD} max-w-60`}>
-                  <span className="font-semibold">{nameOf(limit.account)}</span>
-                  <span className="ml-7 text-xs font-normal text-muted">{limitOf(limit)}</span>
-                </th>
-                <td className={TD}>
-                  {limit.peak === null
-                    ? t("quota.unknown")
-                    : t("insights.percent", { percent: Math.round(limit.peak) })}
-                </td>
-                <td className={TD}>{limit.exhausted}</td>
-                <td className={TD}>{outlook(limit)}</td>
-              </tr>
-            ))}
-          </tbody>
+        <table className={TABLE}>
+          <Head
+            titles={[
+              t("accounts.name"),
+              t("insights.limit"),
+              t("insights.peak"),
+              t("insights.exhausted"),
+              t("insights.outlook"),
+            ]}
+          />
+          {byAccount(accounts, limits).map(({ account, own }) => (
+            <tbody key={account.id}>
+              {own.map((limit, index) => (
+                <tr key={limit.window}>
+                  {index === 0 && (
+                    <th scope="rowgroup" rowSpan={own.length} className={`${TD} font-semibold`}>
+                      {nameOf(account.id)}
+                    </th>
+                  )}
+                  <th scope="row" className={`${TD} font-normal`}>
+                    {limitOf(limit)}
+                  </th>
+                  <td className={TD}>
+                    {limit.peak === null
+                      ? t("quota.unknown")
+                      : t("insights.percent", { percent: Math.round(limit.peak) })}
+                  </td>
+                  <td className={`${TD} ${limit.exhausted === 0 ? "text-muted" : ""}`}>
+                    {limit.exhausted}
+                  </td>
+                  <td
+                    className={`${TD} ${limit.projection.kind === "unknown" ? "text-muted" : ""}`}
+                  >
+                    {outlook(limit)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          ))}
         </table>
       </div>
       <p className="max-w-prose text-muted">{t("insights.outlookHelp")}</p>
@@ -179,12 +214,14 @@ function History({
   now: number;
 }) {
   const { t, i18n } = useTranslation();
-  const { accountOf, limitOf } = useLabels(accounts);
-  const keyOf = ({ account, window }: LimitView) => `${account} ${window}`;
-  const [chosen, setChosen] = useState("");
+  const { limitOf } = useLabels(accounts);
+  const providerOf = useProviderName();
+  const [chosen, setChosen] = useState({ account: "", window: "" });
   const [step, setStep] = useState<Step>("day");
   const [history, setHistory] = useState<HistoryView>();
-  const limit = limits.find((l) => keyOf(l) === chosen) ?? limits[0];
+  const found = byAccount(accounts, limits);
+  const current = found.find((f) => f.account.id === chosen.account) ?? found[0];
+  const limit = current?.own.find((l) => l.window === chosen.window) ?? current?.own[0];
   const { account, window } = limit ?? { account: "", window: "" };
   useEffect(() => {
     let current = true;
@@ -201,7 +238,7 @@ function History({
     };
     // `limits` is new after each change, and then the history can be too.
   }, [account, window, limits]);
-  if (limit === undefined) return null;
+  if (current === undefined || limit === undefined) return null;
 
   const percent = (value: number) => t("insights.percent", { percent: Math.round(value) });
   const date = new Intl.DateTimeFormat(i18n.language, {
@@ -210,7 +247,7 @@ function History({
       ? ({ month: "short", year: "2-digit" } as const)
       : ({ day: "numeric", month: "short" } as const)),
   });
-  const use = bucketsOf(history?.days ?? [], step, now).map(
+  const use = withoutEmptyStart(bucketsOf(history?.days ?? [], step, now)).map(
     ({ start, used, exhausted }): Column => ({
       key: start,
       label: date.format(start),
@@ -225,50 +262,93 @@ function History({
   const total = hours.reduce((sum, value) => sum + value, 0);
   const shares = hours.map((value) => (total > 0 ? (value / total) * 100 : 0));
   const top = Math.max(0, ...shares);
+  // A round number above the highest column, so that the axis can be read.
+  const ceiling = Math.max(10, Math.ceil(top / 10) * 10);
+  const highest = use.reduce<Column | undefined>(
+    (best, column) => (column.value !== null && column.value >= (best?.value ?? 0) ? column : best),
+    undefined,
+  );
+  const hourOf = (hour: number) => `${String(hour).padStart(2, "0")}:00`;
+  const every = Math.ceil(use.length / 6);
+  const providers = [...new Set(found.map((f) => f.account.provider))];
+  const option = ({ id, alias }: AccountView): [string, string] => [id, alias];
   return (
     <>
-      <div className="flex flex-wrap gap-x-6 gap-y-2">
+      <div className="flex flex-wrap gap-x-8 gap-y-3">
         <Choice
-          label={t("insights.limit")}
-          value={keyOf(limit)}
-          options={limits.map((l) => [keyOf(l), `${accountOf(l.account)}, ${limitOf(l)}`])}
-          onChange={setChosen}
+          label={t("accounts.name")}
+          icon={<ProviderLogo provider={current.account.provider} size="small" />}
+          value={current.account.id}
+          options={found.map((f) => option(f.account))}
+          groups={providers.map((provider) => [
+            providerOf(provider),
+            found.filter((f) => f.account.provider === provider).map((f) => option(f.account)),
+          ])}
+          onChange={(id) => {
+            setChosen({ account: id, window });
+          }}
         />
-        <Choice
-          label={t("insights.step")}
-          value={step}
-          options={STEPS.map((s) => [s, t(`insights.steps.${s}`)])}
-          onChange={setStep}
+        <Segments
+          label={t("insights.limit")}
+          value={window}
+          options={current.own.map((l) => [l.window, limitOf(l)])}
+          onChange={(id) => {
+            setChosen({ account, window: id });
+          }}
         />
       </div>
       {history !== undefined && (
         <>
-          <Columns
-            title={t("insights.useTitle")}
-            heading={t(`insights.steps.${step}`)}
-            columns={use}
-            main={use.at(-1)?.key}
-            max={100}
-            scale={[percent(100), percent(0)]}
-          />
-          <p className="text-muted">{t("insights.useHelp")}</p>
-          {total > 0 ? (
+          <div className="mt-2 grid gap-x-12 gap-y-8 min-[1100px]:grid-cols-2">
             <Columns
-              title={t("insights.hoursTitle")}
-              heading={t("insights.hour")}
-              columns={shares.map((value, hour) => ({
-                key: hour,
-                label: `${String(hour).padStart(2, "0")}:00`,
-                value,
-                text: percent(value),
-              }))}
-              main={shares.indexOf(top)}
-              max={top}
-              scale={[percent(top), percent(0)]}
+              title={t("insights.useTitle")}
+              headline={highest === undefined ? t("quota.unknown") : percent(highest.value ?? 0)}
+              note={
+                highest === undefined ? "" : t(`insights.useNote.${step}`, { date: highest.label })
+              }
+              action={
+                <Segments
+                  hidden
+                  label={t("insights.step")}
+                  value={step}
+                  options={STEPS.map((s) => [s, t(`insights.steps.${s}`)])}
+                  onChange={setStep}
+                />
+              }
+              heading={t(`insights.steps.${step}`)}
+              columns={use}
+              main={highest?.key}
+              max={100}
+              scale={[percent(100), percent(50), percent(0)]}
+              labelled={(index) => (use.length - 1 - index) % every === 0}
             />
-          ) : (
-            <p className="text-muted">{t("insights.noHours")}</p>
-          )}
+            {total > 0 ? (
+              <Columns
+                title={t("insights.hoursTitle")}
+                headline={hourOf(shares.indexOf(top))}
+                note={t("insights.hoursNote", { percent: percent(top) })}
+                heading={t("insights.hour")}
+                columns={shares.map((value, hour) => ({
+                  key: hour,
+                  label: hourOf(hour),
+                  value,
+                  text: percent(value),
+                }))}
+                main={shares.indexOf(top)}
+                max={ceiling}
+                scale={[percent(ceiling), percent(ceiling / 2), percent(0)]}
+                labelled={(index) => index % 6 === 0}
+              />
+            ) : (
+              <div>
+                <p className="flex min-h-7.5 items-center font-semibold">
+                  {t("insights.hoursTitle")}
+                </p>
+                <p className="mt-1 text-muted">{t("insights.noHours")}</p>
+              </div>
+            )}
+          </div>
+          <p className="text-xs text-muted">{t("insights.useHelp")}</p>
         </>
       )}
     </>
@@ -299,17 +379,17 @@ function Calendar({
       {days.map(([start, events]) => (
         <div
           key={start}
-          className="flex flex-wrap gap-x-4 gap-y-1 border-line not-first:border-t not-first:pt-3"
+          className="grid gap-y-1 border-t border-line pt-3 sm:grid-cols-[26%_minmax(0,1fr)]"
         >
-          <dt className="w-28 font-semibold">{day.format(start)}</dt>
-          <dd className="min-w-0 flex-1">
+          <dt className="font-semibold first-letter:uppercase">{day.format(start)}</dt>
+          <dd className="min-w-0">
             <ul className="flex flex-col gap-1.5">
               {events.map(({ at, account, quota }) => (
                 <li
                   key={`${account.id} ${quota?.id ?? ""}`}
-                  className="flex flex-wrap items-center gap-x-3"
+                  className="grid grid-cols-[24.3%_minmax(0,1fr)_32.4%] items-center"
                 >
-                  <span className="w-24 text-muted">
+                  <span className="text-muted">
                     {quota === null
                       ? t("insights.allDay")
                       : quota.reset?.approximate === true
@@ -355,20 +435,20 @@ function Plans({
   return (
     <>
       <div className="overflow-x-auto">
-        <table className="w-full text-left">
-          <thead className="text-muted">
-            <tr>
-              <th className={TH}>{t("accounts.name")}</th>
-              <th className={TH}>{t("plan.title")}</th>
-              <th className={TH}>{t("plan.price")}</th>
-              <th className={TH}>{t("insights.renews")}</th>
-              <th className={TH}>{t("insights.level")}</th>
-            </tr>
-          </thead>
+        <table className={TABLE}>
+          <Head
+            titles={[
+              t("accounts.name"),
+              t("plan.title"),
+              t("plan.price"),
+              t("insights.renews"),
+              t("insights.level"),
+            ]}
+          />
           <tbody>
             {rows.map(({ id, plan, renewal, level }) => (
               <tr key={id}>
-                <th scope="row" className={`${TD} max-w-60 font-semibold`}>
+                <th scope="row" className={`${TD} font-semibold`}>
                   {nameOf(id)}
                 </th>
                 <td className={TD}>
@@ -394,7 +474,7 @@ function Plans({
           </tbody>
         </table>
       </div>
-      <ul className="font-semibold">
+      <ul className="font-display text-base font-semibold">
         {spendingOf([...plans.values()]).map(({ currency, monthly, yearly }) => (
           <li key={currency}>
             {t("insights.total", {

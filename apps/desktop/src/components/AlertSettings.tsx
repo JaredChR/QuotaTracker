@@ -43,7 +43,7 @@ export function AlertSettings() {
     <Switch label={label} disabled={busy} checked={checked} onChange={onChange} />
   );
   const time = (side: keyof Quiet, quiet: Quiet) => (
-    <label className="flex items-center gap-2">
+    <label className="flex items-center justify-between gap-3">
       {t(`alerts.${side}`)}
       <input
         type="time"
@@ -63,12 +63,12 @@ export function AlertSettings() {
         save({ notify });
       })}
       <p className="max-w-prose text-muted">{t("alerts.notifyHelp")}</p>
-      <fieldset className="flex flex-wrap items-center gap-2">
-        <legend className="float-left mr-auto">{t("alerts.used")}</legend>
+      <fieldset className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <legend className="mb-2">{t("alerts.used")}</legend>
         {THRESHOLDS.map((percent) => (
           <label
             key={percent}
-            className="flex min-h-7.5 cursor-pointer items-center gap-2 rounded-md border border-line px-2.5"
+            className="flex min-h-7.5 cursor-pointer items-center gap-2.5 rounded-md border border-line px-3"
           >
             <input
               type="checkbox"
@@ -94,15 +94,15 @@ export function AlertSettings() {
       {check(t("alerts.problems"), settings.problems, (problems) => {
         save({ problems });
       })}
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+      <div className="flex flex-col gap-3.5">
         {check(t("alerts.quiet"), quiet !== null, (on) => {
           save({ quiet: on ? NIGHT : null });
         })}
         {quiet !== null && (
-          <>
+          <div className="grid gap-x-8 gap-y-2 sm:grid-cols-2">
             {time("from", quiet)}
             {time("to", quiet)}
-          </>
+          </div>
         )}
       </div>
       <FormError text={error} />

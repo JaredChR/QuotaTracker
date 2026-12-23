@@ -37,7 +37,7 @@ export function Settings({ preferences, updates, now, onChange }: Props) {
   };
 
   return (
-    <div className="flex max-w-3xl flex-col gap-6">
+    <>
       <Section title={t("settings.appearance")}>
         <Choice
           label={t("settings.theme")}
@@ -70,7 +70,7 @@ export function Settings({ preferences, updates, now, onChange }: Props) {
       <Section title={t("updates.title")}>
         <UpdateSettings updates={updates} now={now} />
       </Section>
-    </div>
+    </>
   );
 }
 

@@ -1,8 +1,7 @@
-import { ArrowLeft } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { Button, Field, FormError, INPUT, Section } from "../components/ui";
+import { Button, FIELD, Field, FormError, PageTitle, Section } from "../components/ui";
 import { ManualForm } from "../components/ManualForm";
 import { ProviderLogo } from "../components/ProviderLogo";
 import { SourceBadge, useProviderName } from "../components/quota";
@@ -55,12 +54,7 @@ export function AddAccountPage({ onAdded, onCancel }: Props) {
   if (provider === undefined)
     return (
       <>
-        <div>
-          <Button look="plain" className="-ml-3" onClick={onCancel}>
-            <ArrowLeft aria-hidden="true" size={15} />
-            {t("add.cancel")}
-          </Button>
-        </div>
+        <PageTitle title={t("nav.add")} back={{ label: t("add.cancel"), run: onCancel }} />
         <Section title={t("add.chooseProvider")} wide>
           <ul className="-mx-5 border-t border-line">
             {PROVIDERS.map((name) => (
@@ -91,28 +85,23 @@ export function AddAccountPage({ onAdded, onCancel }: Props) {
       </>
     );
   return (
-    <div className="flex max-w-3xl flex-col gap-6">
-      <div>
-        <Button
-          look="plain"
-          className="-ml-3"
-          onClick={() => {
+    <>
+      <PageTitle
+        title={nameOf(provider)}
+        logo={<ProviderLogo provider={provider} />}
+        note={<SourceBadge source={isAutomatic(provider) ? "official" : "manual"} />}
+        back={{
+          label: t("add.back"),
+          run: () => {
             setProvider(undefined);
-          }}
-        >
-          <ArrowLeft aria-hidden="true" size={15} />
-          {t("add.back")}
-        </Button>
-      </div>
-      <Section title={nameOf(provider)}>
-        <div className="flex items-center gap-3">
-          <ProviderLogo provider={provider} />
-          <SourceBadge source={isAutomatic(provider) ? "official" : "manual"} />
-        </div>
+          },
+        }}
+      />
+      <Section title={t("nav.add")}>
         <p className="max-w-prose">{t(`add.explain.${provider}`)}</p>
         <Connect key={provider} provider={provider} onAdded={onAdded} />
       </Section>
-    </div>
+    </>
   );
 }
 
@@ -133,7 +122,7 @@ function Connect({ provider, onAdded }: { provider: Provider; onAdded: (id: stri
     <Field label={t(provider === "manual" ? "add.nameOther" : "add.name")}>
       <input
         ref={field}
-        className={INPUT}
+        className={FIELD}
         maxLength={60}
         value={alias}
         onChange={(event) => {

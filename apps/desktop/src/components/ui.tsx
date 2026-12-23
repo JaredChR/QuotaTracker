@@ -1,4 +1,4 @@
-import { CircleAlert } from "lucide-react";
+import { ArrowLeft, CircleAlert } from "lucide-react";
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 import { useId } from "react";
 
@@ -25,6 +25,46 @@ export function Button({ look, className = "", children, ...rest }: ButtonProps)
   );
 }
 
+/** The title of a page, with what can be done on it at the right. */
+export function PageTitle({
+  title,
+  logo,
+  note,
+  back,
+  children,
+}: {
+  title: string;
+  logo?: ReactNode;
+  /** One line below the title. */
+  note?: ReactNode;
+  back?: { label: string; run: () => void };
+  children?: ReactNode;
+}) {
+  return (
+    <header className="flex flex-col items-start gap-3">
+      {back !== undefined && (
+        <Button look="plain" className="-ml-3 text-muted" onClick={back.run}>
+          <ArrowLeft aria-hidden="true" size={15} />
+          {back.label}
+        </Button>
+      )}
+      <div className="flex min-h-8 w-full flex-wrap items-center gap-x-3 gap-y-3">
+        {logo}
+        <div className="mr-auto min-w-0">
+          <h1
+            className="font-display text-[22px] leading-tight font-semibold break-words"
+            tabIndex={-1}
+          >
+            {title}
+          </h1>
+          {note}
+        </div>
+        {children}
+      </div>
+    </header>
+  );
+}
+
 /** A title and what it is about, next to each other when there is room. Lines separate sections, not boxes. */
 export function Section({
   title,
@@ -40,10 +80,10 @@ export function Section({
 }) {
   return (
     <section
-      className={`grid gap-x-8 gap-y-3 border-line not-first:border-t not-first:pt-6 ${wide ? "" : "md:grid-cols-[176px_minmax(0,1fr)]"}`}
+      className={`grid gap-x-8 gap-y-4 border-line not-first:border-t not-first:pt-7 ${wide ? "" : "md:grid-cols-[208px_minmax(0,1fr)]"}`}
     >
       <div className="flex flex-wrap items-center justify-between gap-2 self-start">
-        <h2 className="text-sm font-semibold">{title}</h2>
+        <h2 className="font-display text-base leading-snug font-semibold">{title}</h2>
         {action}
       </div>
       <div className="flex min-w-0 flex-col gap-3.5">{children}</div>
@@ -103,6 +143,9 @@ export function Field({ label, children }: { label: string; children: ReactNode 
 
 export const INPUT = "min-h-7.5 max-w-full rounded-md border border-line-strong bg-bg px-2.5";
 
+/** An input next to its label. They all have one width, so that their edges line up. */
+export const FIELD = `${INPUT} w-52`;
+
 /** The error of a form, announced when it appears. */
 export function FormError({ text }: { text: string | undefined }) {
   return (
@@ -117,12 +160,18 @@ export function Choice<T extends string>({
   label,
   value,
   options,
+  groups = [["", options]],
+  icon,
   inline = false,
   onChange,
 }: {
   label: string;
   value: T;
   options: [T, string][];
+  /** The same options under headings. */
+  groups?: [string, [T, string][]][];
+  /** What the chosen option belongs to. */
+  icon?: ReactNode;
   /** Part of a sentence, so without a frame. */
   inline?: boolean;
   onChange: (value: T) => void;
@@ -131,25 +180,83 @@ export function Choice<T extends string>({
   return (
     <div className={inline ? "flex items-center gap-1.5" : ROW}>
       <label htmlFor={id}>{label}</label>
-      <select
-        id={id}
-        className={
-          inline
-            ? "cursor-pointer rounded-sm border-b border-line-strong bg-transparent font-semibold"
-            : `${INPUT} min-w-44 cursor-pointer`
-        }
-        value={value}
-        onChange={(event) => {
-          const chosen = options.find(([option]) => option === event.target.value);
-          if (chosen) onChange(chosen[0]);
-        }}
-      >
+      <span className="relative inline-flex max-w-full items-center">
+        {icon !== undefined && (
+          <span className="pointer-events-none absolute left-2.5 z-10">{icon}</span>
+        )}
+        <select
+          id={id}
+          className={
+            inline
+              ? "cursor-pointer rounded-sm border-b border-line-strong bg-transparent font-semibold"
+              : `${FIELD} cursor-pointer ${icon === undefined ? "" : "pl-9"}`
+          }
+          value={value}
+          onChange={(event) => {
+            const chosen = options.find(([option]) => option === event.target.value);
+            if (chosen) onChange(chosen[0]);
+          }}
+        >
+          {groups.map(([heading, list]) => {
+            const items = list.map(([option, text]) => (
+              <option key={option} value={option}>
+                {text}
+              </option>
+            ));
+            return heading === "" ? (
+              items
+            ) : (
+              <optgroup key={heading} label={heading}>
+                {items}
+              </optgroup>
+            );
+          })}
+        </select>
+      </span>
+    </div>
+  );
+}
+
+/** A few short options, all in sight. */
+export function Segments<T extends string>({
+  label,
+  hidden = false,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  /** Only screen readers need the label. */
+  hidden?: boolean;
+  value: T;
+  options: [T, string][];
+  onChange: (value: T) => void;
+}) {
+  const name = useId();
+  return (
+    <div role="radiogroup" aria-labelledby={`${name}-label`} className="flex items-center gap-x-4">
+      <span id={`${name}-label`} className={hidden ? "sr-only" : ""}>
+        {label}
+      </span>
+      <div className="flex flex-wrap rounded-md border border-line bg-side p-0.5">
         {options.map(([option, text]) => (
-          <option key={option} value={option}>
+          <label
+            key={option}
+            className="relative flex min-h-6 cursor-pointer items-center rounded-sm px-3 text-muted hover:text-text has-checked:bg-raised has-checked:font-medium has-checked:text-text has-focus-visible:outline-2 has-focus-visible:outline-accent"
+          >
+            <input
+              type="radio"
+              name={name}
+              className="absolute inset-0 cursor-pointer appearance-none outline-none"
+              checked={option === value}
+              onChange={() => {
+                onChange(option);
+              }}
+            />
             {text}
-          </option>
+          </label>
         ))}
-      </select>
+      </div>
     </div>
   );
 }

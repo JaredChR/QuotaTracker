@@ -5,6 +5,7 @@ import type { LimitView } from "./generated/LimitView";
 import type { SubscriptionView } from "./generated/SubscriptionView";
 import {
   bucketsOf,
+  withoutEmptyStart,
   calendar,
   formatMoney,
   nextRenewal,
@@ -24,6 +25,18 @@ const plan = (more: Partial<SubscriptionView>): SubscriptionView => ({
   billing: "monthly",
   renewsOn: null,
   ...more,
+});
+
+describe("withoutEmptyStart", () => {
+  it("drops the steps before the first value and keeps at least seven", () => {
+    const buckets = (values: (number | null)[]) =>
+      values.map((used, start) => ({ start, used, exhausted: 0 }));
+    const none = Array.from({ length: 10 }, () => null);
+    expect(withoutEmptyStart(buckets([...none, 5]))).toHaveLength(7);
+    expect(withoutEmptyStart(buckets(none))).toHaveLength(7);
+    expect(withoutEmptyStart(buckets([null, 5, ...none]))[0]?.start).toBe(1);
+    expect(withoutEmptyStart(buckets([5, ...none]))).toHaveLength(11);
+  });
 });
 
 describe("bucketsOf", () => {

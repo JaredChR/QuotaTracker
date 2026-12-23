@@ -339,8 +339,8 @@
     "resets": "When a limit that was almost used up starts again",
     "problems": "When a session ends or an account keeps failing",
     "quiet": "Quiet hours",
-    "from": "from",
-    "to": "to"
+    "from": "From",
+    "to": "To"
   },
   "notice": {
     "used": "{{percent}}% of the {{limit}} is used",
@@ -449,17 +449,23 @@
     "percent": "{{percent}}%",
     "noHistory": "There is no history yet. It appears after the first sync.",
     "history": "History",
-    "step": "By",
+    "step": "Group by",
     "steps": {
       "day": "Day",
       "week": "Week",
       "month": "Month"
     },
     "use": "Use",
-    "useTitle": "Highest use of the limit",
-    "useHelp": "Days are in UTC. A striped mark means no data, not zero use.",
+    "useTitle": "Highest use",
+    "useNote": {
+      "day": "the highest value, {{date}}",
+      "week": "the highest value, week of {{date}}",
+      "month": "the highest value, {{date}}"
+    },
+    "useHelp": "Days are in UTC. Hours are the ones of this PC, from the last 90 days.",
     "noData": "no data",
-    "hoursTitle": "When you use it, by local hour (90 days)",
+    "hoursTitle": "Hours of use",
+    "hoursNote": "the busiest hour, {{percent}} of the total",
     "hour": "Hour",
     "noHours": "There is not enough data yet to show your peak hours.",
     "table": "Show as a table",

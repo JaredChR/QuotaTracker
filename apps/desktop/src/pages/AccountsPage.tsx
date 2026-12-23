@@ -19,7 +19,7 @@ export function AccountsPage({ overview: { accounts }, onOpen, onAdd }: Props) {
   const nameOf = useProviderName();
   if (accounts.length === 0) return <NoAccounts onAdd={onAdd} />;
   return (
-    <table className="-mx-5 w-[calc(100%+40px)] border-separate border-spacing-0 text-left first:-mt-5">
+    <table className="-mx-5 w-[calc(100%+40px)] border-separate border-spacing-0 border-t border-line text-left">
       <thead className="sr-only">
         <tr>
           <th>{t("accounts.name")}</th>
@@ -44,7 +44,7 @@ export function AccountsPage({ overview: { accounts }, onOpen, onAdd }: Props) {
                 <State account={account} />
               </span>
             </td>
-            <td className="pr-4 text-right">
+            <td className="pr-2 text-right">
               <Button
                 look="plain"
                 aria-label={t("accounts.openNamed", { name: account.alias })}

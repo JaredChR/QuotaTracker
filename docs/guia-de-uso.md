@@ -43,7 +43,7 @@ cada tarea. En la página de una cuenta pones su reserva y su prioridad. Argos n
 ## Análisis
 
 - **Últimos 30 días**: el uso máximo de cada límite, cuántas veces se agotó y una estimación de si alcanza.
-- **Historial**: el uso máximo por día, semana o mes, y las horas en que más lo usas.
+- **Historial**: elige la cuenta y luego su límite. Muestra el uso máximo por día, semana o mes, y las horas en que más lo usas.
 - **Próximos resets y renovaciones**, y **Gastos**, con el plan y el precio que escribes en la página de cada cuenta.
 - **Exportar**: un archivo CSV o JSON en Descargas, sin los nombres de tus cuentas.
 

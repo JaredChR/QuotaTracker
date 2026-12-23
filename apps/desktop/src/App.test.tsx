@@ -178,7 +178,7 @@ describe("App", () => {
       expect(check("75%").checked).toBe(false);
     });
     fireEvent.click(check("Quiet hours"));
-    fireEvent.change(await screen.findByLabelText("to"), { target: { value: "07:30" } });
+    fireEvent.change(await screen.findByLabelText("To"), { target: { value: "07:30" } });
     await waitFor(() => {
       expect(ipc.setAlertSettings).toHaveBeenLastCalledWith({
         notify: true,
@@ -449,7 +449,8 @@ describe("adding an account", () => {
     await screen.findAllByRole("figure");
     const [use, hours] = screen.getAllByRole("table", { hidden: true }).slice(1, 3);
     const rows = within(use ?? document.body).getAllByRole("row", { hidden: true });
-    expect(rows).toHaveLength(31);
+    // The heading and a week, although only today has a value.
+    expect(rows).toHaveLength(8);
     expect(rows.at(-1)?.textContent).toContain("59%, used up 2 times");
     expect(rows.at(-2)?.textContent).toContain("no data");
     expect(within(hours ?? document.body).getByText("75%")).toBeDefined();
@@ -458,10 +459,24 @@ describe("adding an account", () => {
     await expectAccessible();
 
     const [chart, peak] = screen.getAllByRole("figure");
-    expect(peak?.querySelector("[data-readout]")?.textContent).toBe("75% 09:00");
+    expect(chart?.querySelector("strong")?.textContent).toBe("59%");
+    expect(peak?.querySelector("strong")?.textContent).toBe("09:00");
+    expect(chart?.querySelectorAll(".no-data")).toHaveLength(1);
     const column = chart?.querySelectorAll("[data-column]")[0];
     fireEvent.pointerEnter(column ?? document.body);
     expect(chart?.querySelector("[data-readout]")?.textContent).toContain("no data");
+    const choose = (name: string) => {
+      fireEvent.click(screen.getByRole("radio", { name }));
+    };
+    choose("Month");
+    expect(within(chart ?? document.body).getByText(/^the highest value/)).toBeDefined();
+    const history = within(
+      screen.getByRole("heading", { name: "History" }).closest("section") ?? document.body,
+    );
+    fireEvent.click(history.getAllByRole("radio")[1] ?? document.body);
+    await waitFor(() => {
+      expect(ipc.limitHistory).toHaveBeenLastCalledWith(first?.id, "x");
+    });
     fireEvent.click(button("Export CSV"));
     expect(await screen.findByText("Saved in C:/Downloads/argos.csv")).toBeDefined();
     expect(ipc.exportHistory).toHaveBeenCalledWith("csv");
@@ -519,8 +534,13 @@ describe("adding an account", () => {
   it("keeps the preferred provider of a task", async () => {
     vi.mocked(ipc.setAdvisor).mockResolvedValue(undefined);
     await start();
+    const main = screen.getByRole("main");
+    main.scrollTop = 300;
     press("4");
     await screen.findByLabelText("Planning");
+    // A page starts at its top, with the focus on its title.
+    expect(main.scrollTop).toBe(0);
+    expect(document.activeElement).toBe(screen.getByRole("heading", { level: 1 }));
     type("Planning", "openai-codex");
     await waitFor(() => {
       expect(ipc.setAdvisor).toHaveBeenCalledWith([{ task: "planning", provider: "openai-codex" }]);

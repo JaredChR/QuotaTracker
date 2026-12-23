@@ -44,7 +44,7 @@ first for each task. On the page of an account you set its reserve and its prior
 ## Insights
 
 - **Last 30 days**: the highest use of each limit, how often it was used up, and an estimate of whether it lasts.
-- **History**: the highest use by day, week or month, and the hours in which you use it most.
+- **History**: choose the account and then its limit. It shows the highest use by day, week or month, and the hours in which you use it most.
 - **Next resets and renewals**, and **Spending**, with the plan and price that you type on the page of each account.
 - **Export**: a CSV or JSON file in Downloads, without the names of your accounts.
 

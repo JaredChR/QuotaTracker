@@ -215,7 +215,7 @@ Phases 6 and 7: release build without accounts, `scripts/smoke-shell.ps1`, one r
 | Metric | Budget | Spike | Phase 6 | Phase 7 | Phase 10 | New design |
 |---|---|---|---|---|---|---|
 | Tray only, working set | < 50 MB | 20.6 MB | 15.7 MB | 17.3 MB | 17.6 MB | 17.9 MB |
-| Dashboard open, private memory of the process tree | < 250 MB | 150.7 MB | 235 MB, with the popover hidden but still loaded | 224 MB, same case | 225 MB, same case | 207 MB, one run, with the popover closed (211-221 MB before the list design) |
+| Dashboard open, private memory of the process tree | < 250 MB | 150.7 MB | 235 MB, with the popover hidden but still loaded | 224 MB, same case | 225 MB, same case | 207 and 218.5 MB in two runs, with the popover closed (211-221 MB before the list design) |
 | Idle CPU | < 0.5% average | 0.000% over 10 s | 0% of one core over 8 s | 0% | 0% | 0% |
 | Cold start to tray ready | < 1.5 s | not measured | 0.15 s | 0.19 s | not repeated | 0.15 s |
 | Installer | < 15 MB | 1.9 MB for the empty Phase 1 app | not measured | not measured | 4.8 MB; 5.2 MB with the updater | 5.2 MB |

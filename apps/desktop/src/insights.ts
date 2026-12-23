@@ -43,6 +43,12 @@ export function bucketsOf(days: DayView[], step: Step, now: number): Bucket[] {
   return [...buckets.values()].reverse();
 }
 
+/** Leaves out the steps before the first value, but keeps enough of them for a chart. */
+export function withoutEmptyStart(buckets: Bucket[]): Bucket[] {
+  const first = buckets.findIndex(({ used }) => used !== null);
+  return buckets.slice(Math.max(0, Math.min(first < 0 ? Infinity : first, buckets.length - 7)));
+}
+
 /** The next day of a renewal, from today on. A day 31 becomes the last one of a shorter month. */
 export function nextRenewal(
   { renewsOn, billing }: Pick<SubscriptionView, "renewsOn" | "billing">,

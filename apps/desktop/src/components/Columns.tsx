@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -12,92 +13,175 @@ export interface Column {
 
 interface Props {
   title: string;
+  /** What the chart says, before anyone reads it. */
+  headline: string;
+  note: string;
+  /** A control that changes only this chart. */
+  action?: ReactNode;
   columns: Column[];
   max: number;
   /** Texts of the axis, from top to bottom. */
-  scale: [string, string];
+  scale: [string, string, string];
   /** Heading of the first column of the table. */
   heading: string;
-  /** The column to describe while the pointer is elsewhere. */
+  /** The column that the headline is about. */
   main: number | undefined;
+  /** Whether the column in this place has its label below. */
+  labelled: (index: number) => boolean;
 }
 
-/** Columns with one colour. The line above follows the pointer, and the table has every value in words. */
-export function Columns({ title, columns, max, scale, heading, main }: Props) {
+const percent = (part: number) => `${String(part * 100)}%`;
+
+/** Neighbours without data, as one gap instead of one mark for each. */
+function gapsOf(columns: Column[]): { start: number; length: number }[] {
+  const gaps: { start: number; length: number }[] = [];
+  columns.forEach(({ value }, index) => {
+    if (value !== null) return;
+    const last = gaps.at(-1);
+    if (last !== undefined && last.start + last.length === index) last.length++;
+    else gaps.push({ start: index, length: 1 });
+  });
+  return gaps;
+}
+
+/** Columns with one colour. The table below has every value in words. */
+export function Columns({
+  title,
+  headline,
+  note,
+  action,
+  columns,
+  max,
+  scale,
+  heading,
+  main,
+  labelled,
+}: Props) {
   const { t } = useTranslation();
   const [pointed, setPointed] = useState<number>();
-  const shown = columns.find(({ key }) => key === (pointed ?? main));
-  const middle = columns[Math.floor(columns.length / 2)];
+  const share = (value: number | null) => (value === null || max <= 0 ? 0 : value / max);
+  const centre = (index: number) => (index + 0.5) / columns.length;
+  const at = columns.findIndex(({ key }) => key === pointed);
+  const shown = columns[at];
   return (
-    <figure className="flex flex-col gap-2">
-      <figcaption className="flex flex-wrap justify-between gap-x-4">
+    <figure className="flex min-w-0 flex-col">
+      <figcaption className="flex min-h-7.5 flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <span className="font-semibold">{title}</span>
-        {shown !== undefined && (
-          <span aria-hidden="true" data-readout>
-            <strong>{shown.text}</strong> <span className="text-muted">{shown.label}</span>
-          </span>
-        )}
+        {action}
       </figcaption>
-      <div aria-hidden="true" className="flex gap-2">
-        <div className="flex h-32 w-10 flex-col justify-between text-right text-xs text-muted">
-          <span>{scale[0]}</span>
-          <span>{scale[1]}</span>
+      <p className="mt-1 flex flex-wrap items-baseline gap-x-2">
+        <strong className="font-display text-[26px] leading-tight font-semibold">{headline}</strong>
+        <span className="text-xs text-muted">{note}</span>
+      </p>
+      <div aria-hidden="true" className="mt-5 flex text-xs text-muted">
+        <div className="flex h-36 w-11 shrink-0 flex-col justify-between">
+          {scale.map((text, index) => (
+            <span key={index} className="flex h-0 items-center">
+              {text}
+            </span>
+          ))}
         </div>
         <div className="min-w-0 flex-1">
           <div
-            className="flex h-32 border-y border-line"
+            className="relative h-36"
             onPointerLeave={() => {
               setPointed(undefined);
             }}
           >
-            {columns.map(({ key, value }) => (
+            <div className="absolute inset-0 flex flex-col justify-between">
+              {scale.map((_, index) => (
+                <div key={index} className="h-px bg-line last:bg-line-strong" />
+              ))}
+            </div>
+            {gapsOf(columns).map(({ start, length }) => (
               <div
-                key={key}
-                data-column
-                className={`flex min-w-0 flex-1 items-end justify-center px-px ${key === shown?.key ? "bg-card" : ""}`}
-                onPointerEnter={() => {
-                  setPointed(key);
+                key={start}
+                className="no-data absolute inset-y-px grid place-items-center overflow-hidden"
+                style={{
+                  left: percent(start / columns.length),
+                  width: percent(length / columns.length),
                 }}
               >
-                {value === null ? (
-                  <div className="quota-unknown-bar h-1.5 w-full max-w-6 rounded-sm" />
-                ) : (
-                  <div
-                    className={`quota-fill w-full max-w-6 rounded-t-xs ${key === shown?.key ? "bg-accent" : "bg-line-strong"}`}
-                    style={{ height: `${String(max > 0 ? (value / max) * 100 : 0)}%` }}
-                  />
+                {length >= columns.length / 4 && (
+                  <span className="rounded-sm bg-bg px-2 py-0.5 whitespace-nowrap first-letter:uppercase">
+                    {t("insights.noData")}
+                  </span>
                 )}
               </div>
             ))}
+            <div className="absolute inset-0 flex">
+              {columns.map(({ key, value }) => (
+                <div
+                  key={key}
+                  data-column
+                  className="flex min-w-0 flex-1 items-end justify-center px-0.5 hover:bg-raised/50"
+                  onPointerEnter={() => {
+                    setPointed(key);
+                  }}
+                >
+                  {value !== null && (
+                    <div
+                      className={`quota-fill min-h-0.5 w-full max-w-6 rounded-t-sm ${key === (pointed ?? main) ? "bg-accent" : "bg-line-strong/70"}`}
+                      style={{ height: percent(share(value)) }}
+                    />
+                  )}
+                </div>
+              ))}
+            </div>
+            {shown !== undefined && (
+              <div
+                data-readout
+                className="pointer-events-none absolute z-10 rounded-md border border-line-strong bg-bg px-2.5 py-1 whitespace-nowrap shadow-lg"
+                // It moves less than the pointer, so it never leaves the chart.
+                style={{
+                  left: percent(centre(at)),
+                  bottom: `calc(${percent(share(shown.value))} + 8px)`,
+                  transform: `translateX(-${percent(centre(at))})`,
+                }}
+              >
+                <strong className="font-semibold text-text">{shown.text}</strong> {shown.label}
+              </div>
+            )}
           </div>
-          <div className="flex justify-between text-xs text-muted">
-            <span>{columns[0]?.label}</span>
-            <span>{middle?.label}</span>
-            <span>{columns.at(-1)?.label}</span>
+          <div className="relative mt-2 h-4">
+            {columns.map(
+              ({ key, label }, index) =>
+                labelled(index) && (
+                  <span
+                    key={key}
+                    className="absolute -translate-x-1/2 whitespace-nowrap"
+                    style={{ left: `clamp(18px, ${percent(centre(index))}, calc(100% - 18px))` }}
+                  >
+                    {label}
+                  </span>
+                ),
+            )}
           </div>
         </div>
       </div>
-      <details>
-        <summary className="cursor-pointer text-muted">{t("insights.table")}</summary>
-        <table className="mt-2 text-left">
+      <details className="mt-3">
+        <summary className="w-fit cursor-pointer text-xs text-muted hover:text-text">
+          {t("insights.table")}
+        </summary>
+        <table className="mt-2 w-full table-fixed text-left">
           <caption className="sr-only">{title}</caption>
-          <thead className="text-muted">
+          <thead className="text-xs text-muted">
             <tr>
-              <th scope="col" className="pr-6 font-normal">
+              <th scope="col" className="pb-1.5 font-normal">
                 {heading}
               </th>
-              <th scope="col" className="font-normal">
+              <th scope="col" className="pb-1.5 font-normal">
                 {t("insights.use")}
               </th>
             </tr>
           </thead>
           <tbody>
             {columns.map(({ key, label, text }) => (
-              <tr key={key} className="border-t border-line">
-                <th scope="row" className="pr-6 font-normal">
+              <tr key={key} className="*:border-t *:border-line *:py-1">
+                <th scope="row" className="font-normal">
                   {label}
                 </th>
-                <td className="tabular-nums">{text}</td>
+                <td>{text}</td>
               </tr>
             ))}
           </tbody>

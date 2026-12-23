@@ -340,8 +340,8 @@
     "resets": "Cuando se restablezca un límite que estaba casi agotado",
     "problems": "Cuando termine una sesión o una cuenta siga fallando",
     "quiet": "Horario de silencio",
-    "from": "desde",
-    "to": "hasta"
+    "from": "Desde",
+    "to": "Hasta"
   },
   "notice": {
     "used": "Usado el {{percent}}% del {{limit}}",
@@ -450,17 +450,23 @@
     "percent": "{{percent}}%",
     "noHistory": "Aún no hay historial. Aparece después de la primera sincronización.",
     "history": "Historial",
-    "step": "Por",
+    "step": "Agrupar por",
     "steps": {
       "day": "Día",
       "week": "Semana",
       "month": "Mes"
     },
     "use": "Uso",
-    "useTitle": "Uso máximo del límite",
-    "useHelp": "Los días están en UTC. Una marca rayada significa sin datos, no uso cero.",
+    "useTitle": "Uso máximo",
+    "useNote": {
+      "day": "el valor más alto, {{date}}",
+      "week": "el valor más alto, semana del {{date}}",
+      "month": "el valor más alto, {{date}}"
+    },
+    "useHelp": "Los días están en UTC. Las horas son las de este PC, de los últimos 90 días.",
     "noData": "sin datos",
-    "hoursTitle": "Cuándo lo usas, por hora local (90 días)",
+    "hoursTitle": "Horas de uso",
+    "hoursNote": "la hora de más uso, {{percent}} del total",
     "hour": "Hora",
     "noHours": "Aún faltan datos para mostrar tus horas pico.",
     "table": "Ver como tabla",
