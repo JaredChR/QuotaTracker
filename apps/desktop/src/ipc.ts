@@ -26,7 +26,12 @@ export const getAppInfo = () => invoke<AppInfo>("app_info");
 export const getPreferences = () => invoke<Appearance>("get_preferences");
 export const setPreferences = (preferences: Preferences) =>
   invoke<Appearance>("set_preferences", { preferences });
-export const openDashboard = () => invoke<undefined>("open_dashboard");
+/** With `account`, on the page of that account. */
+export const openDashboard = (account: string | null) =>
+  invoke<undefined>("open_dashboard", { account });
+/** The account that the popover asked to show, once. */
+export const takeAccount = () => invoke<string | null>("take_account");
+export const onAccountAsked = (callback: () => void) => listen("account_asked", callback);
 export const hidePopover = () => invoke<undefined>("hide_popover");
 export const minimizeWindow = () => getCurrentWindow().minimize();
 export const toggleMaximized = () => getCurrentWindow().toggleMaximize();

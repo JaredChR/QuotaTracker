@@ -101,7 +101,15 @@ const answers: Record<string, unknown> = {
     alerts: query.has("alerts") ? [alert] : [],
   },
   recommend: query.has("tired")
-    ? { best: [], reasons: [], skipped: advice.skipped, groups: [] }
+    ? {
+        best: [],
+        reasons: [],
+        skipped: [
+          ...tired.map(({ id: account }) => ({ account, why: "exhausted" as const })),
+          { account: id(4), why: "reserved" as const },
+        ],
+        groups: [],
+      }
     : advice,
   list_limits: limits,
   limit_history: history,

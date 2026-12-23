@@ -7,6 +7,7 @@ import { getAlertSettings, setAlertSettings } from "../ipc";
 import { useCommand } from "../overview";
 import { FormError, INPUT, Switch } from "./ui";
 
+/** In percentages used, which the page shows as what is left. */
 const THRESHOLDS = [50, 75, 90, 100];
 const NIGHT: Quiet = { from: 22 * 60, to: 8 * 60 };
 
@@ -64,7 +65,7 @@ export function AlertSettings() {
       })}
       <p className="max-w-prose text-muted">{t("alerts.notifyHelp")}</p>
       <fieldset className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        <legend className="mb-2">{t("alerts.used")}</legend>
+        <legend className="mb-2">{t("alerts.left")}</legend>
         {THRESHOLDS.map((percent) => (
           <label
             key={percent}
@@ -84,7 +85,9 @@ export function AlertSettings() {
                 });
               }}
             />
-            {t("alerts.percent", { percent })}
+            {percent === 100
+              ? t("alerts.nothing")
+              : t("alerts.percent", { percent: 100 - percent })}
           </label>
         ))}
       </fieldset>

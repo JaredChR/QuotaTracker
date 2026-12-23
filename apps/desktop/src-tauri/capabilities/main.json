@@ -36,6 +36,7 @@
     "allow-set-subscription",
     "allow-set-account-rule",
     "allow-export-history",
+    "allow-take-account",
     "allow-get-autostart",
     "allow-set-autostart",
     "allow-repair-storage",

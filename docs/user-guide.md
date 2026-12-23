@@ -28,19 +28,22 @@ For the second account of a provider, sign in with the other account in the brow
 
 ## Read the numbers
 
-- The line below the title says how many accounts have quota left and which one comes back next.
-- The overview has a row for each account and a column for each limit, grouped by what is left. Click a row to open it.
-- **% left** is what remains of each limit, and the bar shows the same. The tray panel shows the tightest one.
-  Below the bar is the time until the reset. A dash means that the account does not have that limit. "Unknown" means unknown, never 0% or 100%.
+- The title of the overview is the answer: the account to use now or, when none is left, the one that comes back next.
+- Below there is a row for each account and a column for each limit. Click a row to open it.
+- The eye of each account says whether you can use it: open, it has quota; half closed, little is left; closed, it is used
+  up; dashed, nobody knows.
+- The large number is the limit that stops the account first.
+- **% left** is what remains of each limit, and the bar shows the same. The tray panel shows the tightest one,
+  and a click on an account opens it. Next to the number is the time until the reset; a used up limit shows when it comes
+  back. A dash means that the account does not have that limit. "Unknown" means unknown, never 0% or 100%.
 - Each account shows the age of its values. "Stale" is old; "reset, waiting for sync" means that a limit started again
   and its new value has not arrived.
 - Claude has no schedule. Its values grow old when you do not use Claude Code.
 
 ## Which account to use
 
-The first group of the overview, "Best for", is the recommended account. Choose there what you are going to do. The text
-below says why, and "Other options" shows the rest. In Settings you choose the provider that goes
-first for each task. On the page of an account you set its reserve and its priority. Argos never switches accounts.
+The title of the overview names the recommended account. "Why" shows the reasons and the other options. In Settings you
+choose the provider that goes first for each task; then "Why" also lets you say what you are going to do. On the page of an account you set its reserve and its priority. Argos never switches accounts.
 
 ## Insights
 

@@ -32,17 +32,17 @@ export function daysUntil(at: number, now: number): number {
 export const nearDay = (days: number, locale: string): string =>
   new Intl.RelativeTimeFormat(locale, { numeric: "auto" }).format(days, "day");
 
-/** Local time with the day in words when it is near, such as "today 15:30". */
-export function formatMoment(at: number, now: number, locale: string): string {
+/** Local time with the day in words when it is near, such as "today 15:30". The short form fits in a table. */
+export function formatMoment(at: number, now: number, locale: string, short = false): string {
   const days = daysUntil(at, now);
   const time = new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit" }).format(at);
   if (Math.abs(days) <= 1) return `${nearDay(days, locale)} ${time}`;
   const near = days > 0 && days < 7;
   const day = new Intl.DateTimeFormat(
     locale,
-    near ? { weekday: "long" } : { day: "numeric", month: "short" },
+    near ? { weekday: short ? "short" : "long" } : { day: "numeric", month: "short" },
   ).format(at);
-  return `${day} ${time}`;
+  return short && !near ? day : `${day} ${time}`;
 }
 
 /** The form that `<input type="datetime-local">` uses, in local time. */

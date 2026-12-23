@@ -9,7 +9,7 @@ use std::{
 };
 
 use tauri::{
-    AppHandle, Manager, PhysicalPosition, PhysicalRect, PhysicalSize, Rect, WebviewUrl,
+    AppHandle, Emitter, Manager, PhysicalPosition, PhysicalRect, PhysicalSize, Rect, WebviewUrl,
     WebviewWindow, WebviewWindowBuilder, WindowEvent,
     menu::{Menu, MenuItem},
     tray::{MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, TrayIconEvent},
@@ -37,6 +37,17 @@ const SAME_CLICK: Duration = Duration::from_millis(300);
 pub(crate) struct PopoverState {
     hidden_at: Mutex<Option<Instant>>,
     uses: AtomicU64,
+}
+
+/// The account that the dashboard must show. A new window reads it when it is ready, and an open one after
+/// the event.
+#[derive(Debug, Default)]
+pub(crate) struct Asked(Mutex<Option<String>>);
+
+impl Asked {
+    pub(crate) fn take(&self) -> Option<String> {
+        self.0.lock().ok()?.take()
+    }
 }
 
 /// Creates the tray icon.
@@ -105,6 +116,19 @@ pub(crate) fn open_dashboard(app: &AppHandle) -> tauri::Result<()> {
         .visible(false)
         .on_page_load(show_when_loaded)
         .build()?;
+    Ok(())
+}
+
+/// Shows the dashboard on the page of an account.
+pub(crate) fn open_dashboard_on(app: &AppHandle, account: Option<String>) -> tauri::Result<()> {
+    let asked = account.is_some();
+    if let Ok(mut place) = app.state::<Asked>().0.lock() {
+        *place = account;
+    }
+    open_dashboard(app)?;
+    if asked {
+        app.emit_to(DASHBOARD, "account_asked", ())?;
+    }
     Ok(())
 }
 

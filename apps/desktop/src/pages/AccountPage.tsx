@@ -32,6 +32,23 @@ export function AccountPage({ account, now, syncing, onSync, onHistory, onBack }
   const kind = connectionOf(account.provider);
   const browser = kind === "browser";
   const { id, alias, paused, manual } = account;
+  // It is the first thing to do when the connection ended, and a rare one otherwise.
+  const ended = account.error === "auth_expired";
+  const connect = (browser || kind === "key") && (
+    <div className="flex flex-col items-start gap-3.5">
+      <Button
+        look={ended ? "primary" : undefined}
+        disabled={connection.busy}
+        onClick={() => {
+          connection.run(() => (browser ? signInAgain(id) : replaceKey(id)));
+        }}
+      >
+        {t(browser ? "account.signInAgain" : "account.replaceKey")}
+      </Button>
+      {browser && connection.busy && <WaitingForBrowser />}
+      <FormError text={connection.error} />
+    </div>
+  );
   return (
     <>
       <PageTitle
@@ -41,43 +58,20 @@ export function AccountPage({ account, now, syncing, onSync, onHistory, onBack }
         back={{ label: t("account.back"), run: onBack }}
       >
         {account.windows.length > 0 && <Button onClick={onHistory}>{t("account.history")}</Button>}
-        {!manual && (
-          <>
-            {kind !== "status_line" && (
-              <Button
-                look="primary"
-                disabled={syncing || paused}
-                onClick={() => {
-                  onSync(id);
-                }}
-              >
-                <RefreshCw aria-hidden="true" size={15} />
-                {t("sync.action")}
-              </Button>
-            )}
-            <Button
-              disabled={command.busy}
-              onClick={() => {
-                command.run(() => updateAccount(id, alias, !paused));
-              }}
-            >
-              {t(paused ? "account.resume" : "account.pause")}
-            </Button>
-            {(browser || kind === "key") && (
-              <Button
-                disabled={connection.busy}
-                onClick={() => {
-                  connection.run(() => (browser ? signInAgain(id) : replaceKey(id)));
-                }}
-              >
-                {t(browser ? "account.signInAgain" : "account.replaceKey")}
-              </Button>
-            )}
-          </>
+        {!manual && kind !== "status_line" && (
+          <Button
+            look={ended ? undefined : "primary"}
+            disabled={syncing || paused}
+            onClick={() => {
+              onSync(id);
+            }}
+          >
+            <RefreshCw aria-hidden="true" size={15} />
+            {t("sync.action")}
+          </Button>
         )}
       </PageTitle>
-      {browser && connection.busy && <WaitingForBrowser />}
-      <FormError text={command.error ?? connection.error} />
+      {ended && connect}
       <AccountLimits account={account} now={now} />
       <Section title={t("account.source")}>
         <SourceBadge source={account.source} />
@@ -86,6 +80,20 @@ export function AccountPage({ account, now, syncing, onSync, onHistory, onBack }
         </p>
         {(browser || kind === "existing") && <Tool provider={account.provider} />}
         {kind === "status_line" && <StatusLineRepair />}
+        <div className="flex flex-wrap items-start gap-3 empty:hidden">
+          {!manual && (
+            <Button
+              disabled={command.busy}
+              onClick={() => {
+                command.run(() => updateAccount(id, alias, !paused));
+              }}
+            >
+              {t(paused ? "account.resume" : "account.pause")}
+            </Button>
+          )}
+          {!ended && connect}
+        </div>
+        <FormError text={command.error} />
       </Section>
       {manual && (
         <Section title={t("manual.title")}>

@@ -50,12 +50,14 @@ fn main() -> tauri::Result<()> {
         ))
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(shell::PopoverState::default())
+        .manage(shell::Asked::default())
         .manage(updates::Updates::default())
         .invoke_handler(tauri::generate_handler![
             ipc::app_info,
             ipc::get_preferences,
             ipc::set_preferences,
             ipc::open_dashboard,
+            ipc::take_account,
             ipc::hide_popover,
             ipc::get_autostart,
             ipc::set_autostart,

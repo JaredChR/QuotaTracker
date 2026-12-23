@@ -39,6 +39,7 @@ it.each([
     for (const name of text)
       if (contrast(color(name ?? ""), color(background)) < 4.5)
         failures.push(`${name ?? ""} on ${background}`);
+    if (contrast(color("iris"), color(background)) < 3) failures.push(`iris on ${background}`);
     // Outlines of inputs and of the unknown bar.
     if (contrast(color("line-strong"), color(background)) < 3)
       failures.push(`line-strong on ${background}`);

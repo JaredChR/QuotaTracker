@@ -1,12 +1,17 @@
 # Design system
 
-A dense, neutral list in the manner of Linear, chosen by the owner on 2026-12-22 (proposal D). It replaced the green
-cards of the same day, which looked like any generated dashboard. Four rules keep it apart from that look:
+A calm, neutral table that gives the answer first, chosen by the owner on 2026-12-22 after a review by a critic. Five
+rules keep it apart from any generated dashboard:
 
-1. Accounts are rows of one table, not a grid of equal cards. The same limits share a column, so they can be compared.
-2. The recommendation is the first group of that table. It has no banner, gradient or giant number.
-3. Greys only. Colour means "little left" or "a problem", or belongs to the logo of a provider.
-4. Lines and space separate things. Only controls, messages and what floats have a frame.
+1. The title of the overview is the answer, "Use Codex Personal", not the name of the page.
+2. Each account is one eye. Its lid says whether the account can be used. This is the mark of Argos, and the eye never
+   stands for anything else in the content.
+3. Accounts are rows of one table, not a grid of equal cards. The same limits share a column, so they can be compared.
+4. In each row one number is large: the limit that stops the account first.
+5. Greys only. Colour means "little left" or "a problem", or belongs to the logo of a provider. The one exception is the
+   green iris of an open eye.
+
+Lines and space separate things. Only controls, messages and what floats have a frame.
 
 The wireframes in `docs/wireframes` still define the content of each screen, not its look.
 
@@ -16,10 +21,10 @@ Defined once in `apps/desktop/src/styles.css`. `src/tokens.test.ts` reads that f
 
 | Token | Light | Dark | Use |
 |---|---|---|---|
-| `side` | `#F0F0F2` | `#1A1B1E` | Menu, group headers, foot of the tray panel |
-| `bg` | `#FCFCFD` | `#212226` | Main panel, inside of inputs, lists that open |
+| `side` | `#F0F0F2` | `#1A1B1E` | Top bar, foot of the tray panel |
+| `bg` | `#FCFCFD` | `#212226` | Page, inside of inputs, lists that open |
 | `card` | `#F4F4F6` | `#292A30` | Row under the pointer, buttons, messages |
-| `raised` | `#E6E6EA` | `#323339` | Selected page, hover, empty part of a bar |
+| `raised` | `#E6E6EA` | `#323339` | Hover, empty part of a bar |
 | `line` | `#E0E0E5` | `#313238` | Dividers (decoration) |
 | `line-strong` | `#74767F` | `#858791` | Edges of inputs, unknown bar, columns of a chart |
 | `text` | `#1B1C1F` | `#ECECEE` | Main text |
@@ -32,6 +37,7 @@ Defined once in `apps/desktop/src/styles.css`. `src/tokens.test.ts` reads that f
 | `quota-critical` | `#A03410` | `#FF9A6C` | 1-10% left and problems |
 | `quota-exhausted` | `#AB1F38` | `#FF8585` | Nothing left |
 | `quota-unknown` | `#5A5C65` | `#A5A7B0` | Unknown |
+| `iris` | `#13795A` | `#5EE0A8` | Only the iris of an open eye, as in the icon of the app |
 
 Text must reach 4.5:1 and meaningful graphics 3:1 on `side`, `bg`, `card` and `raised`. A percentage takes a colour
 only when little is left, so that colour always means something.
@@ -54,12 +60,15 @@ from search summaries of 2026-12-22, not from the full texts. The rules of Googl
 - Family: Segoe UI Variable, which comes with Windows 11, then Segoe UI. Cascadia Mono only for codes and settings.
   No font downloads.
 - Every page has the same column, centred and at most 960 px wide. Its title, its lines and its tables share both edges.
-- Sizes, from the first thing to read to the last: 26 (what a chart says), 22 (title of the page), 16 (section),
-  13 semibold (part of a section), 13 (body), 12 grey (headings of columns, notes). Weights 400, 500
+- Sizes, from the first thing to read to the last: 26 (what a chart says and the limits of one
+  account), 24 (title of the page), 20 (the number that decides), 16 (section), 14 (other numbers), 13 semibold (part of a section), 13 (body), 12 grey (headings of columns, notes). Weights 400, 500
   and 600. Nothing below 12 px.
-- Spacing: multiples of 2 px. Radius: 6 px for controls, 8 px for the main panel and what floats. A shadow only under
+- Frame: one top bar of 44 px with the logo, the pages, the commands and the window buttons. The page touches the edges
+  of the window. Below 640 px the pages have their own line.
+- Spacing: multiples of 2 px. Radius: 6 px for controls, 8 px for what floats, none for bars. A shadow only under
   an open list and the palette. No glass or gradients.
-- Icons: Lucide, 11-17 px, with text.
+- Icons: Lucide, 11-17 px, with text, except the window buttons and the one of the commands, which have a hint. The menu
+  has only words.
 - Motion: only the knob of a switch, and not when Windows asks for less motion.
 
 ## Components
@@ -70,19 +79,21 @@ the build.
 
 | Component | Rules |
 |---|---|
-| `QuotaBar` | Shows the share that is **left**, like the text next to it, "68% left". Unknown: hatched, no fill. Exhausted: empty plus icon and text |
-| `QuotaText` | Percent left, rounded down. "<1%" when almost nothing is left; "Used up" only at zero |
-| `ResetCountdown` | "resets in 2 hr 14 min"; the tooltip has the local day and time. Updates once a minute. Approximate values say "about". In a narrow list, an icon replaces the words, and screen readers still get them |
+| `Eye` | Open with more than 25% left, half closed with 1-25%, closed when used up, dashed when nobody knows. It has a name for screen readers, and the hint of the row says the same. It never stands for a percentage |
+| `QuotaBar` | Shows the share that is **left**, like the text next to it, "68% left". Unknown: hatched, no fill. Exhausted: empty, with its text. A limit that does not decide is darker and only has a colour to warn |
+| `QuotaText` | Percent left, rounded down. "<1%" when almost nothing is left; "Used up" only at zero. In the table, only the number that decides is large and says "left" |
+| `ResetCountdown` | "resets in 2 hr 14 min"; the tooltip has the local day and time. Updates once a minute. Approximate values say "about". In the table an icon replaces the words, which screen readers still get, and a used up limit shows the moment instead, "Fri 22:10" |
 | `FreshnessBadge` | "4 min ago", "stale, 3 hr ago", "reset, waiting for sync", "never synced" |
 | `SourceBadge` | Icon and text: Official, Manual, Estimated. A row shows it only when the source is not official |
 | `ProviderLogo` | See "Provider logos" |
-| `AccountTable` | One row for each account and one column for each kind of limit, grouped by what is left. Each cell has a large number, "68% left", its bar and its reset in words. A dash means that the account does not have that limit. A used up account says when it comes back, the soonest goes first, and its other limits step back, because they cannot be used. The whole row opens the account. In a narrow window the age moves under the name |
-| `AdvisedAccounts` | The table with the recommended account in the first group. The task is part of its header, with the whole reason below and the other options one click away. Without a recommendation it says so, and why |
-| `OverviewNote` | The answer in one sentence below the title: how many accounts have quota left, and which one comes back next |
+| `AccountTable` | One row for each account and one column for each kind of limit. The recommended account goes first, then what has quota, what runs low, what is used up, soonest back first, and what nobody knows. A dash means that the account does not have that limit. The other limits of a used up account have no colour, because they cannot be used. The whole row opens the account. Below 768 px the age moves under the name |
+| `useAnswer` | The title of the overview and of the tray panel, with one line below: the account to use, the reserve that is left, or the next account that comes back. It says when the value is stale. It never adds or compares limits |
+| `Why` | Opens the reasons, the other options, and the choices of task and model. The task only appears when the user prefers some provider, because without one it changes nothing |
+| `Alerts` | The last alert in one line. The rest opens with a click |
 | `AccountLimits` | The limits of one account, with large numbers |
 | `Section` | A title on the left and its content on the right, with a line above. `wide` puts the title above, for tables and charts |
 | `PageTitle` | The title of a page, one line about it and its actions at the right. A page always opens at its top |
-| `WindowButtons` | The three window buttons, drawn by the page. The strip above the page moves the window, and a double click maximizes it. The snap menu of Windows opens with Win+Z, not from the button |
+| `WindowButtons` | The three window buttons, drawn by the page. They touch the top right corner, 46 by 44 px each. The logo and the empty part of the top bar move the window, and a double click maximizes it. The snap menu of Windows opens with Win+Z, not from the button |
 | `Choice` | A native list with our look (`appearance: base-select`), so keyboard and screen readers work as in Windows. An older WebView2 shows its own look. `inline` makes it part of a sentence |
 | `Segments` | Two to four short options, all in sight. Longer lists use `Choice`, with a heading for each provider when it lists accounts |
 | `Switch` | On or off, saved at once. It is an eye: closed when off, open with iris and pupil when on |

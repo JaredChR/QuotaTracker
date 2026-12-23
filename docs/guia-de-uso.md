@@ -28,18 +28,21 @@ Para la segunda cuenta de un proveedor, entra con la otra cuenta en el navegador
 
 ## Leer los números
 
-- La línea bajo el título dice cuántas cuentas tienen cuota y cuál vuelve antes.
-- El resumen tiene una fila por cuenta y una columna por límite, en grupos según lo que queda. Un clic en la fila la abre.
-- **% libre** es lo que queda de cada límite, y la barra muestra lo mismo. El panel de la bandeja muestra el más ajustado.
-  Bajo la barra está lo que falta para el reset. Un guion indica que la cuenta no tiene ese límite. "Desconocido" es desconocido, nunca 0% ni 100%.
+- El título del resumen es la respuesta: la cuenta que conviene usar o, si no queda ninguna, la próxima en volver.
+- Debajo hay una fila por cuenta y una columna por límite. Un clic en la fila la abre.
+- El ojo de cada cuenta dice si puedes usarla: abierto, tiene cuota; entrecerrado, queda poco; cerrado, está agotada;
+  punteado, no se sabe.
+- El número grande es el límite que frena antes a la cuenta.
+- **% libre** es lo que queda de cada límite, y la barra muestra lo mismo. El panel de la bandeja muestra el más ajustado,
+  y un clic en una cuenta la abre. Junto al número está lo que falta para el reset; un límite agotado muestra cuándo
+  vuelve. Un guion indica que la cuenta no tiene ese límite. "Desconocido" es desconocido, nunca 0% ni 100%.
 - Cada cuenta muestra la antigüedad de sus valores. Si un límite ya se restableció y su valor nuevo no ha llegado, lo dice.
 - Claude no tiene horario de consulta. Sus valores envejecen si no usas Claude Code.
 
 ## Qué cuenta usar
 
-El primer grupo del resumen, "Mejor para", es la cuenta recomendada. Ahí eliges lo que vas a hacer. El texto de abajo
-dice por qué, y "Otras opciones" muestra el resto. En Ajustes eliges qué proveedor va primero en
-cada tarea. En la página de una cuenta pones su reserva y su prioridad. Argos nunca cambia de cuenta.
+El título del resumen nombra la cuenta recomendada. "Por qué" muestra los motivos y las otras opciones. En Ajustes eliges
+qué proveedor va primero en cada tarea; entonces "Por qué" también te deja decir lo que vas a hacer. En la página de una cuenta pones su reserva y su prioridad. Argos nunca cambia de cuenta.
 
 ## Análisis
 

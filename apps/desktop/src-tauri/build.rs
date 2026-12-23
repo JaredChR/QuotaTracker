@@ -42,6 +42,7 @@ fn main() {
         "check_updates",
         "install_update",
         "open_dashboard",
+        "take_account",
         "hide_popover",
     ]);
     if let Err(error) =

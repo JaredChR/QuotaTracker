@@ -252,11 +252,21 @@ pub(crate) async fn set_preferences(
     })
 }
 
-/// Opens the dashboard from the popover. It is async because Tauri cannot create a window from a
-/// synchronous command on Windows.
+/// Opens the dashboard from the popover, on the page of `account` if there is one. It is async because Tauri
+/// cannot create a window from a synchronous command on Windows.
 #[tauri::command]
-pub(crate) async fn open_dashboard(app: AppHandle) -> Result<(), CommandError> {
-    shell::open_dashboard(&app).map_err(|_| CommandError::Window)
+pub(crate) async fn open_dashboard(
+    app: AppHandle,
+    account: Option<String>,
+) -> Result<(), CommandError> {
+    shell::open_dashboard_on(&app, account).map_err(|_| CommandError::Window)
+}
+
+/// The account that the popover asked for, once. The page only looks for it in its own list.
+#[tauri::command]
+#[allow(clippy::needless_pass_by_value)] // Tauri gives the state by value.
+pub(crate) fn take_account(asked: State<'_, shell::Asked>) -> Option<String> {
+    asked.take()
 }
 
 /// Hides the popover.

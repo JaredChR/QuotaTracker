@@ -19,6 +19,8 @@
   --quota-critical: light-dark(#a03410, #ff9a6c);
   --quota-exhausted: light-dark(#ab1f38, #ff8585);
   --quota-unknown: light-dark(#5a5c65, #a5a7b0);
+  /* Only the iris of an open eye, as in the icon of the app. */
+  --iris: light-dark(#13795a, #5ee0a8);
 }
 
 @theme inline {
@@ -40,6 +42,7 @@
   --color-critical: var(--quota-critical);
   --color-exhausted: var(--quota-exhausted);
   --color-unknown: var(--quota-unknown);
+  --color-iris: var(--iris);
   /* Both fonts come with Windows 11. */
   --font-display: "Segoe UI Variable Display", "Segoe UI", sans-serif;
   --font-mono: "Cascadia Mono", Consolas, monospace;
@@ -71,8 +74,7 @@ dialog input:focus-visible {
 }
 
 .quota-unknown-bar {
-  border: 1px dashed var(--line-strong);
-  background: repeating-linear-gradient(135deg, transparent 0 5px, var(--line-strong) 5px 6px);
+  background: repeating-linear-gradient(135deg, transparent 0 4px, var(--line-strong) 4px 6px);
 }
 
 /* Quieter than an unknown limit, because it can fill most of a chart. */

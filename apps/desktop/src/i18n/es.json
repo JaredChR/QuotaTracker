@@ -36,7 +36,7 @@
     "in": "reset en {{duration}}",
     "about": "reset en unos {{duration}}",
     "passed": "reset, falta sincronizar",
-    "notStarted": "empieza con el uso",
+    "notStarted": "sin empezar",
     "unknown": "sin dato de reset"
   },
   "fresh": {
@@ -44,8 +44,7 @@
     "ago": "hace {{age}}",
     "stale": "antiguo, hace {{age}}",
     "expired": "reset, falta sincronizar",
-    "never": "nunca sincronizada",
-    "old": "antiguo"
+    "never": "nunca sincronizada"
   },
   "source": {
     "official": "Oficial",
@@ -126,8 +125,6 @@
   },
   "overview": {
     "incomplete": "{{name}}, falta algún límite",
-    "usable": "Cuentas con cuota: {{usable}} de {{total}}.",
-    "next": "La próxima en volver es {{account}}, en {{duration}}.",
     "back": "Vuelve en {{duration}}"
   },
   "table": {
@@ -137,22 +134,13 @@
     "monthly": "Límite mensual",
     "other": "Otros límites",
     "age": "Actualizado",
-    "status": {
-      "available": "Disponibles",
-      "low": "Queda poco",
-      "exhausted": "Agotadas",
-      "unknown": "Sin dato"
-    },
     "none": "no tiene este límite"
   },
   "accounts": {
     "name": "Cuenta",
     "state": "Estado",
-    "actions": "Acciones",
-    "open": "Abrir",
     "openNamed": "Abrir {{name}}",
-    "add": "Agregar cuenta",
-    "connected": "Conectada"
+    "add": "Agregar cuenta"
   },
   "account": {
     "paused": "En pausa",
@@ -334,22 +322,25 @@
   },
   "alerts": {
     "title": "Alertas",
-    "dismiss": "Descartar alertas",
+    "dismiss": "Descartar",
     "count_one": "{{count}} alerta",
     "count_many": "{{count}} alertas",
     "count_other": "{{count}} alertas",
     "notify": "Notificaciones de Windows",
     "notifyHelp": "El resumen muestra las alertas aunque las desactives. En el horario de silencio no hay notificaciones.",
-    "used": "Avisar cuando un límite llegue a",
     "percent": "{{percent}}%",
     "resets": "Cuando se restablezca un límite que estaba casi agotado",
     "problems": "Cuando termine una sesión o una cuenta siga fallando",
     "quiet": "Horario de silencio",
     "from": "Desde",
-    "to": "Hasta"
+    "to": "Hasta",
+    "left": "Avisar cuando a un límite le quede",
+    "nothing": "Nada",
+    "less": "Ver menos",
+    "all": "Ver las {{count}}"
   },
   "notice": {
-    "used": "Usado el {{percent}}% del {{limit}}",
+    "used": "Queda el {{percent}}% o menos del {{limit}}",
     "exhausted": "Se agotó el {{limit}}",
     "reset": "Se restableció el {{limit}}",
     "signedOut": "Terminó su sesión. Inicia sesión de nuevo",
@@ -382,7 +373,6 @@
       "debugging": "Depuración",
       "research": "Investigación"
     },
-    "nothing": "Ahora no se puede recomendar ninguna cuenta.",
     "skipped": "No recomendada: {{account}}, {{why}}",
     "reasons": {
       "preferred": "Prefieres este proveedor para esta tarea.",
@@ -400,10 +390,7 @@
       "other_model": "no tiene un límite para ese modelo"
     },
     "help": "El proveedor que va primero en cada tarea. Argos recomienda con reglas fijas en este PC y nunca cambia de cuenta.",
-    "noPreference": "Sin preferencia",
-    "use": "Cuenta recomendada: {{account}}",
-    "more": "Otras opciones",
-    "whyNone": "Ver por qué"
+    "noPreference": "Sin preferencia"
   },
   "rule": {
     "title": "Cuándo recomendarla",
@@ -437,7 +424,14 @@
     "save": "Guardar",
     "remove": "Quitar datos del plan",
     "removed": "Quitados",
-    "badPrice": "Escribe un precio como 20 o 19,99 y una moneda como USD."
+    "badPrice": "Escribe un precio como 20 o 19,99 y una moneda como USD.",
+    "none": "Aún no escribiste tu plan.",
+    "add": "Agregar",
+    "edit": "Editar",
+    "each": {
+      "monthly": "{{price}} al mes",
+      "yearly": "{{price}} al año"
+    }
   },
   "insights": {
     "limits": "Últimos 30 días",
@@ -504,5 +498,22 @@
     "timesOnly_many": "{{count}} veces",
     "timesOnly_other": "{{count}} veces",
     "soon": "en {{duration}}"
+  },
+  "status": {
+    "available": "Con cuota",
+    "low": "Queda poco",
+    "exhausted": "Agotada, no se puede usar todavía",
+    "unknown": "No se sabe cuánto queda"
+  },
+  "answer": {
+    "use": "Usa {{account}}",
+    "low": "Usa {{account}}, pero queda poco",
+    "reserve": "Solo queda tu reserva en {{account}}",
+    "reserves": "Solo quedan tus reservas",
+    "wait": "La próxima en volver es {{account}}",
+    "back": "Vuelve en {{duration}}, {{moment}}.",
+    "next": "La próxima en volver es {{account}}, en {{duration}}, {{moment}}.",
+    "nothing": "No hay ninguna cuenta para recomendar",
+    "why": "Por qué"
   }
 }

@@ -295,7 +295,8 @@ fn sentence(texts: &Notice, alert: &Alert, limit: Option<&QuotaMeasurement>) -> 
         AlertKind::Failing => &texts.failing,
     };
     let percent = match alert.kind {
-        AlertKind::Used(percent) => percent.to_string(),
+        // The rest of the app shows what is left.
+        AlertKind::Used(percent) => 100_u8.saturating_sub(percent).to_string(),
         _ => String::new(),
     };
     text.replace("{{percent}}", &percent)

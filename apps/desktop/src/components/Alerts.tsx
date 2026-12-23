@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { AlertView } from "../generated/AlertView";
@@ -6,7 +7,7 @@ import type { WindowName } from "../generated/WindowName";
 import { dismissAlerts } from "../ipc";
 import { formatDuration } from "../time";
 import { AccountName } from "./quota";
-import { Button, Section } from "./ui";
+import { Button, NOTICE } from "./ui";
 
 const SHOWN = 6;
 const COLOR = {
@@ -23,27 +24,16 @@ interface Props {
   onOpen: (id: string) => void;
 }
 
-/** What happened since the user last dismissed it. Each line opens its account. */
+/** What happened since the user last dismissed it, as one line until the rest is asked for. */
 export function Alerts({ overview: { alerts, accounts }, now, onOpen }: Props) {
   const { t, i18n } = useTranslation();
   const sentence = useSentence();
+  const [all, setAll] = useState(false);
   if (alerts.length === 0) return null;
   return (
-    <Section
-      wide
-      title={t("alerts.title")}
-      action={
-        <Button
-          look="plain"
-          className="-mr-3"
-          onClick={() => void dismissAlerts().catch(() => undefined)}
-        >
-          {t("alerts.dismiss")}
-        </Button>
-      }
-    >
-      <ul className="flex flex-col gap-2.5">
-        {alerts.slice(0, SHOWN).map((alert) => {
+    <section aria-label={t("alerts.title")} className={NOTICE}>
+      <ul className="flex min-w-0 flex-1 basis-72 flex-col gap-2.5">
+        {alerts.slice(0, all ? SHOWN : 1).map((alert) => {
           const account = accounts.find(({ id }) => id === alert.account);
           if (account === undefined) return null;
           return (
@@ -61,17 +51,33 @@ export function Alerts({ overview: { alerts, accounts }, now, onOpen }: Props) {
                 <AccountName account={account} />
               </button>
               <span className={COLOR[alert.kind]}>{sentence(alert)}</span>
-              <span className="ml-auto text-xs text-muted">
+              <span className="text-xs text-muted">
                 {t("fresh.ago", { age: formatDuration(now - alert.at, i18n.language) })}
               </span>
             </li>
           );
         })}
+        {all && alerts.length > SHOWN && (
+          <li className="text-muted">{t("notice.more", { count: alerts.length - SHOWN })}</li>
+        )}
       </ul>
-      {alerts.length > SHOWN && (
-        <p className="text-muted">{t("notice.more", { count: alerts.length - SHOWN })}</p>
-      )}
-    </Section>
+      <div className="-mr-2 ml-auto flex self-start">
+        {alerts.length > 1 && (
+          <Button
+            look="plain"
+            aria-expanded={all}
+            onClick={() => {
+              setAll(!all);
+            }}
+          >
+            {all ? t("alerts.less") : t("alerts.all", { count: alerts.length })}
+          </Button>
+        )}
+        <Button look="plain" onClick={() => void dismissAlerts().catch(() => undefined)}>
+          {t("alerts.dismiss")}
+        </Button>
+      </div>
+    </section>
   );
 }
 
@@ -92,6 +98,9 @@ function useSentence(): (alert: AlertView) => string {
   };
   return ({ kind, percent, limit, group }) => {
     const name = limit === null ? "" : limitOf(limit);
-    return t(`notice.${kind}`, { percent, limit: group === null ? name : `${name} (${group})` });
+    return t(`notice.${kind}`, {
+      percent: percent === null ? null : 100 - percent,
+      limit: group === null ? name : `${name} (${group})`,
+    });
   };
 }

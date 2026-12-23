@@ -48,11 +48,11 @@ export function PageTitle({
           {back.label}
         </Button>
       )}
-      <div className="flex min-h-8 w-full flex-wrap items-center gap-x-3 gap-y-3">
-        {logo}
-        <div className="mr-auto min-w-0">
+      <div className="flex min-h-8 w-full flex-wrap items-start gap-x-3 gap-y-3">
+        {logo !== undefined && <span className="self-center">{logo}</span>}
+        <div className="min-w-0 flex-1 basis-60">
           <h1
-            className="font-display text-[22px] leading-tight font-semibold break-words"
+            className="font-display text-2xl leading-tight font-semibold break-words"
             tabIndex={-1}
           >
             {title}
@@ -124,6 +124,10 @@ export function ErrorState({ title, body, action }: MessageProps) {
     </div>
   );
 }
+
+/** For the button with the name of a row: a click anywhere on the row presses it. */
+export const WHOLE_ROW =
+  "cursor-pointer after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-accent";
 
 /** One line of news above a page, with what can be done about it. */
 export const NOTICE =

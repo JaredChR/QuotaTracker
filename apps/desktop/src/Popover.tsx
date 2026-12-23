@@ -2,23 +2,34 @@ import { RefreshCw } from "lucide-react";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 
+import { useAdvisor, useAnswer } from "./components/Advisor";
+import { Eye } from "./components/Eye";
 import { Mark } from "./components/Mark";
 import { ProviderLogo } from "./components/ProviderLogo";
-import { QuotaBar, QuotaText, ResetCountdown, useProviderName } from "./components/quota";
-import { Button, EmptyState, ErrorState } from "./components/ui";
+import {
+  FreshnessBadge,
+  QuotaBar,
+  QuotaText,
+  ResetCountdown,
+  useProviderName,
+} from "./components/quota";
+import { Button, EmptyState, ErrorState, WHOLE_ROW } from "./components/ui";
 import type { AccountView } from "./generated/AccountView";
 import { hidePopover, openDashboard, setMonitoringPaused } from "./ipc";
-import { type Status, byReturn, statusOf } from "./model";
+import { inOrder } from "./model";
 import { useOverview, useSync } from "./overview";
 import { DecidingWindow } from "./pages/OverviewPage";
 import { useNow } from "./time";
 
-/** The small window next to the tray icon: one line for each account, with its tightest limit. */
+/** The small window next to the tray icon: the account to use now, and one line for each account, with its tightest limit. */
 export function Popover() {
   const { t } = useTranslation();
   const now = useNow();
   const { overview, failed } = useOverview(now);
   const { syncing, message, sync } = useSync();
+  const advisor = useAdvisor(overview);
+  const accounts = overview?.accounts ?? [];
+  const answer = useAnswer(accounts, advisor, now);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -66,8 +77,16 @@ export function Popover() {
             <EmptyState title={t("empty.title")} body={t("empty.body")} />
           </div>
         )}
-        <ul>
-          {inOrder(overview?.accounts ?? []).map((account) => (
+        {answer !== undefined && accounts.length > 0 && (
+          <div className="px-3.5 pt-1.5 pb-3">
+            <h2 className="font-display text-lg leading-tight font-semibold">{answer.title}</h2>
+            <p className="mt-0.5 inline-block text-muted first-letter:uppercase empty:hidden">
+              {answer.note}
+            </p>
+          </div>
+        )}
+        <ul className="border-t border-line empty:hidden">
+          {inOrder(accounts, advisor.advice?.best[0]?.account).map((account) => (
             <Line key={account.id} account={account} now={now} />
           ))}
         </ul>
@@ -76,9 +95,7 @@ export function Popover() {
         {message || (overview?.paused === true && t("monitoring.paused"))}
       </p>
       <footer className="flex min-h-13 items-center justify-between border-t border-line bg-side px-3">
-        <Button look="primary" onClick={() => void openDashboard()}>
-          {t("tray.open")}
-        </Button>
+        <Button onClick={() => void openDashboard(null)}>{t("tray.open")}</Button>
         {overview !== undefined && (
           <Button
             look="plain"
@@ -92,44 +109,41 @@ export function Popover() {
   );
 }
 
-/** What can be used goes first, and then what comes back soonest. */
-function inOrder(accounts: AccountView[]): AccountView[] {
-  const statuses: Status[] = ["available", "low", "exhausted", "unknown"];
-  return statuses.flatMap((status) => {
-    const list = accounts.filter(({ summary }) => statusOf(summary.left) === status);
-    return status === "exhausted" ? list.sort(byReturn) : list;
-  });
-}
-
 function Line({ account, now }: { account: AccountView; now: number }) {
   const { t } = useTranslation();
   const nameOf = useProviderName();
-  const { summary } = account;
+  const { summary, freshness } = account;
   const quota = account.windows.find(({ id }) => id === summary.window);
+  const old = freshness === "stale" || freshness === "expired";
   return (
-    <li className="flex gap-3 px-3.5 py-2.5 leading-snug">
-      <ProviderLogo provider={account.provider} />
+    <li className="relative flex items-center gap-3 px-3.5 py-2.5 leading-snug focus-within:bg-card hover:bg-card">
+      <Eye left={summary.left} />
       <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <div className="flex justify-between gap-3">
-          <span className="min-w-0 truncate" title={account.alias}>
-            <span className="sr-only">{`${nameOf(account.provider)} `}</span>
-            <strong className="font-semibold">{account.alias}</strong>
+        <div className="flex items-center justify-between gap-3">
+          <span className="flex min-w-0 items-center gap-2">
+            <ProviderLogo provider={account.provider} size="small" />
+            <button
+              type="button"
+              title={account.alias}
+              className={`min-w-0 truncate text-left font-semibold ${WHOLE_ROW}`}
+              onClick={() => void openDashboard(account.id)}
+            >
+              <span className="sr-only">{`${nameOf(account.provider)} `}</span>
+              {account.alias}
+            </button>
           </span>
           <QuotaText left={summary.left} />
         </div>
         <QuotaBar left={summary.left} />
-        <div className="flex justify-between gap-3 text-xs text-muted">
-          {account.error !== null ? (
-            <span className="text-critical">{t(`problem.${account.error}`)}</span>
-          ) : quota === undefined ? (
+        <div className="flex flex-wrap justify-between gap-x-3 text-xs text-muted">
+          {quota === undefined ? (
             <span className="inline-block first-letter:uppercase">
-              {t(account.freshness === "expired" ? "fresh.expired" : "account.noData")}
+              {t(freshness === "expired" ? "fresh.expired" : "account.noData")}
             </span>
           ) : (
             <>
-              <span className={account.freshness === "stale" ? "text-warn" : ""}>
+              <span>
                 <DecidingWindow account={account} />
-                {account.freshness === "stale" && `, ${t("fresh.old")}`}
               </span>
               <span className="inline-block shrink-0 first-letter:uppercase">
                 <ResetCountdown quota={quota} now={now} />
@@ -137,6 +151,17 @@ function Line({ account, now }: { account: AccountView; now: number }) {
             </>
           )}
         </div>
+        {/* A problem never hides the last values, and says how old they are. */}
+        {(account.error !== null || old) && (
+          <div className="flex flex-wrap justify-between gap-x-3 text-xs">
+            {account.error !== null && (
+              <span className="text-critical">{t(`problem.${account.error}`)}</span>
+            )}
+            {quota !== undefined && (
+              <FreshnessBadge freshness={freshness} observedAt={account.observedAt} now={now} />
+            )}
+          </div>
+        )}
       </div>
     </li>
   );

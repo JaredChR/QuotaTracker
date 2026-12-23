@@ -9,6 +9,7 @@
     "allow-list-overview",
     "allow-sync-accounts",
     "allow-set-monitoring-paused",
+    "allow-recommend",
     "allow-open-dashboard",
     "allow-hide-popover",
     "core:event:allow-listen",

@@ -16,11 +16,12 @@ const LANGUAGES = ["auto", "es", "en"] as const;
 interface Props {
   preferences: Preferences;
   updates: ReturnType<typeof useUpdates>;
+  version: string | undefined;
   now: number;
   onChange: (preferences: Preferences) => void;
 }
 
-export function Settings({ preferences, updates, now, onChange }: Props) {
+export function Settings({ preferences, updates, version, now, onChange }: Props) {
   const { t } = useTranslation();
   const [result, setResult] = useState<"saved" | "failed">();
 
@@ -68,6 +69,7 @@ export function Settings({ preferences, updates, now, onChange }: Props) {
         <Autostart />
       </Section>
       <Section title={t("updates.title")}>
+        {version !== undefined && <p>{t("app.version", { version })}</p>}
         <UpdateSettings updates={updates} now={now} />
       </Section>
     </>

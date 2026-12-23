@@ -83,15 +83,15 @@ const settle = (promise) =>
   `Promise.race([${promise}.then(() => "allowed", () => "blocked"), new Promise(r => setTimeout(r, 3000, "blocked"))])`;
 
 stage = "checking the page";
-// The version is the last thing to arrive. A cold start can need several seconds.
-let text = "";
-for (let i = 0; i < 100 && !text.includes(version); i++) {
+// The accounts are the last thing to arrive. There are none, so the page offers to add one. A cold start can need
+// several seconds.
+for (let i = 0; i < 100 && !(await evaluate("document.querySelector('main button') !== null")); i++)
   await new Promise((r) => setTimeout(r, 200));
-  text = String(await evaluate("document.body?.innerText"));
-}
+const text = String(await evaluate("document.body?.innerText"));
 const checks = {
   "page has a heading": await evaluate("document.querySelector('h1')?.innerText.length > 0"),
-  "version arrived through IPC": text.includes(version),
+  "version arrived through IPC":
+    (await evaluate("window.__TAURI_INTERNALS__.invoke('app_info').then((info) => info.version)")) === version,
   "styles are applied": await evaluate("getComputedStyle(document.body).fontSize === '13px'"),
   "nothing overflows the window": await evaluate("document.documentElement.scrollHeight <= innerHeight"),
   "the theme follows the preference": await evaluate(`(async () => {
@@ -138,6 +138,8 @@ const checks = {
     )) === "blocked",
   "the page cannot change what starts with Windows":
     (await evaluate(settle("window.__TAURI_INTERNALS__.invoke('plugin:autostart|is_enabled')"))) === "blocked",
+  "no account was asked for":
+    (await evaluate("window.__TAURI_INTERNALS__.invoke('take_account').then(String)")) === "null",
   "commands of the popover are refused":
     (await evaluate(settle("window.__TAURI_INTERNALS__.invoke('hide_popover')"))) === "blocked",
   "network access is blocked": (await evaluate(settle("fetch('https://example.com')"))) === "blocked",

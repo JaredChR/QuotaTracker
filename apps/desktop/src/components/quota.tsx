@@ -1,6 +1,5 @@
 import {
   BadgeCheck,
-  Ban,
   Calculator,
   Clock,
   HardDrive,
@@ -36,20 +35,23 @@ const FILL: Record<Exclude<Level, "unknown">, string> = {
 /** The bar shows what is left, as the text does. It is decoration: `QuotaText` always says the same in words. */
 export function QuotaBar({
   left,
+  decides = true,
   quiet = false,
 }: {
   left: number | null;
-  /** Something else decides, so this one steps back. */
+  /** Without it, another limit stops the account first, and this one only shows a colour to warn. */
+  decides?: boolean;
+  /** It cannot be used anyway, so it never shows a colour. */
   quiet?: boolean;
 }) {
   const level = levelOf(left);
   if (left === null || level === "unknown")
-    return <div aria-hidden="true" className="quota-unknown-bar h-1.5 rounded-full" />;
+    return <div aria-hidden="true" className="quota-unknown-bar h-1" />;
   const width = Math.min(100, Math.max(0, left));
   return (
-    <div aria-hidden="true" className="quota-bar h-1.5 overflow-hidden rounded-full bg-raised">
+    <div aria-hidden="true" className="quota-bar h-1 bg-raised">
       <div
-        className={`quota-fill h-full rounded-full ${width > 0 ? "min-w-1" : ""} ${quiet ? "bg-line-strong/60" : FILL[level]}`}
+        className={`quota-fill h-full ${width > 0 ? "min-w-0.5" : ""} ${quiet || (!decides && level === "ok") ? "bg-line-strong" : FILL[level]}`}
         style={{ width: `${String(width)}%` }}
       />
     </div>
@@ -75,44 +77,42 @@ export function AccountName({ account }: { account: Pick<AccountView, "provider"
   );
 }
 
+const LINE = "min-h-6.5 leading-6.5 whitespace-nowrap";
+
 /** Rounds down, so that the text never promises more than there is, and 0 is only for "used up". */
 export function QuotaText({
   left,
-  large = false,
+  size,
   quiet = false,
 }: {
   left: number | null;
-  /** The number stands out, and its word is small. */
-  large?: boolean;
+  /** In a table: the number that decides is large, and the others are only a number. */
+  size?: "large" | "small";
   quiet?: boolean;
 }) {
   const { t } = useTranslation();
   const level = levelOf(left);
-  let text = t("quota.unknown");
-  if (left !== null) {
-    if (level === "exhausted") text = t("quota.exhausted");
-    else if (left < 1) text = t("quota.almostNone");
-    else text = t("quota.left", { percent: Math.floor(left) });
-  }
-  const Icon = level === "exhausted" ? Ban : TriangleAlert;
+  if (left === null || level === "unknown")
+    return <span className={`${LINE} text-muted`}>{t("quota.unknown")}</span>;
+  if (level === "exhausted")
+    return <span className={`${LINE} font-semibold text-exhausted`}>{t("quota.exhausted")}</span>;
+  const text = left < 1 ? t("quota.almostNone") : t("quota.left", { percent: Math.floor(left) });
+  if (size === undefined)
+    return <span className={`${LINE} font-semibold ${TEXT[level]}`}>{text}</span>;
+  const [number, ...words] = text.split(" ");
   return (
-    <span
-      className={`flex min-h-5.5 items-center gap-1.5 whitespace-nowrap ${level === "unknown" || quiet ? "text-muted" : `font-semibold ${TEXT[level]}`}`}
-    >
-      {!quiet && (level === "exhausted" || level === "critical" || level === "warn") && (
-        <Icon aria-hidden="true" size={14} />
-      )}
-      {large && level !== "unknown" && level !== "exhausted" ? (
-        <>
-          <span aria-hidden="true">
-            <span className="font-display text-[17px] leading-5.5">{text.split(" ")[0]}</span>
-            <span className="text-xs font-normal">{` ${text.split(" ").slice(1).join(" ")}`}</span>
-          </span>
-          <span className="sr-only">{text}</span>
-        </>
-      ) : (
-        text
-      )}
+    <span className={`${LINE} ${quiet || level === "ok" ? "" : TEXT[level]}`}>
+      <span aria-hidden="true">
+        {size === "large" ? (
+          <>
+            <span className="font-display text-xl leading-6.5 font-semibold">{number}</span>
+            <span className="text-xs">{` ${words.join(" ")}`}</span>
+          </>
+        ) : (
+          <span className={`text-sm ${quiet || level === "ok" ? "text-muted" : ""}`}>{number}</span>
+        )}
+      </span>
+      <span className="sr-only">{text}</span>
     </span>
   );
 }
@@ -167,34 +167,33 @@ export function useWindowName(): (name: WindowName) => string {
 export function ResetCountdown({
   quota,
   now,
-  short = false,
+  short,
 }: {
   quota: Pick<QuotaView, "reset" | "notStarted">;
   now: number;
-  /** In a narrow window, shows an icon instead of the words, which screen readers still read. */
-  short?: boolean;
+  /** An icon instead of the words, which screen readers still read, and the time left or the moment. */
+  short?: "time" | "moment";
 }) {
   const { t, i18n } = useTranslation();
   const { reset, notStarted } = quota;
   if (reset === null) return t(notStarted ? "reset.notStarted" : "reset.unknown");
   if (reset.at <= now) return t("reset.passed");
   const duration = formatDuration(reset.at - now, i18n.language);
+  const moment = formatMoment(reset.at, now, i18n.language);
+  const near = formatMoment(reset.at, now, i18n.language, true);
   const text = t(reset.approximate ? "reset.about" : "reset.in", { duration });
   return (
-    <time
-      dateTime={new Date(reset.at).toISOString()}
-      title={formatMoment(reset.at, now, i18n.language)}
-    >
-      {short ? (
-        <>
-          <span aria-hidden="true" className="flex items-center gap-1 whitespace-nowrap sm:hidden">
-            <RotateCcw size={11} />
-            {reset.approximate ? `~${duration}` : duration}
-          </span>
-          <span className="inline-block first-letter:uppercase max-sm:sr-only">{text}</span>
-        </>
-      ) : (
+    <time dateTime={new Date(reset.at).toISOString()} title={moment}>
+      {short === undefined ? (
         text
+      ) : (
+        <>
+          <span aria-hidden="true" className="flex items-center gap-1 whitespace-nowrap">
+            <RotateCcw size={11} className={short === "moment" ? "max-sm:hidden" : ""} />
+            {short === "moment" ? near : reset.approximate ? `~${duration}` : duration}
+          </span>
+          <span className="sr-only">{text}</span>
+        </>
       )}
     </time>
   );
@@ -219,7 +218,7 @@ export function FreshnessBadge({
   const age = formatDuration(elapsed, i18n.language);
   if (freshness === "stale")
     return (
-      <span className="flex items-center justify-end gap-1.5 text-warn">
+      <span className="flex items-center justify-end gap-1.5 text-warn md:whitespace-nowrap">
         <Clock aria-hidden="true" size={14} />
         <span className="inline-block first-letter:uppercase">{t("fresh.stale", { age })}</span>
       </span>

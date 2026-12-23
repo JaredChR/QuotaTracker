@@ -62,6 +62,8 @@ beforeEach(async () => {
   vi.mocked(ipc.getAppInfo).mockResolvedValue(info);
   vi.mocked(ipc.recommend).mockResolvedValue({ best: [], reasons: [], skipped: [], groups: [] });
   vi.mocked(ipc.getAdvisor).mockResolvedValue([]);
+  vi.mocked(ipc.takeAccount).mockResolvedValue(null);
+  vi.mocked(ipc.onAccountAsked).mockResolvedValue(() => undefined);
   vi.mocked(ipc.listPlans).mockImplementation(() =>
     Promise.resolve(
       accounts.map(({ id }) => ({ account: id, subscription: null, reserve: 0, priority: 2 })),
@@ -93,11 +95,10 @@ beforeEach(async () => {
 afterEach(cleanup);
 
 describe("App", () => {
-  it("shows the empty state in Spanish with the version", async () => {
+  it("shows the empty state in Spanish", async () => {
     await initI18n("es");
     render(<App initial={initial} />);
     expect(await screen.findByText("Mira cuánta cuota te queda")).toBeDefined();
-    expect(await screen.findByText("Versión 1.2.3")).toBeDefined();
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
@@ -107,10 +108,36 @@ describe("App", () => {
     const row = within(button("Personal").closest("tr") ?? document.body);
     expect(row.getByText("41% left")).toBeDefined();
     expect(row.getByText("resets in 2 hr 14 min")).toBeDefined();
-    expect(
-      screen.getByText(/^Accounts with quota left: 6 of 9\. The next .*Study, in 3\d min/),
-    ).toBeDefined();
+    const title = () => screen.getByRole("heading", { level: 1 }).textContent;
+    await waitFor(() => {
+      expect(title()).toBe("The next one back is Codex Study");
+    });
+    expect(screen.getByText(/^Back in 3\d min, /)).toBeDefined();
     await expectAccessible();
+  });
+
+  it("says which reserve is left when nothing else is", async () => {
+    accounts = all();
+    const reserved = (index: number) => ({
+      account: accounts[index]?.id ?? "",
+      why: "reserved" as const,
+    });
+    const advice = { best: [], reasons: [], groups: [] };
+    vi.mocked(ipc.recommend).mockResolvedValueOnce({ ...advice, skipped: [reserved(0)] });
+    const { unmount } = await start();
+    expect(await screen.findByText("Only your reserve is left in Codex Personal")).toBeDefined();
+    expect(screen.getByText(/^The next one back is Codex Study, in 3\d min/)).toBeDefined();
+    unmount();
+    vi.mocked(ipc.recommend).mockRejectedValueOnce("storage");
+    await start();
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Overview");
+  });
+
+  it("opens the account that the popover asked for", async () => {
+    accounts = all();
+    vi.mocked(ipc.takeAccount).mockResolvedValue("study");
+    await start();
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Study");
   });
 
   it("reads the accounts again after a change and drops late answers", async () => {
@@ -155,18 +182,20 @@ describe("App", () => {
       alert({ account: "deleted while it was read" }),
     ];
     await start();
-    expect(screen.getByText("90% of the 5-hour limit is used")).toBeDefined();
+    expect(screen.getByText("10% or less is left of the 5-hour limit")).toBeDefined();
+    expect(screen.queryByText(/started again/)).toBeNull();
+    fireEvent.click(button("Show all 4"));
     expect(screen.getByText("The weekly limit (Gemini) started again")).toBeDefined();
     expect(screen.getByText("Its session ended. Sign in again")).toBeDefined();
     expect(screen.getByText("4 alerts")).toBeDefined();
     await expectAccessible();
     vi.mocked(ipc.dismissAlerts).mockResolvedValue(undefined);
-    fireEvent.click(button("Dismiss alerts"));
+    fireEvent.click(button("Dismiss"));
     expect(ipc.dismissAlerts).toHaveBeenCalledOnce();
     alerts = [];
     act(changed);
     await waitFor(() => {
-      expect(screen.queryByRole("heading", { name: "Alerts" })).toBeNull();
+      expect(screen.queryByRole("region", { name: "Alerts" })).toBeNull();
     });
   });
 
@@ -175,10 +204,12 @@ describe("App", () => {
     press("4");
     const check = (label: string) => screen.getByLabelText<HTMLInputElement>(label);
     await screen.findByLabelText("Windows notifications");
+    expect(screen.getByText("Version 1.2.3")).toBeDefined();
     vi.mocked(ipc.setAlertSettings).mockResolvedValue(undefined);
-    fireEvent.click(check("75%"));
+    // The page shows what is left, and the setting keeps what is used.
+    fireEvent.click(check("25%"));
     await waitFor(() => {
-      expect(check("75%").checked).toBe(false);
+      expect(check("25%").checked).toBe(false);
     });
     fireEvent.click(check("Quiet hours"));
     fireEvent.change(await screen.findByLabelText("To"), { target: { value: "07:30" } });
@@ -393,6 +424,7 @@ describe("adding an account", () => {
     accounts = all();
     const [first, second, third] = accounts;
     const at = Date.now() + 60 * 60_000 + 30_000;
+    vi.mocked(ipc.getAdvisor).mockResolvedValue([{ task: "planning", provider: "openai-codex" }]);
     vi.mocked(ipc.recommend).mockResolvedValue({
       best: [
         { account: first?.id ?? "", left: 68.4, resetsAt: at },
@@ -403,16 +435,20 @@ describe("adding an account", () => {
       groups: ["Gemini"],
     });
     await start();
-    expect(await screen.findByText(/^Recommended account: .*Personal$/)).toBeDefined();
-    // It moves to the first group and is not repeated below.
+    expect(await screen.findByRole("heading", { name: "Use Codex Personal" })).toBeDefined();
+    expect(screen.getByText(/^Weekly limit: 68% left, resets in 1 hr/)).toBeDefined();
+    // It goes first and is not repeated below.
     expect(screen.getAllByRole("button", { name: "Personal" })).toHaveLength(1);
-    expect(screen.getAllByRole("rowgroup")[1]?.contains(button("Personal"))).toBe(true);
+    expect(screen.getAllByRole("row")[1]?.contains(button("Personal"))).toBe(true);
+    fireEvent.click(button("Why"));
     expect(screen.getByText(/You prefer this provider.*It has more left/)).toBeDefined();
     expect(screen.getByText(/^, <1% left/)).toBeDefined();
     expect(screen.getByText(/only your reserve is left/)).toBeDefined();
     await expectAccessible();
     type("with the model", "Gemini");
-    type("Best for", "code_review");
+    fireEvent.change(await screen.findByLabelText("Best for"), {
+      target: { value: "code_review" },
+    });
     await waitFor(() => {
       expect(ipc.recommend).toHaveBeenLastCalledWith("code_review", "Gemini");
     });
@@ -518,7 +554,8 @@ describe("adding an account", () => {
     vi.mocked(ipc.setAccountRule).mockResolvedValue(undefined);
     await start();
     fireEvent.click(button(first?.alias ?? ""));
-    await screen.findByLabelText("Name of the plan");
+    fireEvent.click(await screen.findByRole("button", { name: "Add" }));
+    expect(document.activeElement).toBe(screen.getByLabelText("Name of the plan"));
     type("Name of the plan", "Plus");
     type("Price", "19.999");
     const save = (name: string) =>
@@ -544,7 +581,9 @@ describe("adding an account", () => {
         renewsOn: "2027-01-31",
       });
     });
-    fireEvent.click(await screen.findByRole("button", { name: "Remove plan data" }));
+    expect(await screen.findByText("Plus, Paid, \u20ac19.99 a month")).toBeDefined();
+    fireEvent.click(button("Edit"));
+    fireEvent.click(button("Remove plan data"));
     await waitFor(() => {
       expect(ipc.setSubscription).toHaveBeenLastCalledWith(id, null);
     });
@@ -836,6 +875,10 @@ describe("Popover", () => {
     });
     const line = (name: string) => screen.getByText(name).closest("li")?.textContent;
     expect(line("Personal")).toContain("41% left");
+    // A problem does not hide the limit, its reset or the age.
+    expect(line("Claude Pro")).toMatch(
+      /5 hr limit.*resets in 5\d min.*No connection.*stale, 3 hr/i,
+    );
     expect(line("Study")).toContain("Used up");
     expect(line("Google")).toContain("Unknown");
     fireEvent.click(button("Pause"));
@@ -843,13 +886,16 @@ describe("Popover", () => {
     await expectAccessible();
   });
 
-  it("opens the main window and closes with Escape", () => {
+  it("opens the main window or one account, and closes with Escape", async () => {
+    accounts = all();
     vi.mocked(ipc.openDashboard).mockResolvedValue(undefined);
     vi.mocked(ipc.hidePopover).mockResolvedValue(undefined);
     render(<Popover />);
+    fireEvent.click(await screen.findByRole("button", { name: /Study$/ }));
+    expect(ipc.openDashboard).toHaveBeenLastCalledWith("study");
     fireEvent.click(button("Open Argos"));
+    expect(ipc.openDashboard).toHaveBeenLastCalledWith(null);
     fireEvent.keyDown(window, { key: "Escape" });
-    expect(ipc.openDashboard).toHaveBeenCalledOnce();
     expect(ipc.hidePopover).toHaveBeenCalledOnce();
   });
 });

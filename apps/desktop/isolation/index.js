@@ -40,6 +40,7 @@ const ALLOWED = new Set([
   "check_updates",
   "install_update",
   "open_dashboard",
+  "take_account",
   "hide_popover",
   "plugin:window|start_dragging",
   "plugin:window|internal_toggle_maximize",

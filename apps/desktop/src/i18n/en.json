@@ -36,7 +36,7 @@
     "in": "resets in {{duration}}",
     "about": "resets in about {{duration}}",
     "passed": "reset, waiting for sync",
-    "notStarted": "starts with next use",
+    "notStarted": "not started",
     "unknown": "no reset data"
   },
   "fresh": {
@@ -44,8 +44,7 @@
     "ago": "{{age}} ago",
     "stale": "stale, {{age}} ago",
     "expired": "reset, waiting for sync",
-    "never": "never synced",
-    "old": "stale"
+    "never": "never synced"
   },
   "source": {
     "official": "Official",
@@ -126,8 +125,6 @@
   },
   "overview": {
     "incomplete": "{{name}}, other limits unknown",
-    "usable": "Accounts with quota left: {{usable}} of {{total}}.",
-    "next": "The next one back is {{account}}, in {{duration}}.",
     "back": "Back in {{duration}}"
   },
   "table": {
@@ -137,22 +134,13 @@
     "monthly": "Monthly limit",
     "other": "Other limits",
     "age": "Updated",
-    "status": {
-      "available": "Available",
-      "low": "Running low",
-      "exhausted": "Used up",
-      "unknown": "No data"
-    },
     "none": "does not have this limit"
   },
   "accounts": {
     "name": "Account",
     "state": "State",
-    "actions": "Actions",
-    "open": "Open",
     "openNamed": "Open {{name}}",
-    "add": "Add account",
-    "connected": "Connected"
+    "add": "Add account"
   },
   "account": {
     "paused": "Paused",
@@ -334,21 +322,24 @@
   },
   "alerts": {
     "title": "Alerts",
-    "dismiss": "Dismiss alerts",
+    "dismiss": "Dismiss",
     "count_one": "{{count}} alert",
     "count_other": "{{count}} alerts",
     "notify": "Windows notifications",
     "notifyHelp": "The overview shows the alerts even without them. During quiet hours there are no notifications.",
-    "used": "Tell me when a limit reaches",
     "percent": "{{percent}}%",
     "resets": "When a limit that was almost used up starts again",
     "problems": "When a session ends or an account keeps failing",
     "quiet": "Quiet hours",
     "from": "From",
-    "to": "To"
+    "to": "To",
+    "left": "Tell me when a limit has this left",
+    "nothing": "Nothing",
+    "less": "Show less",
+    "all": "Show all {{count}}"
   },
   "notice": {
-    "used": "{{percent}}% of the {{limit}} is used",
+    "used": "{{percent}}% or less is left of the {{limit}}",
     "exhausted": "The {{limit}} is used up",
     "reset": "The {{limit}} started again",
     "signedOut": "Its session ended. Sign in again",
@@ -381,7 +372,6 @@
       "debugging": "Debugging",
       "research": "Research"
     },
-    "nothing": "No account can be recommended now.",
     "skipped": "Not recommended: {{account}}, {{why}}",
     "reasons": {
       "preferred": "You prefer this provider for this task.",
@@ -399,10 +389,7 @@
       "other_model": "has no limit for that model"
     },
     "help": "The provider that goes first for each task. Argos recommends with fixed rules on this PC and never switches accounts.",
-    "noPreference": "No preference",
-    "use": "Recommended account: {{account}}",
-    "more": "Other options",
-    "whyNone": "See why"
+    "noPreference": "No preference"
   },
   "rule": {
     "title": "When to recommend it",
@@ -436,7 +423,14 @@
     "save": "Save",
     "remove": "Remove plan data",
     "removed": "Removed",
-    "badPrice": "Write a price such as 20 or 19.99, and a currency such as USD."
+    "badPrice": "Write a price such as 20 or 19.99, and a currency such as USD.",
+    "none": "You have not written your plan yet.",
+    "add": "Add",
+    "edit": "Edit",
+    "each": {
+      "monthly": "{{price}} a month",
+      "yearly": "{{price}} a year"
+    }
   },
   "insights": {
     "limits": "Last 30 days",
@@ -501,5 +495,22 @@
     "timesOnly_one": "{{count}} time",
     "timesOnly_other": "{{count}} times",
     "soon": "in {{duration}}"
+  },
+  "status": {
+    "available": "Has quota left",
+    "low": "Running low",
+    "exhausted": "Used up, it cannot be used yet",
+    "unknown": "Nobody knows what is left"
+  },
+  "answer": {
+    "use": "Use {{account}}",
+    "low": "Use {{account}}, but little is left",
+    "reserve": "Only your reserve is left in {{account}}",
+    "reserves": "Only your reserves are left",
+    "wait": "The next one back is {{account}}",
+    "back": "Back in {{duration}}, {{moment}}.",
+    "next": "The next one back is {{account}}, in {{duration}}, {{moment}}.",
+    "nothing": "There is no account to recommend",
+    "why": "Why"
   }
 }

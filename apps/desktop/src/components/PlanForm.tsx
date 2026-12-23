@@ -1,9 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { PlanView } from "../generated/PlanView";
 import type { SubscriptionView } from "../generated/SubscriptionView";
-import { parsePrice, priceText } from "../insights";
+import { formatMoney, parsePrice, priceText } from "../insights";
 import { listPlans, setAccountRule, setSubscription } from "../ipc";
 import { useCommand } from "../overview";
 import { Button, Choice, FIELD, Field, FormError, Section } from "./ui";
@@ -42,9 +42,67 @@ export function PlanSections({ id }: { id: string }) {
         <RuleForm plan={plan} />
       </Section>
       <Section title={t("plan.title")}>
-        <PlanForm id={id} subscription={plan.subscription} />
+        <Plan id={id} subscription={plan.subscription} />
       </Section>
     </>
+  );
+}
+
+/** What is stored, in one line. The form only appears to change it. */
+function Plan({ id, subscription }: { id: string; subscription: SubscriptionView | null }) {
+  const { t, i18n } = useTranslation();
+  const [stored, setStored] = useState(subscription);
+  const [editing, setEditing] = useState(false);
+  const [message, setMessage] = useState<"saved" | "removed">();
+  const box = useRef<HTMLDivElement>(null);
+  const edited = useRef(false);
+  // The button that was pressed disappears, so the focus goes to what replaces it.
+  useEffect(() => {
+    if (editing) box.current?.querySelector("input")?.focus();
+    else if (edited.current) box.current?.querySelector("button")?.focus();
+    edited.current = editing;
+  }, [editing]);
+  const price =
+    stored !== null &&
+    stored.priceMinor !== null &&
+    stored.currency !== null &&
+    t(`plan.each.${stored.billing}`, {
+      price: formatMoney(stored.priceMinor, stored.currency, i18n.language),
+    });
+  return (
+    <div ref={box}>
+      {editing ? (
+        <PlanForm
+          id={id}
+          subscription={stored}
+          onDone={(next) => {
+            setStored(next);
+            setMessage(next === null ? "removed" : "saved");
+            setEditing(false);
+          }}
+        />
+      ) : (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <p className={`mr-auto ${stored === null ? "text-muted" : ""}`}>
+            {stored === null
+              ? t("plan.none")
+              : [stored.plan, t(`plan.kinds.${stored.kind}`), price].filter(Boolean).join(", ")}
+          </p>
+          <span role="status" className="text-muted">
+            {message === "saved" && t("settings.saved")}
+            {message === "removed" && t("plan.removed")}
+          </span>
+          <Button
+            onClick={() => {
+              setMessage(undefined);
+              setEditing(true);
+            }}
+          >
+            {t(stored === null ? "plan.add" : "plan.edit")}
+          </Button>
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -100,11 +158,18 @@ function RuleForm({ plan }: { plan: PlanView }) {
   );
 }
 
-function PlanForm({ id, subscription }: { id: string; subscription: SubscriptionView | null }) {
+function PlanForm({
+  id,
+  subscription,
+  onDone,
+}: {
+  id: string;
+  subscription: SubscriptionView | null;
+  onDone: (stored: SubscriptionView | null) => void;
+}) {
   const { t } = useTranslation();
   const { busy, error, run } = useCommand();
   const start = subscription ?? EMPTY;
-  const [stored, setStored] = useState(subscription !== null);
   const [kind, setKind] = useState(start.kind);
   const [billing, setBilling] = useState(start.billing);
   const [text, setText] = useState({
@@ -116,7 +181,7 @@ function PlanForm({ id, subscription }: { id: string; subscription: Subscription
     currency: start.currency ?? "USD",
     renewsOn: start.renewsOn ?? "",
   });
-  const [message, setMessage] = useState<"saved" | "removed" | "badPrice">();
+  const [badPrice, setBadPrice] = useState(false);
   const input = (name: keyof typeof text, label: string, type = "text") => (
     <Field label={label}>
       <input
@@ -134,23 +199,22 @@ function PlanForm({ id, subscription }: { id: string; subscription: Subscription
     const currency = text.currency.trim().toUpperCase();
     const price = text.price.trim() === "" ? null : parsePrice(text.price, currency);
     if (price === undefined) {
-      setMessage("badPrice");
+      setBadPrice(true);
       return;
     }
-    setMessage(undefined);
+    setBadPrice(false);
+    const next = {
+      plan: text.plan.trim() === "" ? null : text.plan,
+      kind,
+      priceMinor: price,
+      currency: price === null ? null : currency,
+      billing,
+      renewsOn: text.renewsOn === "" ? null : text.renewsOn,
+    };
     run(
-      () =>
-        setSubscription(id, {
-          plan: text.plan.trim() === "" ? null : text.plan,
-          kind,
-          priceMinor: price,
-          currency: price === null ? null : currency,
-          billing,
-          renewsOn: text.renewsOn === "" ? null : text.renewsOn,
-        }),
+      () => setSubscription(id, next),
       () => {
-        setStored(true);
-        setMessage("saved");
+        onDone(next);
       },
     );
   };
@@ -179,21 +243,19 @@ function PlanForm({ id, subscription }: { id: string; subscription: Subscription
         onChange={setBilling}
       />
       {input("renewsOn", t("plan.renewsOn"), "date")}
-      <FormError text={message === "badPrice" ? t("plan.badPrice") : error} />
+      <FormError text={badPrice ? t("plan.badPrice") : error} />
       <div className="flex flex-wrap items-center gap-3">
         <Button type="submit" disabled={busy}>
           {t("plan.save")}
         </Button>
-        {stored && (
+        {subscription !== null && (
           <Button
             disabled={busy}
             onClick={() => {
               run(
                 () => setSubscription(id, null),
                 () => {
-                  setStored(false);
-                  setText({ plan: "", price: "", currency: "USD", renewsOn: "" });
-                  setMessage("removed");
+                  onDone(null);
                 },
               );
             }}
@@ -201,10 +263,6 @@ function PlanForm({ id, subscription }: { id: string; subscription: Subscription
             {t("plan.remove")}
           </Button>
         )}
-        <span role="status" className="text-muted">
-          {message === "saved" && t("settings.saved")}
-          {message === "removed" && t("plan.removed")}
-        </span>
       </div>
     </form>
   );

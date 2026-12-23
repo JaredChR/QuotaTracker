@@ -1,18 +1,18 @@
 import { WifiOff } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
-import { AdvisedAccounts } from "../components/Advisor";
+import { AccountTable } from "../components/AccountTable";
 import { Alerts } from "../components/Alerts";
-import { useLimitName, useProviderName } from "../components/quota";
+import { useLimitName } from "../components/quota";
 import { Button, EmptyState, NOTICE } from "../components/ui";
 import type { AccountView } from "../generated/AccountView";
 import type { Overview } from "../generated/Overview";
-import { nextBack } from "../model";
-import { formatDuration } from "../time";
 
 interface Props {
   overview: Overview;
   now: number;
+  /** The recommended account. */
+  best: string | undefined;
   onOpen: (id: string) => void;
   onAdd: () => void;
 }
@@ -33,7 +33,7 @@ export function NoAccounts({ onAdd }: { onAdd: () => void }) {
 }
 
 /** Answers "which account can I use now, and when does the rest come back?" without a click. */
-export function OverviewPage({ overview, now, onOpen, onAdd }: Props) {
+export function OverviewPage({ overview, now, best, onOpen, onAdd }: Props) {
   const { accounts } = overview;
   const { t } = useTranslation();
   if (accounts.length === 0) return <NoAccounts onAdd={onAdd} />;
@@ -49,28 +49,8 @@ export function OverviewPage({ overview, now, onOpen, onAdd }: Props) {
         </p>
       )}
       <Alerts overview={overview} now={now} onOpen={onOpen} />
-      <AdvisedAccounts overview={overview} now={now} onOpen={onOpen} />
+      <AccountTable accounts={accounts} now={now} best={best} onOpen={onOpen} />
     </>
-  );
-}
-
-/** The answer in one sentence: how many accounts can be used, and which one comes back next. */
-export function OverviewNote({ accounts, now }: { accounts: AccountView[]; now: number }) {
-  const { t, i18n } = useTranslation();
-  const providerOf = useProviderName();
-  const next = nextBack(accounts, now);
-  return (
-    <p className="text-muted">
-      {t("overview.usable", {
-        usable: accounts.filter(({ summary }) => (summary.left ?? 0) > 0).length,
-        total: accounts.length,
-      })}
-      {next?.summary.resetsAt != null &&
-        ` ${t("overview.next", {
-          account: `${providerOf(next.provider)} ${next.alias}`,
-          duration: formatDuration(next.summary.resetsAt - now, i18n.language),
-        })}`}
-    </p>
   );
 }
 
