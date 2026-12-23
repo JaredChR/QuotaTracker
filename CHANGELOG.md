@@ -17,7 +17,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - Tray icon with a small panel, main window, dark and light themes, and a choice of theme and
   language.
 - Overview with one table: a row for each account, a column for each kind of limit, groups by what is left, and the
-  recommended account on top. Each provider has its logo. Accounts can be added, renamed, paused,
+  recommended account on top. It says how many accounts can be used and when each used up one comes back. Each provider has its logo. Accounts can be added, renamed, paused,
   synced and deleted, also with the keyboard only.
 - Manual accounts for Gemini on the web and any other provider, with the age of each value.
 - Codex: reads the 5-hour and weekly limits through the official CLI, with a separate session for each account.

@@ -98,28 +98,35 @@ export function AdvisedAccounts({
           onChange={setGroup}
         />
       )}
-      {more ? (
-        <details className="group min-w-0 flex-1 basis-50 text-right text-xs font-normal text-muted open:basis-full open:text-left">
-          <summary className="cursor-pointer truncate group-open:whitespace-normal">
-            {reasons === "" ? t("advisor.more") : reasons}
-          </summary>
-          <ul className="mt-1 mb-1.5 flex flex-col gap-0.5">
-            {others.length > 0 && (
-              <li>
-                {t("advisor.others", {
-                  list: others.map((o) => `${label(o.account)} (${facts(o)})`).join(", "),
-                })}
-              </li>
-            )}
-            {skipped.map(({ account, why }) => (
-              <li key={account}>
-                {t("advisor.skipped", { account: label(account), why: t(`advisor.why.${why}`) })}
-              </li>
-            ))}
-          </ul>
-        </details>
-      ) : (
-        <span className="ml-auto text-xs font-normal text-muted">{reasons}</span>
+      {(reasons !== "" || more) && (
+        <div
+          className={`flex flex-wrap gap-x-4 gap-y-1 text-xs font-normal text-muted ${reasons === "" ? "ml-auto has-open:basis-full" : "basis-full pl-5"}`}
+        >
+          {reasons !== "" && <p className="min-w-0 flex-1 basis-60">{reasons}</p>}
+          {more && (
+            <details className="open:basis-full">
+              <summary className="cursor-pointer hover:text-text">
+                {t(first === undefined ? "advisor.whyNone" : "advisor.more")}
+              </summary>
+              <ul className="mt-1.5 mb-1 flex flex-col gap-1">
+                {others.map((other) => (
+                  <li key={other.account}>
+                    <span className="text-text">{label(other.account)}</span>
+                    {`, ${facts(other)}`}
+                  </li>
+                ))}
+                {skipped.map(({ account, why }) => (
+                  <li key={account}>
+                    {t("advisor.skipped", {
+                      account: label(account),
+                      why: t(`advisor.why.${why}`),
+                    })}
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
+        </div>
       )}
     </div>
   );

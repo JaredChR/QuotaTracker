@@ -125,21 +125,25 @@
     "body": "Ves los últimos datos y su antigüedad."
   },
   "overview": {
-    "incomplete": "{{name}}, falta algún límite"
+    "incomplete": "{{name}}, falta algún límite",
+    "usable": "Cuentas con cuota: {{usable}} de {{total}}.",
+    "next": "La próxima en volver es {{account}}, en {{duration}}.",
+    "back": "Vuelve en {{duration}}"
   },
   "table": {
-    "hours": "Libre en {{duration}}",
-    "rolling": "Libre por horas",
-    "weekly": "Libre esta semana",
-    "monthly": "Libre este mes",
+    "hours": "Límite de {{duration}}",
+    "rolling": "Límites por horas",
+    "weekly": "Límite semanal",
+    "monthly": "Límite mensual",
     "other": "Otros límites",
-    "age": "Dato",
+    "age": "Actualizado",
     "status": {
       "available": "Disponibles",
       "low": "Queda poco",
       "exhausted": "Agotadas",
       "unknown": "Sin dato"
-    }
+    },
+    "none": "no tiene este límite"
   },
   "accounts": {
     "name": "Cuenta",
@@ -171,7 +175,8 @@
       "anthropic-claude": "Claude Code entrega estos valores a su barra de estado cada vez que te responde. Si solo usas Claude en la web o el teléfono, envejecen, y Argos muestra su antigüedad.",
       "github-copilot": "La CLI oficial de Copilot, con un perfil solo para esta cuenta. La CLI repite una respuesta durante un rato; Argos muestra su antigüedad real.",
       "google-antigravity": "El comando oficial agy usage, con la sesión que ya tienes en Antigravity. Cada grupo de modelos tiene su propio límite."
-    }
+    },
+    "history": "Ver historial"
   },
   "sync": {
     "action": "Sincronizar",
@@ -378,7 +383,6 @@
       "research": "Investigación"
     },
     "nothing": "Ahora no se puede recomendar ninguna cuenta.",
-    "others": "También: {{list}}",
     "skipped": "No recomendada: {{account}}, {{why}}",
     "reasons": {
       "preferred": "Prefieres este proveedor para esta tarea.",
@@ -398,7 +402,8 @@
     "help": "El proveedor que va primero en cada tarea. Argos recomienda con reglas fijas en este PC y nunca cambia de cuenta.",
     "noPreference": "Sin preferencia",
     "use": "Cuenta recomendada: {{account}}",
-    "more": "Otras opciones"
+    "more": "Otras opciones",
+    "whyNone": "Ver por qué"
   },
   "rule": {
     "title": "Cuándo recomendarla",
@@ -440,7 +445,7 @@
     "peak": "Uso máximo",
     "exhausted": "Veces agotado",
     "outlook": "A este ritmo (estimado)",
-    "outlookHelp": "La estimación prolonga el uso del período actual. Cuanto más amplio el rango, menos segura es.",
+    "outlookHelp": "La estimación prolonga el uso del período actual y necesita datos recientes. Cuanto más amplio el rango, menos segura es.",
     "projection": {
       "unknown": "Faltan datos recientes",
       "lasts": "Alcanza hasta el reset",
@@ -463,7 +468,7 @@
       "week": "el valor más alto, semana del {{date}}",
       "month": "el valor más alto, {{date}}"
     },
-    "useHelp": "Los días están en UTC. Las horas son las de este PC, de los últimos 90 días.",
+    "useHelp": "Los días y las horas son los de este PC. Las horas resumen los últimos 90 días.",
     "noData": "sin datos",
     "hoursTitle": "Horas de uso",
     "hoursNote": "la hora de más uso, {{percent}} del total",
@@ -472,9 +477,8 @@
     "table": "Ver como tabla",
     "calendar": "Próximos resets y renovaciones",
     "noEvents": "No se conoce ningún reset ni renovación en el próximo mes.",
-    "allDay": "todo el día",
     "about": "~{{time}}",
-    "renewal": "se renueva",
+    "renewal": "Se renueva el plan",
     "plans": "Gastos",
     "noPlans": "Escribe el plan y el precio de cada cuenta en su página para ver cuánto gastas.",
     "renews": "Se renueva",
@@ -494,6 +498,11 @@
     "exported": "Guardado en {{path}}",
     "times_one": "agotado {{count}} vez",
     "times_other": "agotado {{count}} veces",
-    "times_many": "agotado {{count}} veces"
+    "times_many": "agotado {{count}} veces",
+    "never": "Nunca",
+    "timesOnly_one": "{{count}} vez",
+    "timesOnly_many": "{{count}} veces",
+    "timesOnly_other": "{{count}} veces",
+    "soon": "en {{duration}}"
   }
 }

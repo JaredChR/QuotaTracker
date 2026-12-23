@@ -125,13 +125,16 @@
     "body": "You see the last values and their age."
   },
   "overview": {
-    "incomplete": "{{name}}, other limits unknown"
+    "incomplete": "{{name}}, other limits unknown",
+    "usable": "Accounts with quota left: {{usable}} of {{total}}.",
+    "next": "The next one back is {{account}}, in {{duration}}.",
+    "back": "Back in {{duration}}"
   },
   "table": {
-    "hours": "Left in {{duration}}",
-    "rolling": "Left by hours",
-    "weekly": "Left this week",
-    "monthly": "Left this month",
+    "hours": "{{duration}} limit",
+    "rolling": "Limits by hours",
+    "weekly": "Weekly limit",
+    "monthly": "Monthly limit",
     "other": "Other limits",
     "age": "Updated",
     "status": {
@@ -139,7 +142,8 @@
       "low": "Running low",
       "exhausted": "Used up",
       "unknown": "No data"
-    }
+    },
+    "none": "does not have this limit"
   },
   "accounts": {
     "name": "Account",
@@ -171,7 +175,8 @@
       "anthropic-claude": "Claude Code gives these values to its status line each time it answers you. If you only use Claude on the web or the phone, they grow old, and Argos shows their age.",
       "github-copilot": "The official Copilot CLI, with a profile only for this account. The CLI repeats an answer for a while; Argos shows its real age.",
       "google-antigravity": "The official command agy usage, with the session that you already have in Antigravity. Each group of models has its own limit."
-    }
+    },
+    "history": "Show history"
   },
   "sync": {
     "action": "Sync",
@@ -377,7 +382,6 @@
       "research": "Research"
     },
     "nothing": "No account can be recommended now.",
-    "others": "Also: {{list}}",
     "skipped": "Not recommended: {{account}}, {{why}}",
     "reasons": {
       "preferred": "You prefer this provider for this task.",
@@ -397,7 +401,8 @@
     "help": "The provider that goes first for each task. Argos recommends with fixed rules on this PC and never switches accounts.",
     "noPreference": "No preference",
     "use": "Recommended account: {{account}}",
-    "more": "Other options"
+    "more": "Other options",
+    "whyNone": "See why"
   },
   "rule": {
     "title": "When to recommend it",
@@ -439,7 +444,7 @@
     "peak": "Highest use",
     "exhausted": "Times used up",
     "outlook": "At this rate (estimate)",
-    "outlookHelp": "The estimate extends the use of the current period. The wider its range, the less certain it is.",
+    "outlookHelp": "The estimate extends the use of the current period and needs recent data. The wider its range, the less certain it is.",
     "projection": {
       "unknown": "Not enough recent data",
       "lasts": "Lasts until the reset",
@@ -462,7 +467,7 @@
       "week": "the highest value, week of {{date}}",
       "month": "the highest value, {{date}}"
     },
-    "useHelp": "Days are in UTC. Hours are the ones of this PC, from the last 90 days.",
+    "useHelp": "Days and hours are the ones of this PC. Hours summarise the last 90 days.",
     "noData": "no data",
     "hoursTitle": "Hours of use",
     "hoursNote": "the busiest hour, {{percent}} of the total",
@@ -471,9 +476,8 @@
     "table": "Show as a table",
     "calendar": "Next resets and renewals",
     "noEvents": "No reset or renewal is known for the next month.",
-    "allDay": "all day",
     "about": "~{{time}}",
-    "renewal": "renews",
+    "renewal": "The plan renews",
     "plans": "Spending",
     "noPlans": "Write the plan and the price of each account on its page to see what you spend.",
     "renews": "Renews",
@@ -492,6 +496,10 @@
     },
     "exported": "Saved in {{path}}",
     "times_one": "used up {{count}} time",
-    "times_other": "used up {{count}} times"
+    "times_other": "used up {{count}} times",
+    "never": "Never",
+    "timesOnly_one": "{{count}} time",
+    "timesOnly_other": "{{count}} times",
+    "soon": "in {{duration}}"
   }
 }

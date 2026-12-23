@@ -25,7 +25,7 @@ import { AccountPage } from "./pages/AccountPage";
 import { AccountsPage } from "./pages/AccountsPage";
 import { AddAccountPage } from "./pages/AddAccountPage";
 import { InsightsPage } from "./pages/InsightsPage";
-import { OverviewPage } from "./pages/OverviewPage";
+import { OverviewNote, OverviewPage } from "./pages/OverviewPage";
 import { Settings } from "./Settings";
 import { formatMoment, useNow } from "./time";
 
@@ -36,7 +36,8 @@ const ICONS: Record<(typeof TABS)[number], LucideIcon> = {
   insights: ChartColumn,
   settings: SlidersHorizontal,
 };
-type Page = { name: (typeof TABS)[number] | "add" } | { name: "account"; id: string };
+type Page =
+  { name: (typeof TABS)[number] | "add"; history?: string } | { name: "account"; id: string };
 
 /** The main window. */
 export function App({ initial }: { initial: Preferences }) {
@@ -195,7 +196,15 @@ export function App({ initial }: { initial: Preferences }) {
         >
           <div className="mx-auto flex max-w-240 flex-col gap-7 pb-10 max-sm:pt-4">
             {!ownTitle && (
-              <PageTitle title={t(`nav.${page.name === "account" ? "accounts" : page.name}`)}>
+              <PageTitle
+                title={t(`nav.${page.name === "account" ? "accounts" : page.name}`)}
+                note={
+                  page.name === "overview" &&
+                  (overview?.accounts.length ?? 0) > 0 && (
+                    <OverviewNote accounts={overview?.accounts ?? []} now={now} />
+                  )
+                }
+              >
                 <span role="status" className="ml-auto text-xs text-muted">
                   {message}
                 </span>
@@ -251,7 +260,7 @@ export function App({ initial }: { initial: Preferences }) {
             ) : page.name === "overview" ? (
               <OverviewPage overview={overview} now={now} onOpen={open} onAdd={add} />
             ) : page.name === "insights" ? (
-              <InsightsPage overview={overview} now={now} onAdd={add} />
+              <InsightsPage overview={overview} now={now} start={page.history} onAdd={add} />
             ) : page.name === "add" ? (
               <AddAccountPage
                 onAdded={open}
@@ -266,6 +275,9 @@ export function App({ initial }: { initial: Preferences }) {
                 now={now}
                 syncing={syncing}
                 onSync={sync}
+                onHistory={() => {
+                  go({ name: "insights", history: account.id });
+                }}
                 onBack={() => {
                   go({ name: "accounts" });
                 }}

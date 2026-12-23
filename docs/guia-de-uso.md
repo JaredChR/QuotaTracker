@@ -28,16 +28,17 @@ Para la segunda cuenta de un proveedor, entra con la otra cuenta en el navegador
 
 ## Leer los números
 
+- La línea bajo el título dice cuántas cuentas tienen cuota y cuál vuelve antes.
 - El resumen tiene una fila por cuenta y una columna por límite, en grupos según lo que queda. Un clic en la fila la abre.
 - **% libre** es lo que queda de cada límite, y la barra muestra lo mismo. El panel de la bandeja muestra el más ajustado.
-  El tiempo junto a la flecha circular es lo que falta para el reset. "Desconocido" es desconocido, nunca 0% ni 100%.
+  Bajo la barra está lo que falta para el reset. Un guion indica que la cuenta no tiene ese límite. "Desconocido" es desconocido, nunca 0% ni 100%.
 - Cada cuenta muestra la antigüedad de sus valores. Si un límite ya se restableció y su valor nuevo no ha llegado, lo dice.
 - Claude no tiene horario de consulta. Sus valores envejecen si no usas Claude Code.
 
 ## Qué cuenta usar
 
-El primer grupo del resumen, "Mejor para", es la cuenta recomendada. Ahí eliges lo que vas a hacer. El texto de la derecha
-dice por qué, y un clic en él muestra las otras opciones. En Ajustes eliges qué proveedor va primero en
+El primer grupo del resumen, "Mejor para", es la cuenta recomendada. Ahí eliges lo que vas a hacer. El texto de abajo
+dice por qué, y "Otras opciones" muestra el resto. En Ajustes eliges qué proveedor va primero en
 cada tarea. En la página de una cuenta pones su reserva y su prioridad. Argos nunca cambia de cuenta.
 
 ## Análisis

@@ -76,6 +76,29 @@ describe("quota", () => {
     expect(manual.getByText("resets in about 4 days")).toBeDefined();
   });
 
+  it("says when a used up account comes back, soonest first", () => {
+    const [first, second] = SAMPLE(NOW);
+    if (first === undefined || second === undefined) throw new Error("two accounts expected");
+    const used = (account: typeof first, hours: number) => ({
+      ...account,
+      summary: { ...account.summary, left: 0, resetsAt: NOW + hours * 3_600_000 },
+    });
+    render(
+      <AccountTable
+        accounts={[used(first, 5), used(second, 2)]}
+        now={NOW}
+        onOpen={() => undefined}
+      />,
+    );
+    const backs = screen
+      .getAllByText(/^Back in/)
+      .map(({ parentElement }) => parentElement?.textContent);
+    expect(backs).toEqual([
+      expect.stringMatching(/^Back in 2 hr today 2:00/),
+      expect.stringMatching(/^Back in 5 hr today 5:00/),
+    ]);
+  });
+
   it("groups the accounts and keeps equal limits in one column", () => {
     renderAll();
     const groups = screen.getAllByRole("rowgroup").slice(1);
@@ -89,7 +112,10 @@ describe("quota", () => {
       [...(screen.getByRole("button", { name }).closest("tr")?.cells ?? [])].map(
         ({ textContent }) => textContent,
       );
-    expect(cells("University").slice(1, 3)).toEqual(["", ""]);
+    expect(cells("University").slice(1, 3)).toEqual([
+      "\u2013does not have this limit",
+      "\u2013does not have this limit",
+    ]);
     expect(cells("University")[3]).toContain("64% left");
   });
 

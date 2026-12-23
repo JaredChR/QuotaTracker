@@ -10,14 +10,14 @@ use std::{
 use app_core::{
     Account, AccountRepository, AccountRule, Billing, Candidate, HistoryRepository, PlanKind,
     PlanRepository, Price, Projection, QuotaRepository, Reason, Sample, SettingsRepository,
-    Skipped, StoreError, Subscription, advise, parse_day, project, use_by_hour,
+    Skipped, StoreError, Subscription, advise, parse_day, project, use_by_day, use_by_hour,
 };
 use core_domain::{
     AccountId, ProviderId, QuotaMeasurement, Scope, WindowKey, count_shared_once, summarize,
 };
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager, State};
-use time::{Duration, UtcDateTime, UtcOffset};
+use time::{Duration, OffsetDateTime, UtcDateTime, UtcOffset};
 
 use crate::{
     accounts::{core, parse_id},
@@ -106,7 +106,7 @@ pub(crate) enum ProjectionView {
     },
 }
 
-/// The highest use of a day in UTC.
+/// The highest use of a local day.
 #[derive(Debug, PartialEq, Serialize)]
 #[cfg_attr(
     test,
@@ -424,13 +424,13 @@ pub(crate) async fn limit_history(
 ) -> Result<HistoryView, CommandError> {
     let id = parse_id(&account)?;
     let window = WindowKey::new(window).map_err(|_| CommandError::NotFound)?;
-    let hour = |at: UtcDateTime| {
-        let at = time::OffsetDateTime::from(at);
+    let local = |at: UtcDateTime| {
+        let at = OffsetDateTime::from(at);
         let offset = UtcOffset::local_offset_at(at).unwrap_or(UtcOffset::UTC);
-        at.to_offset(offset).hour()
+        at.to_offset(offset)
     };
     let database = &core(&storage)?.database;
-    Ok(history(database, id, &window, UtcDateTime::now(), hour).await?)
+    Ok(history(database, id, &window, UtcDateTime::now(), local).await?)
 }
 
 #[allow(clippy::cast_precision_loss)] // Sums of percentages in millionths, far below 2^53.
@@ -439,7 +439,7 @@ async fn history(
     id: AccountId,
     window: &WindowKey,
     now: UtcDateTime,
-    hour_of: impl Fn(UtcDateTime) -> u8,
+    local: impl Fn(UtcDateTime) -> OffsetDateTime,
 ) -> Result<HistoryView, StoreError> {
     let days = database
         .daily_use(now.saturating_sub(HISTORY).date())
@@ -447,17 +447,26 @@ async fn history(
     let samples = database
         .samples(id, window, now.saturating_sub(DETAIL))
         .await?;
+    // Older days are only stored in UTC. Nobody looks for an hour that far back.
+    let detailed = local(now.saturating_sub(DETAIL)).date();
+    let older = days
+        .into_iter()
+        .filter(|d| d.account_id == id && d.window == *window && d.day <= detailed)
+        .map(|d| (d.day, d.used, d.exhausted));
+    let recent = use_by_day(&samples, |at| local(at).date())
+        .into_iter()
+        .filter(|(day, _)| *day > detailed)
+        .map(|(day, (used, exhausted))| (day, Some(used), exhausted));
     Ok(HistoryView {
-        days: days
-            .into_iter()
-            .filter(|d| d.account_id == id && d.window == *window)
-            .map(|d| DayView {
-                day: d.day.to_string(),
-                used: d.used.map(percent),
-                exhausted: d.exhausted,
+        days: older
+            .chain(recent)
+            .map(|(day, used, exhausted)| DayView {
+                day: day.to_string(),
+                used: used.map(percent),
+                exhausted,
             })
             .collect(),
-        hours: use_by_hour(&samples, hour_of)
+        hours: use_by_hour(&samples, |at| local(at).hour())
             .map(|micros| micros as f64 / 1_000_000.0)
             .to_vec(),
     })
@@ -846,7 +855,7 @@ mod tests {
             ProjectionView::RunsOut { to: Some(_), .. }
         ));
         let window = WindowKey::new(all[0].window.clone()).unwrap();
-        let past = history(&f.db, id, &window, now, UtcDateTime::hour)
+        let past = history(&f.db, id, &window, now, OffsetDateTime::from)
             .await
             .unwrap();
         assert_eq!(past.days.len(), 1);

@@ -8,6 +8,7 @@ import { QuotaBar, QuotaText, ResetCountdown, useProviderName } from "./componen
 import { Button, EmptyState, ErrorState } from "./components/ui";
 import type { AccountView } from "./generated/AccountView";
 import { hidePopover, openDashboard, setMonitoringPaused } from "./ipc";
+import { type Status, byReturn, statusOf } from "./model";
 import { useOverview, useSync } from "./overview";
 import { DecidingWindow } from "./pages/OverviewPage";
 import { useNow } from "./time";
@@ -66,7 +67,7 @@ export function Popover() {
           </div>
         )}
         <ul>
-          {overview?.accounts.map((account) => (
+          {inOrder(overview?.accounts ?? []).map((account) => (
             <Line key={account.id} account={account} now={now} />
           ))}
         </ul>
@@ -89,6 +90,15 @@ export function Popover() {
       </footer>
     </div>
   );
+}
+
+/** What can be used goes first, and then what comes back soonest. */
+function inOrder(accounts: AccountView[]): AccountView[] {
+  const statuses: Status[] = ["available", "low", "exhausted", "unknown"];
+  return statuses.flatMap((status) => {
+    const list = accounts.filter(({ summary }) => statusOf(summary.left) === status);
+    return status === "exhausted" ? list.sort(byReturn) : list;
+  });
 }
 
 function Line({ account, now }: { account: AccountView; now: number }) {
@@ -121,7 +131,9 @@ function Line({ account, now }: { account: AccountView; now: number }) {
                 <DecidingWindow account={account} />
                 {account.freshness === "stale" && `, ${t("fresh.old")}`}
               </span>
-              <ResetCountdown quota={quota} now={now} short />
+              <span className="inline-block shrink-0 first-letter:uppercase">
+                <ResetCountdown quota={quota} now={now} />
+              </span>
             </>
           )}
         </div>

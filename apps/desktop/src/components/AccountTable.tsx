@@ -3,10 +3,11 @@ import { useTranslation } from "react-i18next";
 
 import type { AccountView } from "../generated/AccountView";
 import type { QuotaView } from "../generated/QuotaView";
-import { type Status, connectionOf, limitColumns, statusOf } from "../model";
+import { type Status, byReturn, connectionOf, limitColumns, statusOf } from "../model";
 import { formatDuration } from "../time";
 import { ProviderLogo } from "./ProviderLogo";
 import {
+  BackAt,
   FreshnessBadge,
   QuotaBar,
   QuotaText,
@@ -57,7 +58,7 @@ export function AccountTable({ accounts, now, onOpen, best }: Props) {
             </th>
           ))}
           {/* Narrow windows have no room for it, and show the age under the name. */}
-          <th className="text-right max-sm:w-0 sm:w-35 sm:pr-5">
+          <th className="text-right max-sm:w-0 sm:w-36 sm:pr-5">
             <span className="max-sm:hidden">{t("table.age")}</span>
           </th>
         </tr>
@@ -73,7 +74,7 @@ export function AccountTable({ accounts, now, onOpen, best }: Props) {
             rows([chosen])
           ) : (
             <tr>
-              <td colSpan={span} className="h-13 px-5 text-muted">
+              <td colSpan={span} className="h-13 border-b border-line px-5 text-muted">
                 {best.empty}
               </td>
             </tr>
@@ -85,6 +86,7 @@ export function AccountTable({ accounts, now, onOpen, best }: Props) {
           (account) => account !== chosen && statusOf(account.summary.left) === status,
         );
         if (list.length === 0) return null;
+        if (status === "exhausted") list.sort(byReturn);
         return (
           <tbody key={status}>
             <tr>
@@ -104,8 +106,8 @@ export function AccountTable({ accounts, now, onOpen, best }: Props) {
   );
 }
 
-const GROUP = "border-b border-line bg-side/60 px-5 py-1.5 font-semibold";
-const CELL = "border-b border-line py-2.5 align-top";
+const GROUP = "border-b border-line bg-side/60 px-5 py-2 font-semibold";
+const CELL = "border-b border-line py-3 align-top";
 const GAP = "pr-3 sm:pr-5";
 
 const STATUS_COLOR: Record<Status, string> = {
@@ -151,6 +153,8 @@ function Row({
   const open = () => {
     onOpen(account.id);
   };
+  // Nothing else in a used up account can be used, so only the limit that stops it stands out.
+  const used = statusOf(account.summary.left) === "exhausted";
   const age = (
     <>
       <span className="inline-block first-letter:uppercase">
@@ -177,6 +181,9 @@ function Row({
               {account.alias}
             </button>
             <p className="text-xs text-muted">{providerOf(account.provider)}</p>
+            <div className="mt-1 text-xs empty:hidden">
+              <BackAt account={account} now={now} />
+            </div>
             <div className="text-xs text-muted sm:hidden">{age}</div>
             {account.windows.length === 0 && account.error === null && (
               <p className="text-xs text-muted">{t("account.noData")}</p>
@@ -205,8 +212,14 @@ function Row({
         <td key={index} className={`${CELL} ${GAP}`}>
           <div className="flex flex-col gap-2.5">
             {quotas.map((quota) => (
-              <Meter key={quota.id} quota={quota} now={now} />
+              <Meter key={quota.id} quota={quota} now={now} quiet={used && quota.left !== 0} />
             ))}
+            {quotas.length === 0 && (
+              <span className="text-line-strong">
+                <span aria-hidden="true">{"\u2013"}</span>
+                <span className="sr-only">{t("table.none")}</span>
+              </span>
+            )}
           </div>
         </td>
       ))}
@@ -217,7 +230,7 @@ function Row({
   );
 }
 
-function Meter({ quota, now }: { quota: QuotaView; now: number }) {
+function Meter({ quota, now, quiet }: { quota: QuotaView; now: number; quiet: boolean }) {
   const nameOf = useWindowName();
   const label = [quota.group, quota.name.kind === "other" ? nameOf(quota.name) : null]
     .filter((part) => part !== null)
@@ -225,16 +238,14 @@ function Meter({ quota, now }: { quota: QuotaView; now: number }) {
   return (
     <div className="flex flex-col gap-1.5">
       {label !== "" && <span className="truncate text-xs text-muted">{label}</span>}
-      <div className="flex flex-wrap items-center justify-between gap-x-2">
-        <QuotaText left={quota.left} compact />
-        {/* Without a value, the age already says why. */}
-        {quota.left !== null && (
-          <span className="text-xs text-muted">
-            <ResetCountdown quota={quota} now={now} short />
-          </span>
-        )}
-      </div>
-      <QuotaBar left={quota.left} />
+      <QuotaText left={quota.left} large quiet={quiet} />
+      <QuotaBar left={quota.left} quiet={quiet} />
+      {/* Without a value, the age already says why. */}
+      {quota.left !== null && (
+        <span className="text-xs text-muted first-letter:uppercase">
+          <ResetCountdown quota={quota} now={now} short />
+        </span>
+      )}
     </div>
   );
 }

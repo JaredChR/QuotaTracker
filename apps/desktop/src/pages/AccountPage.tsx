@@ -21,10 +21,11 @@ interface Props {
   now: number;
   syncing: boolean;
   onSync: (id: string) => void;
+  onHistory: () => void;
   onBack: () => void;
 }
 
-export function AccountPage({ account, now, syncing, onSync, onBack }: Props) {
+export function AccountPage({ account, now, syncing, onSync, onHistory, onBack }: Props) {
   const { t } = useTranslation();
   const command = useCommand();
   const connection = useCommand(account.provider);
@@ -39,6 +40,7 @@ export function AccountPage({ account, now, syncing, onSync, onBack }: Props) {
         note={<AccountNote account={account} now={now} />}
         back={{ label: t("account.back"), run: onBack }}
       >
+        {account.windows.length > 0 && <Button onClick={onHistory}>{t("account.history")}</Button>}
         {!manual && (
           <>
             {kind !== "status_line" && (

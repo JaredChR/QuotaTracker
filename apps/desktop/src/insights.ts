@@ -10,14 +10,20 @@ export type Step = "day" | "week" | "month";
 const COLUMNS: Record<Step, number> = { day: 30, week: 12, month: 12 };
 
 export interface Bucket {
-  /** Its first day, at midnight in UTC. */
+  /** Its first local day, written as midnight in UTC so that a clock change cannot move it. */
   start: number;
   /** Highest percentage used. `null` when there is no data, which is not the same as no use. */
   used: number | null;
   exhausted: number;
 }
 
-const midnight = (at: number) => Math.floor(at / DAY) * DAY;
+function today(now: number): number {
+  const date = new Date(now);
+  return Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
+}
+
+export const isToday = (start: number, step: Step, now: number): boolean =>
+  step === "day" && start === today(now);
 
 /** The first day of the step that has this day. Weeks start on Monday. */
 function startOf(day: number, step: Step): number {
@@ -29,7 +35,7 @@ function startOf(day: number, step: Step): number {
 /** Joins days in equal steps that end today, with the empty ones too. */
 export function bucketsOf(days: DayView[], step: Step, now: number): Bucket[] {
   const buckets = new Map<number, Bucket>();
-  let start = startOf(midnight(now), step);
+  let start = startOf(today(now), step);
   for (let i = 0; i < COLUMNS[step]; i++) {
     buckets.set(start, { start, used: null, exhausted: 0 });
     start = startOf(start - DAY, step);

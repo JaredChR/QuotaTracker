@@ -3,10 +3,12 @@ import { useTranslation } from "react-i18next";
 
 import { AdvisedAccounts } from "../components/Advisor";
 import { Alerts } from "../components/Alerts";
-import { useWindowName } from "../components/quota";
+import { useLimitName, useProviderName } from "../components/quota";
 import { Button, EmptyState, NOTICE } from "../components/ui";
 import type { AccountView } from "../generated/AccountView";
 import type { Overview } from "../generated/Overview";
+import { nextBack } from "../model";
+import { formatDuration } from "../time";
 
 interface Props {
   overview: Overview;
@@ -52,13 +54,32 @@ export function OverviewPage({ overview, now, onOpen, onAdd }: Props) {
   );
 }
 
+/** The answer in one sentence: how many accounts can be used, and which one comes back next. */
+export function OverviewNote({ accounts, now }: { accounts: AccountView[]; now: number }) {
+  const { t, i18n } = useTranslation();
+  const providerOf = useProviderName();
+  const next = nextBack(accounts, now);
+  return (
+    <p className="text-muted">
+      {t("overview.usable", {
+        usable: accounts.filter(({ summary }) => (summary.left ?? 0) > 0).length,
+        total: accounts.length,
+      })}
+      {next?.summary.resetsAt != null &&
+        ` ${t("overview.next", {
+          account: `${providerOf(next.provider)} ${next.alias}`,
+          duration: formatDuration(next.summary.resetsAt - now, i18n.language),
+        })}`}
+    </p>
+  );
+}
+
 /** Name of the limit that decides, and whether some other limit is unknown. */
 export function DecidingWindow({ account }: { account: AccountView }) {
   const { t } = useTranslation();
-  const nameOf = useWindowName();
+  const nameOf = useLimitName();
   const quota = account.windows.find(({ id }) => id === account.summary.window);
   if (quota === undefined) return null;
-  const limit = nameOf(quota.name);
-  const name = quota.group === null ? limit : `${quota.group}, ${limit}`;
+  const name = nameOf(quota);
   return account.summary.incomplete ? t("overview.incomplete", { name }) : name;
 }

@@ -107,6 +107,9 @@ describe("App", () => {
     const row = within(button("Personal").closest("tr") ?? document.body);
     expect(row.getByText("41% left")).toBeDefined();
     expect(row.getByText("resets in 2 hr 14 min")).toBeDefined();
+    expect(
+      screen.getByText(/^Accounts with quota left: 6 of 9\. The next .*Study, in 3\d min/),
+    ).toBeDefined();
     await expectAccessible();
   });
 
@@ -405,7 +408,7 @@ describe("adding an account", () => {
     expect(screen.getAllByRole("button", { name: "Personal" })).toHaveLength(1);
     expect(screen.getAllByRole("rowgroup")[1]?.contains(button("Personal"))).toBe(true);
     expect(screen.getByText(/You prefer this provider.*It has more left/)).toBeDefined();
-    expect(screen.getByText(/^Also: .*<1% left/)).toBeDefined();
+    expect(screen.getByText(/^, <1% left/)).toBeDefined();
     expect(screen.getByText(/only your reserve is left/)).toBeDefined();
     await expectAccessible();
     type("with the model", "Gemini");
@@ -418,7 +421,10 @@ describe("adding an account", () => {
   it("shows history, resets, spending and exports", async () => {
     accounts = all().slice(0, 2);
     const [first, second] = accounts;
-    const today = new Date().toISOString().slice(0, 10);
+    const local = new Date();
+    const today = [local.getFullYear(), local.getMonth() + 1, local.getDate()]
+      .map((part) => String(part).padStart(2, "0"))
+      .join("-");
     const limit = { account: first?.id ?? "", window: "w", name: { kind: "weekly" }, group: null };
     const from = Date.now() + 60 * 60_000;
     vi.mocked(ipc.listLimits).mockResolvedValue([
@@ -480,6 +486,28 @@ describe("adding an account", () => {
     fireEvent.click(button("Export CSV"));
     expect(await screen.findByText("Saved in C:/Downloads/argos.csv")).toBeDefined();
     expect(ipc.exportHistory).toHaveBeenCalledWith("csv");
+  });
+
+  it("opens the history of the account that asks for it", async () => {
+    accounts = all().slice(0, 2);
+    vi.mocked(ipc.listLimits).mockResolvedValue(
+      accounts.map(({ id: account }) => ({
+        account,
+        window: "w",
+        name: { kind: "weekly" },
+        group: null,
+        peak: 10,
+        exhausted: 0,
+        projection: { kind: "lasts" },
+      })),
+    );
+    vi.mocked(ipc.limitHistory).mockResolvedValue({ days: [], hours: [] });
+    await start();
+    fireEvent.click(button("Study"));
+    fireEvent.click(button("Show history"));
+    await waitFor(() => {
+      expect(ipc.limitHistory).toHaveBeenLastCalledWith(accounts[1]?.id, "w");
+    });
   });
 
   it("keeps the plan and the rule of an account", async () => {

@@ -1,5 +1,7 @@
 //! What the recorded values say about the past, and carefully about the near future.
 
+use std::collections::BTreeMap;
+
 use core_domain::{AccountId, Amount, WindowKey};
 use time::{Date, Duration, Month, UtcDateTime};
 
@@ -148,6 +150,37 @@ pub fn use_by_hour(samples: &[Sample], hour_of: impl Fn(UtcDateTime) -> u8) -> [
     hours
 }
 
+/// Highest use and times used up in each day. `day_of` gives the local day.
+///
+/// A value that did not change counts for every day between its first and its last observation: use only
+/// grows until the limit starts again, so it had to be the same in between.
+#[must_use]
+pub fn use_by_day(
+    samples: &[Sample],
+    day_of: impl Fn(UtcDateTime) -> Date,
+) -> BTreeMap<Date, (Amount, u32)> {
+    let mut days = BTreeMap::<Date, (Amount, u32)>::new();
+    let mut was_exhausted = false;
+    for sample in samples {
+        let (first, last) = (day_of(sample.from), day_of(sample.to));
+        let mut day = Some(first);
+        while let Some(current) = day.filter(|day| *day <= last) {
+            let entry = days.entry(current).or_insert((sample.used, 0));
+            entry.0 = entry.0.max(sample.used);
+            day = current.next_day();
+        }
+        let exhausted = sample.used >= Amount::HUNDRED;
+        if exhausted
+            && !was_exhausted
+            && let Some(entry) = days.get_mut(&first)
+        {
+            entry.1 += 1;
+        }
+        was_exhausted = exhausted;
+    }
+    days
+}
+
 /// Reads a date such as `2025-02-01`.
 #[must_use]
 pub fn parse_day(text: &str) -> Option<Date> {
@@ -273,6 +306,34 @@ mod tests {
             (5_000_000, 3_000_000, 1_000_000)
         );
         assert_eq!(hours.iter().sum::<i64>(), 9_000_000);
+    }
+
+    #[test]
+    fn use_goes_to_the_local_day() {
+        // One day and two hours after the epoch in UTC is still the first day further west.
+        let west = |at: UtcDateTime| (at - Duration::hours(6)).date();
+        let hour = 60;
+        let samples = [
+            sample(20 * hour, 40, None),
+            sample(26 * hour, 100, None),
+            sample(27 * hour, 100, None),
+            sample(40 * hour, 5, None),
+            // Seen on the third day and again, without a change, on the fifth.
+            Sample {
+                to: at(110 * hour),
+                ..sample(60 * hour, 30, None)
+            },
+        ];
+        let days: Vec<_> = use_by_day(&samples, west)
+            .into_iter()
+            .map(|(day, (used, times))| (day.day(), used.micros() / 1_000_000, times))
+            .collect();
+        assert_eq!(
+            days,
+            [(1, 100, 1), (2, 5, 0), (3, 30, 0), (4, 30, 0), (5, 30, 0)]
+        );
+        let utc = use_by_day(&samples[..3], UtcDateTime::date);
+        assert_eq!(utc.len(), 2);
     }
 
     #[test]

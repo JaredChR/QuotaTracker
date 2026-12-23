@@ -1,10 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { type Column, Columns } from "../components/Columns";
 import { Button, Choice, FormError, Section, Segments } from "../components/ui";
 import { ProviderLogo } from "../components/ProviderLogo";
-import { AccountName, useProviderName, useWindowName } from "../components/quota";
+import { AccountName, useLimitName, useProviderName, useWindowName } from "../components/quota";
 import type { AccountView } from "../generated/AccountView";
 import type { HistoryView } from "../generated/HistoryView";
 import type { LimitView } from "../generated/LimitView";
@@ -15,6 +15,7 @@ import {
   bucketsOf,
   calendar,
   formatMoney,
+  isToday,
   nextRenewal,
   spendingOf,
   planUse,
@@ -22,7 +23,7 @@ import {
 } from "../insights";
 import { exportHistory, limitHistory, listLimits, listPlans } from "../ipc";
 import { useCommand } from "../overview";
-import { formatMoment } from "../time";
+import { DAY, daysUntil, formatDuration, formatMoment, nearDay } from "../time";
 import { NoAccounts } from "./OverviewPage";
 
 const STEPS = ["day", "week", "month"] as const satisfies Step[];
@@ -30,11 +31,13 @@ const STEPS = ["day", "week", "month"] as const satisfies Step[];
 interface Props {
   overview: Overview;
   now: number;
+  /** The account whose history the user asked for. */
+  start: string | undefined;
   onAdd: () => void;
 }
 
 /** What the recorded values say: use, resets to come and what the plans cost. */
-export function InsightsPage({ overview, now, onAdd }: Props) {
+export function InsightsPage({ overview, now, start, onAdd }: Props) {
   const { t } = useTranslation();
   const [limits, setLimits] = useState<LimitView[]>();
   const [plans, setPlans] = useState<Map<string, SubscriptionView>>(new Map());
@@ -78,7 +81,7 @@ export function InsightsPage({ overview, now, onAdd }: Props) {
       </Section>
       {limits.length > 0 && (
         <Section wide title={t("insights.history")}>
-          <History limits={limits} accounts={accounts} now={now} />
+          <History limits={limits} accounts={accounts} now={now} start={start} />
         </Section>
       )}
       <Section wide title={t("insights.calendar")}>
@@ -125,6 +128,8 @@ function Head({ titles }: { titles: [string, string, string, string, string] }) 
     </thead>
   );
 }
+
+const OUTLOOK = { unknown: "text-muted", lasts: "", runs_out: "text-warn" };
 
 /** The limits of each account that has some, in the order of the accounts. */
 function byAccount(accounts: AccountView[], limits: LimitView[]) {
@@ -186,13 +191,11 @@ function Limits({
                       : t("insights.percent", { percent: Math.round(limit.peak) })}
                   </td>
                   <td className={`${TD} ${limit.exhausted === 0 ? "text-muted" : ""}`}>
-                    {limit.exhausted}
+                    {limit.exhausted === 0
+                      ? t("insights.never")
+                      : t("insights.timesOnly", { count: limit.exhausted })}
                   </td>
-                  <td
-                    className={`${TD} ${limit.projection.kind === "unknown" ? "text-muted" : ""}`}
-                  >
-                    {outlook(limit)}
-                  </td>
+                  <td className={`${TD} ${OUTLOOK[limit.projection.kind]}`}>{outlook(limit)}</td>
                 </tr>
               ))}
             </tbody>
@@ -208,15 +211,17 @@ function History({
   limits,
   accounts,
   now,
+  start,
 }: {
   limits: LimitView[];
   accounts: AccountView[];
   now: number;
+  start: string | undefined;
 }) {
   const { t, i18n } = useTranslation();
   const { limitOf } = useLabels(accounts);
   const providerOf = useProviderName();
-  const [chosen, setChosen] = useState({ account: "", window: "" });
+  const [chosen, setChosen] = useState({ account: start ?? "", window: "" });
   const [step, setStep] = useState<Step>("day");
   const [history, setHistory] = useState<HistoryView>();
   const found = byAccount(accounts, limits);
@@ -238,6 +243,10 @@ function History({
     };
     // `limits` is new after each change, and then the history can be too.
   }, [account, window, limits]);
+  const filters = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (start !== undefined) filters.current?.scrollIntoView({ block: "center" });
+  }, [start]);
   if (current === undefined || limit === undefined) return null;
 
   const percent = (value: number) => t("insights.percent", { percent: Math.round(value) });
@@ -250,7 +259,7 @@ function History({
   const use = withoutEmptyStart(bucketsOf(history?.days ?? [], step, now)).map(
     ({ start, used, exhausted }): Column => ({
       key: start,
-      label: date.format(start),
+      label: isToday(start, step, now) ? nearDay(0, i18n.language) : date.format(start),
       value: used,
       text: [
         used === null ? t("insights.noData") : percent(used),
@@ -274,7 +283,7 @@ function History({
   const option = ({ id, alias }: AccountView): [string, string] => [id, alias];
   return (
     <>
-      <div className="flex flex-wrap gap-x-8 gap-y-3">
+      <div ref={filters} className="flex flex-wrap gap-x-8 gap-y-3">
         <Choice
           label={t("accounts.name")}
           icon={<ProviderLogo provider={current.account.provider} size="small" />}
@@ -365,7 +374,8 @@ function Calendar({
   now: number;
 }) {
   const { t, i18n } = useTranslation();
-  const { nameOf, limitOf } = useLabels(accounts);
+  const { nameOf } = useLabels(accounts);
+  const limitOf = useLimitName();
   const days = calendar(accounts, plans, now);
   if (days.length === 0) return <p className="text-muted">{t("insights.noEvents")}</p>;
   const day = new Intl.DateTimeFormat(i18n.language, {
@@ -381,7 +391,11 @@ function Calendar({
           key={start}
           className="grid gap-y-1 border-t border-line pt-3 sm:grid-cols-[26%_minmax(0,1fr)]"
         >
-          <dt className="font-semibold first-letter:uppercase">{day.format(start)}</dt>
+          <dt className="font-semibold first-letter:uppercase">
+            {daysUntil(start, now) <= 1
+              ? nearDay(daysUntil(start, now), i18n.language)
+              : day.format(start)}
+          </dt>
           <dd className="min-w-0">
             <ul className="flex flex-col gap-1.5">
               {events.map(({ at, account, quota }) => (
@@ -390,11 +404,16 @@ function Calendar({
                   className="grid grid-cols-[24.3%_minmax(0,1fr)_32.4%] items-center"
                 >
                   <span className="text-muted">
-                    {quota === null
-                      ? t("insights.allDay")
-                      : quota.reset?.approximate === true
-                        ? t("insights.about", { time: time.format(at) })
-                        : time.format(at)}
+                    {quota !== null &&
+                      [
+                        quota.reset?.approximate === true
+                          ? t("insights.about", { time: time.format(at) })
+                          : time.format(at),
+                        at - now < DAY &&
+                          t("insights.soon", { duration: formatDuration(at - now, i18n.language) }),
+                      ]
+                        .filter(Boolean)
+                        .join(", ")}
                   </span>
                   {nameOf(account.id)}
                   <span className="text-muted">

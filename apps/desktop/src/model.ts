@@ -53,6 +53,19 @@ export function statusOf(left: number | null): Status {
   return level === "warn" || level === "critical" ? "low" : level;
 }
 
+/** The account that comes back first among the ones that are used up. */
+export function nextBack(accounts: AccountView[], now: number): AccountView | undefined {
+  return accounts
+    .filter(
+      ({ summary }) => statusOf(summary.left) === "exhausted" && (summary.resetsAt ?? 0) > now,
+    )
+    .sort(byReturn)[0];
+}
+
+/** Soonest first, and last the ones that nobody knows. */
+export const byReturn = (a: AccountView, b: AccountView): number =>
+  (a.summary.resetsAt ?? Infinity) - (b.summary.resetsAt ?? Infinity) || 0;
+
 interface LimitColumn {
   kind: WindowName["kind"];
   /** The length that every limit of the column has, if it is the same. */

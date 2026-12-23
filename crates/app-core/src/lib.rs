@@ -18,7 +18,7 @@ pub use accounts::{
 };
 pub use advisor::{AccountRule, Advice, Candidate, Reason, Skipped, advise};
 pub use alerts::{Alert, AlertKind, AlertRules, QuietHours, THRESHOLDS, find_alerts, is_current};
-pub use history::{DailyUse, Projection, Sample, parse_day, project, use_by_hour};
+pub use history::{DailyUse, Projection, Sample, parse_day, project, use_by_day, use_by_hour};
 pub use identity::Identity;
 pub use manual::{InvalidManual, ManualEntry, ManualWindow, manual_measurements};
 pub use ports::{

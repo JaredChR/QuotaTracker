@@ -1,5 +1,6 @@
 // The whole app with made-up data and without Rust. Only the development server serves this page:
-// pnpm dev, then http://localhost:1420/dev/app.html?lang=es&theme=light&page=3 (or &popover). &new has one day of history
+// pnpm dev, then http://localhost:1420/dev/app.html?lang=es&theme=light&page=3 (or &popover). &new has one day of history and
+// &tired has mostly used up accounts
 import "../src/styles.css";
 
 import { mockIPC, mockWindows } from "@tauri-apps/api/mocks";
@@ -18,7 +19,22 @@ import { SAMPLE } from "./sample";
 const DAY = 86_400_000;
 const now = Date.now();
 const query = new URLSearchParams(location.search);
-const accounts = SAMPLE(now);
+const all = SAMPLE(now);
+// Mostly used up accounts, which is when the user needs an answer.
+const tired = [0, 1, 4].flatMap((index) => {
+  const account = all[index];
+  const last = account?.windows.at(-1);
+  if (account === undefined || last === undefined) return [];
+  const windows = account.windows.map((w) => ({ ...w, left: w === last ? 0 : 100 }));
+  const summary = {
+    ...account.summary,
+    left: 0,
+    window: last.id,
+    resetsAt: last.reset?.at ?? null,
+  };
+  return [{ ...account, windows, summary }];
+});
+const accounts = query.has("tired") ? [...tired, ...all.slice(5, 7)] : all;
 const id = (index: number) => accounts[index]?.id ?? "";
 
 const alert: AlertView = {
@@ -52,7 +68,7 @@ const limits: LimitView[] = accounts.slice(0, 5).flatMap(({ id: account, windows
 );
 const history: HistoryView = {
   days: Array.from({ length: query.has("new") ? 1 : 24 }, (_, i) => ({
-    day: new Date(now - i * DAY).toISOString().slice(0, 10),
+    day: new Date(now - i * DAY).toLocaleDateString("sv"),
     used: 45 + 40 * Math.sin(i * 1.7),
     exhausted: i % 9 === 4 ? 1 : 0,
   })),
@@ -84,7 +100,9 @@ const answers: Record<string, unknown> = {
     paused: false,
     alerts: query.has("alerts") ? [alert] : [],
   },
-  recommend: advice,
+  recommend: query.has("tired")
+    ? { best: [], reasons: [], skipped: advice.skipped, groups: [] }
+    : advice,
   list_limits: limits,
   limit_history: history,
   list_plans: plans,

@@ -40,6 +40,8 @@ A window that the provider stops reporting gets `listed = 0`: hidden, but with i
 - A value equal to the previous one, observed within 1 h of it, extends that row (`first_observed_at` to
   `observed_at`) instead of inserting. After a longer gap a new row starts.
 - "Latest" means last recorded, not highest `observed_at`, so a clock correction cannot freeze a value.
+- `quota_daily` uses UTC days. The history on screen uses local days, computed from the snapshots of the last 90 days;
+  only older days and the export come from this table.
 - `quota_daily.limit_micros` is the limit that belongs to the highest use of the day.
 - Unknown values are stored with their reason and never reach `quota_daily`.
 - Alert `dedup_key` = account + window + kind + reset instant. `cycle_ends_at` finds the same period when its reset

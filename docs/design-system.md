@@ -72,12 +72,13 @@ the build.
 |---|---|
 | `QuotaBar` | Shows the share that is **left**, like the text next to it, "68% left". Unknown: hatched, no fill. Exhausted: empty plus icon and text |
 | `QuotaText` | Percent left, rounded down. "<1%" when almost nothing is left; "Used up" only at zero |
-| `ResetCountdown` | "resets in 2 hr 14 min"; the tooltip has the local day and time. Updates once a minute. Approximate values say "about". In lists, an icon replaces the words, and screen readers still get them |
+| `ResetCountdown` | "resets in 2 hr 14 min"; the tooltip has the local day and time. Updates once a minute. Approximate values say "about". In a narrow list, an icon replaces the words, and screen readers still get them |
 | `FreshnessBadge` | "4 min ago", "stale, 3 hr ago", "reset, waiting for sync", "never synced" |
 | `SourceBadge` | Icon and text: Official, Manual, Estimated. A row shows it only when the source is not official |
 | `ProviderLogo` | See "Provider logos" |
-| `AccountTable` | One row for each account and one column for each kind of limit, grouped by what is left. The heading says "left", the cell only the number, and screen readers get both. The whole row opens the account. In a narrow window the age moves under the name |
-| `AdvisedAccounts` | The table with the recommended account in the first group. The task is part of its header. The reason opens the other options |
+| `AccountTable` | One row for each account and one column for each kind of limit, grouped by what is left. Each cell has a large number, "68% left", its bar and its reset in words. A dash means that the account does not have that limit. A used up account says when it comes back, the soonest goes first, and its other limits step back, because they cannot be used. The whole row opens the account. In a narrow window the age moves under the name |
+| `AdvisedAccounts` | The table with the recommended account in the first group. The task is part of its header, with the whole reason below and the other options one click away. Without a recommendation it says so, and why |
+| `OverviewNote` | The answer in one sentence below the title: how many accounts have quota left, and which one comes back next |
 | `AccountLimits` | The limits of one account, with large numbers |
 | `Section` | A title on the left and its content on the right, with a line above. `wide` puts the title above, for tables and charts |
 | `PageTitle` | The title of a page, one line about it and its actions at the right. A page always opens at its top |

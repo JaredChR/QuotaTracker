@@ -34,15 +34,22 @@ const FILL: Record<Exclude<Level, "unknown">, string> = {
 };
 
 /** The bar shows what is left, as the text does. It is decoration: `QuotaText` always says the same in words. */
-export function QuotaBar({ left }: { left: number | null }) {
+export function QuotaBar({
+  left,
+  quiet = false,
+}: {
+  left: number | null;
+  /** Something else decides, so this one steps back. */
+  quiet?: boolean;
+}) {
   const level = levelOf(left);
   if (left === null || level === "unknown")
-    return <div aria-hidden="true" className="quota-unknown-bar h-1 rounded-full" />;
+    return <div aria-hidden="true" className="quota-unknown-bar h-1.5 rounded-full" />;
   const width = Math.min(100, Math.max(0, left));
   return (
-    <div aria-hidden="true" className="quota-bar h-1 overflow-hidden rounded-full bg-raised">
+    <div aria-hidden="true" className="quota-bar h-1.5 overflow-hidden rounded-full bg-raised">
       <div
-        className={`quota-fill h-full rounded-full ${width > 0 ? "min-w-1" : ""} ${FILL[level]}`}
+        className={`quota-fill h-full rounded-full ${width > 0 ? "min-w-1" : ""} ${quiet ? "bg-line-strong/60" : FILL[level]}`}
         style={{ width: `${String(width)}%` }}
       />
     </div>
@@ -71,11 +78,13 @@ export function AccountName({ account }: { account: Pick<AccountView, "provider"
 /** Rounds down, so that the text never promises more than there is, and 0 is only for "used up". */
 export function QuotaText({
   left,
-  compact = false,
+  large = false,
+  quiet = false,
 }: {
   left: number | null;
-  /** Only the number, under a heading that already says that it is what is left. */
-  compact?: boolean;
+  /** The number stands out, and its word is small. */
+  large?: boolean;
+  quiet?: boolean;
 }) {
   const { t } = useTranslation();
   const level = levelOf(left);
@@ -87,16 +96,17 @@ export function QuotaText({
   }
   const Icon = level === "exhausted" ? Ban : TriangleAlert;
   return (
-    <span className={`flex items-center gap-1.5 font-semibold whitespace-nowrap ${TEXT[level]}`}>
-      {(level === "exhausted" || level === "critical" || level === "warn") && (
+    <span
+      className={`flex min-h-5.5 items-center gap-1.5 whitespace-nowrap ${level === "unknown" || quiet ? "text-muted" : `font-semibold ${TEXT[level]}`}`}
+    >
+      {!quiet && (level === "exhausted" || level === "critical" || level === "warn") && (
         <Icon aria-hidden="true" size={14} />
       )}
-      {compact && level !== "unknown" && level !== "exhausted" ? (
+      {large && level !== "unknown" && level !== "exhausted" ? (
         <>
           <span aria-hidden="true">
-            {left !== null && left >= 1
-              ? t("insights.percent", { percent: Math.floor(left) })
-              : "<1%"}
+            <span className="font-display text-[17px] leading-5.5">{text.split(" ")[0]}</span>
+            <span className="text-xs font-normal">{` ${text.split(" ").slice(1).join(" ")}`}</span>
           </span>
           <span className="sr-only">{text}</span>
         </>
@@ -104,6 +114,37 @@ export function QuotaText({
         text
       )}
     </span>
+  );
+}
+
+/** A limit with its name in full, such as "Weekly limit". */
+export function useLimitName(): (limit: Pick<QuotaView, "name" | "group">) => string {
+  const { t, i18n } = useTranslation();
+  return ({ name, group }) => {
+    const limit =
+      name.kind === "rolling"
+        ? t("table.hours", { duration: formatDuration(name.minutes * 60_000, i18n.language) })
+        : name.kind === "other"
+          ? name.label
+          : t(`table.${name.kind}`);
+    return group === null ? limit : `${group}, ${limit}`;
+  };
+}
+
+/** When a used up account can be used again. */
+export function BackAt({ account, now }: { account: AccountView; now: number }) {
+  const { t, i18n } = useTranslation();
+  const at = account.summary.resetsAt;
+  if (levelOf(account.summary.left) !== "exhausted" || at === null || at <= now) return null;
+  return (
+    <p>
+      <span className="inline-block font-semibold text-text">
+        {t("overview.back", { duration: formatDuration(at - now, i18n.language) })}
+      </span>{" "}
+      <span className="inline-block text-muted first-letter:uppercase">
+        {formatMoment(at, now, i18n.language)}
+      </span>
+    </p>
   );
 }
 
@@ -130,7 +171,7 @@ export function ResetCountdown({
 }: {
   quota: Pick<QuotaView, "reset" | "notStarted">;
   now: number;
-  /** Shows an icon instead of the words, which screen readers still read. */
+  /** In a narrow window, shows an icon instead of the words, which screen readers still read. */
   short?: boolean;
 }) {
   const { t, i18n } = useTranslation();
@@ -146,11 +187,11 @@ export function ResetCountdown({
     >
       {short ? (
         <>
-          <span aria-hidden="true" className="flex items-center gap-1 whitespace-nowrap">
+          <span aria-hidden="true" className="flex items-center gap-1 whitespace-nowrap sm:hidden">
             <RotateCcw size={11} />
             {reset.approximate ? `~${duration}` : duration}
           </span>
-          <span className="sr-only">{text}</span>
+          <span className="inline-block first-letter:uppercase max-sm:sr-only">{text}</span>
         </>
       ) : (
         text
@@ -234,10 +275,13 @@ export function AccountNote({ account, now }: { account: AccountView; now: numbe
 /** The limits of one account, large enough to be the first thing on its page. */
 export function AccountLimits({ account, now }: { account: AccountView; now: number }) {
   const { t } = useTranslation();
-  const nameOf = useWindowName();
+  const nameOf = useLimitName();
   return (
     <div className="flex flex-col gap-4 border-t border-line pt-6">
       <SyncProblemText account={account} />
+      <div className="text-sm empty:hidden">
+        <BackAt account={account} now={now} />
+      </div>
       {account.windows.length > 0 ? (
         <ul className="flex flex-col">
           {account.windows.map((quota) => (
@@ -247,18 +291,14 @@ export function AccountLimits({ account, now }: { account: AccountView; now: num
             >
               <div className="flex flex-wrap items-end justify-between gap-x-4">
                 <div>
-                  <p className="text-sm font-semibold">
-                    {quota.group === null
-                      ? nameOf(quota.name)
-                      : `${quota.group}, ${nameOf(quota.name)}`}
-                  </p>
+                  <p className="text-sm font-semibold">{nameOf(quota)}</p>
                   <p className="text-muted">
                     <span className="inline-block first-letter:uppercase">
                       {quota.left !== null && <ResetCountdown quota={quota} now={now} />}
                     </span>
                   </p>
                 </div>
-                <span className="font-display text-[22px] leading-tight">
+                <span className="font-display text-[26px] leading-tight">
                   <QuotaText left={quota.left} />
                 </span>
               </div>
