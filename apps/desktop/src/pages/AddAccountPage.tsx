@@ -61,26 +61,26 @@ export function AddAccountPage({ onAdded, onCancel }: Props) {
             {t("add.cancel")}
           </Button>
         </div>
-        <Section title={t("add.chooseProvider")} bare>
-          <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,300px),1fr))] gap-3">
+        <Section title={t("add.chooseProvider")} wide>
+          <ul className="-mx-5 border-t border-line">
             {PROVIDERS.map((name) => (
               <li
                 key={name}
-                className="relative flex gap-3.5 rounded-xl border border-line bg-card p-4 focus-within:border-line-strong hover:border-line-strong"
+                className="relative flex gap-3.5 border-b border-line px-5 py-3 focus-within:bg-card hover:bg-card"
               >
                 <ProviderLogo provider={name} />
                 <div className="min-w-0">
                   <button
                     type="button"
                     aria-describedby={`about-${name}`}
-                    className="cursor-pointer text-left font-semibold after:absolute after:inset-0 after:rounded-xl"
+                    className="cursor-pointer text-left font-semibold after:absolute after:inset-0"
                     onClick={() => {
                       setProvider(name);
                     }}
                   >
                     {nameOf(name)}
                   </button>
-                  <p id={`about-${name}`} className="mt-0.5 text-[13px] text-muted">
+                  <p id={`about-${name}`} className="max-w-prose text-muted">
                     {t(`add.about.${name}`)}
                   </p>
                 </div>
@@ -171,7 +171,7 @@ function Connect({ provider, onAdded }: { provider: Provider; onAdded: (id: stri
     >
       {name}
       {notice !== undefined && (
-        <p className="max-w-prose rounded-lg border border-line bg-bg p-3">
+        <p className="max-w-prose rounded-md border border-line bg-card p-3">
           {t(`add.notice.${notice}`)}
         </p>
       )}

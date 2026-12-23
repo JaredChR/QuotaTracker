@@ -30,6 +30,7 @@ export function Alerts({ overview: { alerts, accounts }, now, onOpen }: Props) {
   if (alerts.length === 0) return null;
   return (
     <Section
+      wide
       title={t("alerts.title")}
       action={
         <Button look="plain" onClick={() => void dismissAlerts().catch(() => undefined)}>

@@ -3,23 +3,22 @@
 /* Windows decides the scheme from the theme that the user chose, so there is one source of truth. */
 :root {
   color-scheme: light dark;
-  --side: light-dark(#eef3f0, #0b0f0d);
-  --bg: light-dark(#f5f8f6, #101512);
-  --card: light-dark(#ffffff, #161d19);
-  --raised: light-dark(#dde8e1, #202a25);
-  --hero: light-dark(#dcf1e5, #142e24);
-  --line: light-dark(#d3ddd7, #28332d);
-  --line-strong: light-dark(#66786d, #75897d);
-  --text: light-dark(#122018, #edf4ef);
-  --muted: light-dark(#475a4e, #9dafa5);
-  --accent: light-dark(#0b6340, #5ee0a8);
-  --accent-strong: light-dark(#084b30, #86ecc0);
-  --on-accent: light-dark(#ffffff, #06281a);
-  --quota-ok: light-dark(#0b6340, #5ee0a8);
-  --quota-warn: light-dark(#744700, #f2b84b);
-  --quota-critical: light-dark(#a02f0c, #ff8a5c);
-  --quota-exhausted: light-dark(#9b103c, #ff7d9c);
-  --quota-unknown: light-dark(#475a4e, #9dafa5);
+  --side: light-dark(#f0f0f2, #1a1b1e);
+  --bg: light-dark(#fcfcfd, #212226);
+  --card: light-dark(#f4f4f6, #292a30);
+  --raised: light-dark(#e6e6ea, #323339);
+  --line: light-dark(#e0e0e5, #313238);
+  --line-strong: light-dark(#74767f, #858791);
+  --text: light-dark(#1b1c1f, #ececee);
+  --muted: light-dark(#5a5c65, #a5a7b0);
+  --accent: light-dark(#26272c, #ececee);
+  --accent-strong: light-dark(#000000, #ffffff);
+  --on-accent: light-dark(#ffffff, #1a1b1e);
+  --quota-ok: light-dark(#4d4f59, #c9cbd3);
+  --quota-warn: light-dark(#7a4f00, #e9b04c);
+  --quota-critical: light-dark(#a03410, #ff9a6c);
+  --quota-exhausted: light-dark(#ab1f38, #ff8585);
+  --quota-unknown: light-dark(#5a5c65, #a5a7b0);
 }
 
 @theme inline {
@@ -29,7 +28,6 @@
   --color-bg: var(--bg);
   --color-card: var(--card);
   --color-raised: var(--raised);
-  --color-hero: var(--hero);
   --color-line: var(--line);
   --color-line-strong: var(--line-strong);
   --color-text: var(--text);
@@ -51,7 +49,7 @@ body {
   background: var(--bg);
   color: var(--text);
   font:
-    14px/1.45 "Segoe UI Variable Text",
+    13px/1.45 "Segoe UI Variable Text",
     "Segoe UI",
     sans-serif;
   font-variant-numeric: tabular-nums;
@@ -89,7 +87,7 @@ dialog input:focus-visible {
 }
 ::-webkit-scrollbar-thumb:hover,
 ::-webkit-scrollbar-thumb:active {
-  background-color: var(--accent);
+  background-color: var(--muted);
 }
 ::-webkit-scrollbar-corner {
   background: transparent;
@@ -130,8 +128,8 @@ dialog input:focus-visible {
     margin-block: 6px;
     padding: 6px;
     border: 1px solid var(--line-strong);
-    border-radius: 12px;
-    background: var(--card);
+    border-radius: 8px;
+    background: var(--bg);
     color: var(--text);
     box-shadow: 0 10px 28px rgb(0 0 0 / 35%);
   }
@@ -139,9 +137,9 @@ dialog input:focus-visible {
     display: flex;
     align-items: center;
     gap: 24px;
-    min-height: 32px;
+    min-height: 30px;
     padding: 4px 10px;
-    border-radius: 7px;
+    border-radius: 5px;
     cursor: pointer;
   }
   option:hover,

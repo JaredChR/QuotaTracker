@@ -35,7 +35,7 @@ it.each([
   ];
   expect(text).toHaveLength(8);
   const failures: string[] = [];
-  for (const background of ["side", "bg", "card", "raised", "hero"]) {
+  for (const background of ["side", "bg", "card", "raised"]) {
     for (const name of text)
       if (contrast(color(name ?? ""), color(background)) < 4.5)
         failures.push(`${name ?? ""} on ${background}`);

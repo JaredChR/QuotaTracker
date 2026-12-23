@@ -92,7 +92,7 @@ for (let i = 0; i < 100 && !text.includes(version); i++) {
 const checks = {
   "page has a heading": await evaluate("document.querySelector('h1')?.innerText.length > 0"),
   "version arrived through IPC": text.includes(version),
-  "styles are applied": await evaluate("getComputedStyle(document.body).fontSize === '14px'"),
+  "styles are applied": await evaluate("getComputedStyle(document.body).fontSize === '13px'"),
   "nothing overflows the window": await evaluate("document.documentElement.scrollHeight <= innerHeight"),
   "the theme follows the preference": await evaluate(`(async () => {
     const color = async (theme) => {
@@ -101,11 +101,11 @@ const checks = {
       return getComputedStyle(document.body).backgroundColor;
     };
     const [light, dark] = [await color("light"), await color("dark")];
-    return light === "rgb(245, 248, 246)" && dark === "rgb(16, 21, 18)";
+    return light === "rgb(252, 252, 253)" && dark === "rgb(33, 34, 38)";
   })()`),
   "the window buttons maximize and restore": await evaluate(`(async () => {
     const press = async (index) => {
-      document.querySelectorAll("[data-tauri-drag-region] button")[index].click();
+      document.querySelectorAll("[data-window-buttons] button")[index].click();
       await new Promise((r) => setTimeout(r, 600));
       return window.__TAURI_INTERNALS__.invoke("plugin:window|is_maximized", { label: "main" });
     };

@@ -54,7 +54,7 @@ export function Columns({ title, columns, max, scale, heading, main }: Props) {
               <div
                 key={key}
                 data-column
-                className={`flex min-w-0 flex-1 items-end justify-center px-px ${key === shown?.key ? "bg-raised" : ""}`}
+                className={`flex min-w-0 flex-1 items-end justify-center px-px ${key === shown?.key ? "bg-card" : ""}`}
                 onPointerEnter={() => {
                   setPointed(key);
                 }}
@@ -63,7 +63,7 @@ export function Columns({ title, columns, max, scale, heading, main }: Props) {
                   <div className="quota-unknown-bar h-1.5 w-full max-w-6 rounded-sm" />
                 ) : (
                   <div
-                    className="quota-fill w-full max-w-6 rounded-t bg-accent"
+                    className={`quota-fill w-full max-w-6 rounded-t-xs ${key === shown?.key ? "bg-accent" : "bg-line-strong"}`}
                     style={{ height: `${String(max > 0 ? (value / max) * 100 : 0)}%` }}
                   />
                 )}

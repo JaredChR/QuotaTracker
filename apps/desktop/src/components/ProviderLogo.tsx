@@ -20,9 +20,8 @@ const IMAGES: Record<string, string> = {
   "gemini-web": gemini,
 };
 const SIZES = {
-  small: "size-6 rounded-md p-1",
-  medium: "size-9 rounded-lg p-2",
-  large: "size-13 rounded-xl p-3",
+  small: "size-4.5",
+  medium: "size-5.5",
 };
 
 /** Decoration: the name of the provider is always next to it in text. */
@@ -36,7 +35,7 @@ export function ProviderLogo({
   const shape = SHAPES[provider];
   const image = IMAGES[provider];
   return (
-    <span aria-hidden="true" className={`shrink-0 bg-raised text-text ${SIZES[size]}`}>
+    <span aria-hidden="true" className={`block shrink-0 text-text ${SIZES[size]}`}>
       {shape !== undefined ? (
         <svg viewBox="0 0 24 24" fill="currentColor" fillRule="evenodd" className="size-full">
           <path d={shape} />

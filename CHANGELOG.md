@@ -16,8 +16,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - OpenCode Go: reads the 5-hour, weekly and monthly limits of each account.
 - Tray icon with a small panel, main window, dark and light themes, and a choice of theme and
   language.
-- Overview with a card for each account, the recommended one on top, and the limits that reset next. Each provider has
-  its logo. Accounts can be added, renamed, paused,
+- Overview with one table: a row for each account, a column for each kind of limit, groups by what is left, and the
+  recommended account on top. Each provider has its logo. Accounts can be added, renamed, paused,
   synced and deleted, also with the keyboard only.
 - Manual accounts for Gemini on the web and any other provider, with the age of each value.
 - Codex: reads the 5-hour and weekly limits through the official CLI, with a separate session for each account.
@@ -35,7 +35,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - Recommendation of an account for each kind of task, with the reason, from fixed rules on this PC.
 - An account can be deleted even when its provider session cannot be closed.
 - Command palette, optional start with Windows, and repair of damaged local data.
-- Own title bar, lists, switches and scroll bars, in the colours of Argos.
+- Own window buttons, lists, switches and scroll bars, in neutral greys. Colour only warns.
 - Optional updates: a daily check that the user accepts first, and installation after a click with a mandatory signature.
 
 ### Fixed

@@ -22,14 +22,6 @@
     "body": "Agrega una cuenta para empezar. Todo queda en este PC.",
     "action": "Agregar cuenta"
   },
-  "status": {
-    "accounts_one": "{{count}} cuenta",
-    "accounts_many": "{{count}} cuentas",
-    "accounts_other": "{{count}} cuentas",
-    "exhausted": "Agotadas: {{count}}",
-    "critical": "Casi agotadas: {{count}}",
-    "unknown": "Sin dato: {{count}}"
-  },
   "quota": {
     "left": "{{percent}}% libre",
     "almostNone": "<1% libre",
@@ -133,8 +125,21 @@
     "body": "Ves los últimos datos y su antigüedad."
   },
   "overview": {
-    "nextResets": "Próximos resets",
     "incomplete": "{{name}}, falta algún límite"
+  },
+  "table": {
+    "hours": "Libre en {{duration}}",
+    "rolling": "Libre por horas",
+    "weekly": "Libre esta semana",
+    "monthly": "Libre este mes",
+    "other": "Otros límites",
+    "age": "Dato",
+    "status": {
+      "available": "Disponibles",
+      "low": "Queda poco",
+      "exhausted": "Agotadas",
+      "unknown": "Sin dato"
+    }
   },
   "accounts": {
     "name": "Cuenta",
@@ -361,7 +366,7 @@
   },
   "advisor": {
     "title": "Recomendación",
-    "task": "Para",
+    "task": "Mejor para",
     "model": "con el modelo",
     "anyModel": "Cualquiera",
     "tasks": {
@@ -374,7 +379,7 @@
     },
     "nothing": "Ahora no se puede recomendar ninguna cuenta.",
     "others": "También: {{list}}",
-    "skipped": "No recomendadas: {{count}}",
+    "skipped": "No recomendada: {{account}}, {{why}}",
     "reasons": {
       "preferred": "Prefieres este proveedor para esta tarea.",
       "priority": "Le diste más prioridad.",
@@ -391,7 +396,9 @@
       "other_model": "no tiene un límite para ese modelo"
     },
     "help": "El proveedor que va primero en cada tarea. Argos recomienda con reglas fijas en este PC y nunca cambia de cuenta.",
-    "noPreference": "Sin preferencia"
+    "noPreference": "Sin preferencia",
+    "use": "Cuenta recomendada: {{account}}",
+    "more": "Otras opciones"
   },
   "rule": {
     "title": "Cuándo recomendarla",

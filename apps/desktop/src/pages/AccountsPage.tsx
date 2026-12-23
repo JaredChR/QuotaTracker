@@ -1,4 +1,4 @@
-import { ChevronRight, Plus } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import { ProviderLogo } from "../components/ProviderLogo";
@@ -19,53 +19,47 @@ export function AccountsPage({ overview: { accounts }, onOpen, onAdd }: Props) {
   const nameOf = useProviderName();
   if (accounts.length === 0) return <NoAccounts onAdd={onAdd} />;
   return (
-    <div className="flex max-w-3xl flex-col items-start gap-4">
-      <table className="w-full rounded-xl border border-separate border-spacing-0 border-line bg-card text-left">
-        <thead className="sr-only">
-          <tr>
-            <th>{t("accounts.name")}</th>
-            <th>{t("accounts.state")}</th>
-            <th>{t("accounts.actions")}</th>
+    <table className="-mx-5 w-[calc(100%+40px)] border-separate border-spacing-0 text-left first:-mt-5">
+      <thead className="sr-only">
+        <tr>
+          <th>{t("accounts.name")}</th>
+          <th>{t("accounts.state")}</th>
+          <th>{t("accounts.actions")}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {accounts.map((account) => (
+          <tr key={account.id} className="relative *:border-b *:border-line hover:bg-card">
+            <th scope="row" className="py-2.5 pl-5 font-normal">
+              <span className="flex items-center gap-3">
+                <ProviderLogo provider={account.provider} />
+                <span className="min-w-0 leading-tight">
+                  <span className="block font-semibold break-words">{account.alias}</span>
+                  <span className="text-xs text-muted">{nameOf(account.provider)}</span>
+                </span>
+              </span>
+            </th>
+            <td className="px-3 text-muted">
+              <span className="inline-block first-letter:uppercase">
+                <State account={account} />
+              </span>
+            </td>
+            <td className="pr-4 text-right">
+              <Button
+                look="plain"
+                aria-label={t("accounts.openNamed", { name: account.alias })}
+                onClick={() => {
+                  onOpen(account.id);
+                }}
+              >
+                {t("accounts.open")}
+                <ChevronRight aria-hidden="true" size={15} />
+              </Button>
+            </td>
           </tr>
-        </thead>
-        <tbody>
-          {accounts.map((account) => (
-            <tr key={account.id} className="*:border-line not-first:*:border-t">
-              <th scope="row" className="py-3 pl-4 font-normal">
-                <span className="flex items-center gap-3">
-                  <ProviderLogo provider={account.provider} />
-                  <span className="min-w-0 leading-tight">
-                    <span className="block font-semibold break-words">{account.alias}</span>
-                    <span className="text-[13px] text-muted">{nameOf(account.provider)}</span>
-                  </span>
-                </span>
-              </th>
-              <td className="px-3 text-[13px] text-muted">
-                <span className="inline-block first-letter:uppercase">
-                  <State account={account} />
-                </span>
-              </td>
-              <td className="pr-2 text-right">
-                <Button
-                  look="plain"
-                  aria-label={t("accounts.openNamed", { name: account.alias })}
-                  onClick={() => {
-                    onOpen(account.id);
-                  }}
-                >
-                  {t("accounts.open")}
-                  <ChevronRight aria-hidden="true" size={15} />
-                </Button>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <Button look="primary" onClick={onAdd}>
-        <Plus aria-hidden="true" size={16} />
-        {t("accounts.add")}
-      </Button>
-    </div>
+        ))}
+      </tbody>
+    </table>
   );
 }
 

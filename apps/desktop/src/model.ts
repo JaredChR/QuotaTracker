@@ -1,4 +1,6 @@
 import type { AccountView } from "./generated/AccountView";
+import type { QuotaView } from "./generated/QuotaView";
+import type { WindowName } from "./generated/WindowName";
 
 export type Level = "ok" | "warn" | "critical" | "exhausted" | "unknown";
 
@@ -43,17 +45,28 @@ export const PROVIDERS = Object.keys(PROVIDER_NAMES);
 /** `undefined` for the accounts of a provider without its own entry. */
 export const providerName = (provider: string): string | undefined => PROVIDER_NAMES[provider];
 
-/** The next reset of each account that has used something, soonest first. */
-export function nextResets(
-  accounts: AccountView[],
-  now: number,
-): { account: AccountView; at: number }[] {
-  return accounts
-    .flatMap((account) => {
-      const times = account.windows.flatMap(({ left, reset }) =>
-        left !== null && left < 100 && reset !== null && reset.at > now ? [reset.at] : [],
-      );
-      return times.length > 0 ? [{ account, at: Math.min(...times) }] : [];
-    })
-    .sort((a, b) => a.at - b.at);
+export type Status = "available" | "low" | "exhausted" | "unknown";
+
+export function statusOf(left: number | null): Status {
+  const level = levelOf(left);
+  if (level === "ok") return "available";
+  return level === "warn" || level === "critical" ? "low" : level;
+}
+
+interface LimitColumn {
+  kind: WindowName["kind"];
+  /** The length that every limit of the column has, if it is the same. */
+  minutes: number | undefined;
+  of: (account: AccountView) => QuotaView[];
+}
+
+/** The kinds of limit that some account has, shortest first. */
+export function limitColumns(accounts: AccountView[]): LimitColumn[] {
+  return (["rolling", "weekly", "monthly", "other"] as const).flatMap((kind) => {
+    const of = ({ windows }: AccountView) => windows.filter(({ name }) => name.kind === kind);
+    const names = accounts.flatMap(of).map(({ name }) => name);
+    if (names.length === 0) return [];
+    const lengths = new Set(names.map((name) => (name.kind === "rolling" ? name.minutes : 0)));
+    return [{ kind, minutes: lengths.size === 1 ? [...lengths][0] : undefined, of }];
+  });
 }

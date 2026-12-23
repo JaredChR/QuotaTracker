@@ -1,16 +1,12 @@
 import { WifiOff } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
-import { Advisor } from "../components/Advisor";
+import { AdvisedAccounts } from "../components/Advisor";
 import { Alerts } from "../components/Alerts";
-import { AccountGrid, AccountName, useWindowName } from "../components/quota";
-import { Button, EmptyState, NOTICE, Section } from "../components/ui";
+import { useWindowName } from "../components/quota";
+import { Button, EmptyState, NOTICE } from "../components/ui";
 import type { AccountView } from "../generated/AccountView";
 import type { Overview } from "../generated/Overview";
-import { nextResets } from "../model";
-import { formatDuration, formatMoment } from "../time";
-
-const SHOWN_RESETS = 3;
 
 interface Props {
   overview: Overview;
@@ -50,40 +46,9 @@ export function OverviewPage({ overview, now, onOpen, onAdd }: Props) {
           <span>{t("offline.body")}</span>
         </p>
       )}
-      <Advisor overview={overview} now={now} />
       <Alerts overview={overview} now={now} onOpen={onOpen} />
-      <Section title={t("nav.accounts")} bare>
-        <AccountGrid accounts={accounts} now={now} onOpen={onOpen} />
-      </Section>
-      <Resets accounts={accounts} now={now} />
+      <AdvisedAccounts overview={overview} now={now} onOpen={onOpen} />
     </>
-  );
-}
-
-function Resets({ accounts, now }: { accounts: AccountView[]; now: number }) {
-  const { t, i18n } = useTranslation();
-  const resets = nextResets(accounts, now).slice(0, SHOWN_RESETS);
-  if (resets.length === 0) return null;
-  return (
-    <Section title={t("overview.nextResets")} bare>
-      <ul className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,200px),1fr))] gap-3">
-        {resets.map(({ account, at }) => (
-          <li
-            key={account.id}
-            className="flex items-center justify-between gap-3 rounded-xl border border-line bg-card px-4 py-2.5"
-          >
-            <AccountName account={account} />
-            <time
-              className="font-semibold whitespace-nowrap"
-              dateTime={new Date(at).toISOString()}
-              title={formatMoment(at, now, i18n.language)}
-            >
-              {formatDuration(at - now, i18n.language)}
-            </time>
-          </li>
-        ))}
-      </ul>
-    </Section>
   );
 }
 
@@ -94,6 +59,6 @@ export function DecidingWindow({ account }: { account: AccountView }) {
   const quota = account.windows.find(({ id }) => id === account.summary.window);
   if (quota === undefined) return null;
   const limit = nameOf(quota.name);
-  const name = quota.group === null ? limit : `${quota.group} · ${limit}`;
+  const name = quota.group === null ? limit : `${quota.group}, ${limit}`;
   return account.summary.incomplete ? t("overview.incomplete", { name }) : name;
 }

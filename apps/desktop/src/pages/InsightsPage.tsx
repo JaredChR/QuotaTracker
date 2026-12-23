@@ -67,7 +67,7 @@ export function InsightsPage({ overview, now, onAdd }: Props) {
   if (limits === undefined) return <p role="status">{t("load.loading")}</p>;
   return (
     <>
-      <Section title={t("insights.limits")}>
+      <Section wide title={t("insights.limits")}>
         {limits.length === 0 ? (
           <p className="text-muted">{t("insights.noHistory")}</p>
         ) : (
@@ -75,14 +75,14 @@ export function InsightsPage({ overview, now, onAdd }: Props) {
         )}
       </Section>
       {limits.length > 0 && (
-        <Section title={t("insights.history")}>
+        <Section wide title={t("insights.history")}>
           <History limits={limits} accounts={accounts} now={now} />
         </Section>
       )}
       <Section title={t("insights.calendar")}>
         <Calendar accounts={accounts} plans={plans} now={now} />
       </Section>
-      <Section title={t("insights.plans")}>
+      <Section wide title={t("insights.plans")}>
         <Plans accounts={accounts} plans={plans} limits={limits} now={now} />
       </Section>
       <Section title={t("insights.export")}>
@@ -98,10 +98,10 @@ function useLabels(accounts: AccountView[]) {
   const find = (id: string) => accounts.find((a) => a.id === id);
   const accountOf = (id: string) => {
     const account = find(id);
-    return account === undefined ? "" : `${providerOf(account.provider)} · ${account.alias}`;
+    return account === undefined ? "" : `${providerOf(account.provider)} ${account.alias}`;
   };
   const limitOf = ({ name, group }: Pick<LimitView, "name" | "group">) =>
-    group === null ? windowOf(name) : `${group} · ${windowOf(name)}`;
+    group === null ? windowOf(name) : `${group}, ${windowOf(name)}`;
   const nameOf = (id: string) => {
     const account = find(id);
     return account && <AccountName account={account} />;
@@ -109,7 +109,7 @@ function useLabels(accounts: AccountView[]) {
   return { accountOf, nameOf, limitOf };
 }
 
-const TH = "pb-2 pr-4 text-[13px] font-normal";
+const TH = "pb-2 pr-4 text-xs font-normal";
 const TD = "border-t border-line py-2.5 pr-4";
 
 function Limits({
@@ -150,9 +150,7 @@ function Limits({
               <tr key={`${limit.account} ${limit.window}`}>
                 <th scope="row" className={`${TD} max-w-60`}>
                   <span className="font-semibold">{nameOf(limit.account)}</span>
-                  <span className="ml-8.5 text-[13px] font-normal text-muted">
-                    {limitOf(limit)}
-                  </span>
+                  <span className="ml-7 text-xs font-normal text-muted">{limitOf(limit)}</span>
                 </th>
                 <td className={TD}>
                   {limit.peak === null
@@ -233,7 +231,7 @@ function History({
         <Choice
           label={t("insights.limit")}
           value={keyOf(limit)}
-          options={limits.map((l) => [keyOf(l), `${accountOf(l.account)} · ${limitOf(l)}`])}
+          options={limits.map((l) => [keyOf(l), `${accountOf(l.account)}, ${limitOf(l)}`])}
           onChange={setChosen}
         />
         <Choice
@@ -376,7 +374,7 @@ function Plans({
                 <td className={TD}>
                   {[plan.plan, plan.kind === "paid" ? null : t(`plan.kinds.${plan.kind}`)]
                     .filter(Boolean)
-                    .join(" · ")}
+                    .join(", ")}
                 </td>
                 <td className={TD}>
                   {plan.priceMinor !== null &&
@@ -389,7 +387,7 @@ function Plans({
                 <td className={TD}>
                   {level === undefined
                     ? t("quota.unknown")
-                    : `${t("insights.percent", { percent: Math.round(level.peak ?? 0) })} · ${limitOf(level)}`}
+                    : `${t("insights.percent", { percent: Math.round(level.peak ?? 0) })}, ${limitOf(level)}`}
                 </td>
               </tr>
             ))}

@@ -28,6 +28,7 @@ For the second account of a provider, sign in with the other account in the brow
 
 ## Read the numbers
 
+- The overview has a row for each account and a column for each limit, grouped by what is left. Click a row to open it.
 - **% left** is what remains of each limit, and the bar shows the same. The tray panel shows the tightest one.
   The time next to the round arrow is what is missing until the reset. "Unknown" means unknown, never 0% or 100%.
 - Each account shows the age of its values. "Stale" is old; "reset, waiting for sync" means that a limit started again
@@ -36,7 +37,8 @@ For the second account of a provider, sign in with the other account in the brow
 
 ## Which account to use
 
-The overview recommends an account for what you are going to do, and says why. In Settings you choose the provider that goes
+The first group of the overview, "Best for", is the recommended account. Choose there what you are going to do. The text
+on the right says why, and a click on it shows the other options. In Settings you choose the provider that goes
 first for each task. On the page of an account you set its reserve and its priority. Argos never switches accounts.
 
 ## Insights

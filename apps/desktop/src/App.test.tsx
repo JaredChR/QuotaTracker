@@ -104,15 +104,9 @@ describe("App", () => {
   it("answers the main question without a click", async () => {
     accounts = all();
     await start();
-    const section = (name: string) =>
-      within(screen.getByRole("heading", { name }).closest("section") ?? document.body);
-    expect(section("Accounts").getByText("41% left")).toBeDefined();
-    const resets = section("Next resets").getAllByRole("listitem");
-    expect(resets.map((item) => item.textContent)).toEqual([
-      expect.stringContaining("Study38"),
-      expect.stringContaining("Claude Pro50"),
-      expect.stringContaining("Second1 hr"),
-    ]);
+    const row = within(button("Personal").closest("tr") ?? document.body);
+    expect(row.getByText("41% left")).toBeDefined();
+    expect(row.getByText("resets in 2 hr 14 min")).toBeDefined();
     await expectAccessible();
   });
 
@@ -128,12 +122,15 @@ describe("App", () => {
     act(changed);
     accounts = all().slice(0, 1);
     act(changed);
-    expect(await screen.findByText("1 account")).toBeDefined();
+    await waitFor(() => {
+      expect(screen.queryByRole("button", { name: "Study" })).toBeNull();
+    });
+    expect(button("Personal")).toBeDefined();
     await act(() => {
       late({ accounts: [], paused: false, alerts: [] });
       return Promise.resolve();
     });
-    expect(screen.getByText("1 account")).toBeDefined();
+    expect(button("Personal")).toBeDefined();
   });
 
   it("tells what happened until it is dismissed", async () => {
@@ -403,15 +400,16 @@ describe("adding an account", () => {
       groups: ["Gemini"],
     });
     await start();
-    expect(await screen.findByText("resets in 1 hr")).toBeDefined();
-    // In the recommendation and on its card.
-    expect(screen.getAllByText("68% left")).toHaveLength(2);
+    expect(await screen.findByText(/^Recommended account: .*Personal$/)).toBeDefined();
+    // It moves to the first group and is not repeated below.
+    expect(screen.getAllByRole("button", { name: "Personal" })).toHaveLength(1);
+    expect(screen.getAllByRole("rowgroup")[1]?.contains(button("Personal"))).toBe(true);
     expect(screen.getByText(/You prefer this provider.*It has more left/)).toBeDefined();
     expect(screen.getByText(/^Also: .*<1% left/)).toBeDefined();
     expect(screen.getByText(/only your reserve is left/)).toBeDefined();
     await expectAccessible();
     type("with the model", "Gemini");
-    type("For", "code_review");
+    type("Best for", "code_review");
     await waitFor(() => {
       expect(ipc.recommend).toHaveBeenLastCalledWith("code_review", "Gemini");
     });
@@ -455,7 +453,7 @@ describe("adding an account", () => {
     expect(rows.at(-1)?.textContent).toContain("59%, used up 2 times");
     expect(rows.at(-2)?.textContent).toContain("no data");
     expect(within(hours ?? document.body).getByText("75%")).toBeDefined();
-    expect(screen.getByText("Plus · Student")).toBeDefined();
+    expect(screen.getByText("Plus, Student")).toBeDefined();
     expect(screen.getByText("Total: $19.99 a month, $239.88 a year")).toBeDefined();
     await expectAccessible();
 

@@ -2,7 +2,7 @@ import { RefreshCw } from "lucide-react";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 
-import icon from "../icon.svg";
+import { Mark } from "./components/Mark";
 import { ProviderLogo } from "./components/ProviderLogo";
 import { QuotaBar, QuotaText, ResetCountdown, useProviderName } from "./components/quota";
 import { Button, EmptyState, ErrorState } from "./components/ui";
@@ -32,8 +32,8 @@ export function Popover() {
   return (
     <div className="flex h-screen flex-col border border-line">
       <header className="flex min-h-13 items-center justify-between border-b border-line px-3.5">
-        <h1 className="flex items-center gap-2 font-display text-base font-semibold">
-          <img src={icon} alt="" className="size-6 rounded-md" />
+        <h1 className="flex items-center gap-2 text-sm font-semibold">
+          <Mark />
           {t("app.name")}
         </h1>
         {overview !== undefined && overview.accounts.some(({ manual }) => !manual) && (
@@ -97,7 +97,7 @@ function Line({ account, now }: { account: AccountView; now: number }) {
   const { summary } = account;
   const quota = account.windows.find(({ id }) => id === summary.window);
   return (
-    <li className="flex gap-3 px-3.5 py-2 leading-snug">
+    <li className="flex gap-3 px-3.5 py-2.5 leading-snug">
       <ProviderLogo provider={account.provider} />
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <div className="flex justify-between gap-3">
@@ -119,7 +119,7 @@ function Line({ account, now }: { account: AccountView; now: number }) {
             <>
               <span className={account.freshness === "stale" ? "text-warn" : ""}>
                 <DecidingWindow account={account} />
-                {account.freshness === "stale" && ` · ${t("fresh.old")}`}
+                {account.freshness === "stale" && `, ${t("fresh.old")}`}
               </span>
               <ResetCountdown quota={quota} now={now} short />
             </>

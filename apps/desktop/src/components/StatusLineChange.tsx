@@ -70,7 +70,7 @@ export function StatusLineRepair() {
 function Change({ change }: { change: StatusLineView }) {
   const { t } = useTranslation();
   return (
-    <div className="flex w-full max-w-prose flex-col gap-1.5 rounded-lg border border-line bg-bg p-3">
+    <div className="flex w-full max-w-prose flex-col gap-1.5 rounded-md border border-line bg-card p-3">
       <p>{t("statusLine.change")}</p>
       <p className="break-all text-muted">{change.file}</p>
       <code className="font-mono text-[13px] break-all">{`"statusLine": ${change.after}`}</code>

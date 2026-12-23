@@ -22,13 +22,6 @@
     "body": "Add an account to start. Everything stays on this PC.",
     "action": "Add account"
   },
-  "status": {
-    "accounts_one": "{{count}} account",
-    "accounts_other": "{{count}} accounts",
-    "exhausted": "{{count}} used up",
-    "critical": "{{count}} almost used up",
-    "unknown": "{{count}} unknown"
-  },
   "quota": {
     "left": "{{percent}}% left",
     "almostNone": "<1% left",
@@ -132,8 +125,21 @@
     "body": "You see the last values and their age."
   },
   "overview": {
-    "nextResets": "Next resets",
     "incomplete": "{{name}}, other limits unknown"
+  },
+  "table": {
+    "hours": "Left in {{duration}}",
+    "rolling": "Left by hours",
+    "weekly": "Left this week",
+    "monthly": "Left this month",
+    "other": "Other limits",
+    "age": "Updated",
+    "status": {
+      "available": "Available",
+      "low": "Running low",
+      "exhausted": "Used up",
+      "unknown": "No data"
+    }
   },
   "accounts": {
     "name": "Account",
@@ -359,7 +365,7 @@
   },
   "advisor": {
     "title": "Recommendation",
-    "task": "For",
+    "task": "Best for",
     "model": "with the model",
     "anyModel": "Any",
     "tasks": {
@@ -372,7 +378,7 @@
     },
     "nothing": "No account can be recommended now.",
     "others": "Also: {{list}}",
-    "skipped": "Not recommended: {{count}}",
+    "skipped": "Not recommended: {{account}}, {{why}}",
     "reasons": {
       "preferred": "You prefer this provider for this task.",
       "priority": "You gave it more priority.",
@@ -389,7 +395,9 @@
       "other_model": "has no limit for that model"
     },
     "help": "The provider that goes first for each task. Argos recommends with fixed rules on this PC and never switches accounts.",
-    "noPreference": "No preference"
+    "noPreference": "No preference",
+    "use": "Recommended account: {{account}}",
+    "more": "Other options"
   },
   "rule": {
     "title": "When to recommend it",

@@ -15,10 +15,9 @@ import type { FreshnessView } from "../generated/FreshnessView";
 import type { QuotaView } from "../generated/QuotaView";
 import type { SourceView } from "../generated/SourceView";
 import type { WindowName } from "../generated/WindowName";
-import { type Level, connectionOf, levelOf, providerName } from "../model";
+import { type Level, levelOf, providerName } from "../model";
 import { formatDuration, formatMoment } from "../time";
 import { ProviderLogo } from "./ProviderLogo";
-import { Button } from "./ui";
 
 const TEXT: Record<Level, string> = {
   ok: "",
@@ -38,12 +37,12 @@ const FILL: Record<Exclude<Level, "unknown">, string> = {
 export function QuotaBar({ left }: { left: number | null }) {
   const level = levelOf(left);
   if (left === null || level === "unknown")
-    return <div aria-hidden="true" className="quota-unknown-bar h-1.5 rounded-full" />;
+    return <div aria-hidden="true" className="quota-unknown-bar h-1 rounded-full" />;
   const width = Math.min(100, Math.max(0, left));
   return (
-    <div aria-hidden="true" className="quota-bar h-1.5 overflow-hidden rounded-full bg-raised">
+    <div aria-hidden="true" className="quota-bar h-1 overflow-hidden rounded-full bg-raised">
       <div
-        className={`quota-fill h-full rounded-full ${width > 0 ? "min-w-1.5" : ""} ${FILL[level]}`}
+        className={`quota-fill h-full rounded-full ${width > 0 ? "min-w-1" : ""} ${FILL[level]}`}
         style={{ width: `${String(width)}%` }}
       />
     </div>
@@ -70,7 +69,14 @@ export function AccountName({ account }: { account: Pick<AccountView, "provider"
 }
 
 /** Rounds down, so that the text never promises more than there is, and 0 is only for "used up". */
-export function QuotaText({ left }: { left: number | null }) {
+export function QuotaText({
+  left,
+  compact = false,
+}: {
+  left: number | null;
+  /** Only the number, under a heading that already says that it is what is left. */
+  compact?: boolean;
+}) {
   const { t } = useTranslation();
   const level = levelOf(left);
   let text = t("quota.unknown");
@@ -81,13 +87,22 @@ export function QuotaText({ left }: { left: number | null }) {
   }
   const Icon = level === "exhausted" ? Ban : TriangleAlert;
   return (
-    <span
-      className={`flex items-center justify-end gap-1.5 font-semibold whitespace-nowrap ${TEXT[level]}`}
-    >
+    <span className={`flex items-center gap-1.5 font-semibold whitespace-nowrap ${TEXT[level]}`}>
       {(level === "exhausted" || level === "critical" || level === "warn") && (
         <Icon aria-hidden="true" size={14} />
       )}
-      {text}
+      {compact && level !== "unknown" && level !== "exhausted" ? (
+        <>
+          <span aria-hidden="true">
+            {left !== null && left >= 1
+              ? t("insights.percent", { percent: Math.floor(left) })
+              : "<1%"}
+          </span>
+          <span className="sr-only">{text}</span>
+        </>
+      ) : (
+        text
+      )}
     </span>
   );
 }
@@ -131,7 +146,7 @@ export function ResetCountdown({
     >
       {short ? (
         <>
-          <span aria-hidden="true" className="flex items-center gap-1">
+          <span aria-hidden="true" className="flex items-center gap-1 whitespace-nowrap">
             <RotateCcw size={11} />
             {reset.approximate ? `~${duration}` : duration}
           </span>
@@ -163,7 +178,7 @@ export function FreshnessBadge({
   const age = formatDuration(elapsed, i18n.language);
   if (freshness === "stale")
     return (
-      <span className="flex items-center gap-1.5 text-warn">
+      <span className="flex items-center justify-end gap-1.5 text-warn">
         <Clock aria-hidden="true" size={14} />
         <span className="inline-block first-letter:uppercase">{t("fresh.stale", { age })}</span>
       </span>
@@ -189,28 +204,6 @@ export function SourceBadge({ source }: { source: SourceView }) {
   );
 }
 
-function QuotaLine({ quota, now }: { quota: QuotaView; now: number }) {
-  const nameOf = useWindowName();
-  return (
-    <li className="flex flex-col gap-1.5">
-      {quota.group !== null && <span className="text-xs text-muted">{quota.group}</span>}
-      <div className="flex flex-wrap items-center gap-x-2.5">
-        <span>{nameOf(quota.name)}</span>
-        {/* Without a value, the age below already says why. */}
-        {quota.left !== null && (
-          <span className="text-xs text-muted">
-            <ResetCountdown quota={quota} now={now} short />
-          </span>
-        )}
-        <span className="ml-auto">
-          <QuotaText left={quota.left} />
-        </span>
-      </div>
-      <QuotaBar left={quota.left} />
-    </li>
-  );
-}
-
 /** What went wrong in the last sync. The last values stay on screen with their age. */
 export function SyncProblemText({ account }: { account: AccountView }) {
   const { t } = useTranslation();
@@ -223,98 +216,52 @@ export function SyncProblemText({ account }: { account: AccountView }) {
   );
 }
 
-interface AccountCardProps {
-  account: AccountView;
-  now: number;
-  /** Makes the whole card open the account. */
-  onOpen?: ((id: string) => void) | undefined;
-}
-
-export function AccountCard({ account, now, onOpen }: AccountCardProps) {
+/** The limits of one account, large enough to be the first thing on its page. */
+export function AccountLimits({ account, now }: { account: AccountView; now: number }) {
   const { t } = useTranslation();
   const providerOf = useProviderName();
-  const connection = connectionOf(account.provider);
-  // Alone on its page, the card comes right after the title.
-  const Heading = onOpen === undefined ? "h2" : "h3";
+  const nameOf = useWindowName();
   return (
-    <article
-      className={`relative flex flex-col gap-3.5 rounded-xl border border-line bg-card p-4 ${onOpen === undefined ? "" : " focus-within:border-line-strong hover:border-line-strong"}`}
-      aria-labelledby={`account-${account.id}`}
-    >
-      <div className="flex items-center gap-3">
-        <ProviderLogo provider={account.provider} />
-        <div className="min-w-0 flex-1 leading-tight">
-          <Heading id={`account-${account.id}`} className="line-clamp-2 font-semibold break-words">
-            {onOpen === undefined ? (
-              account.alias
-            ) : (
-              <button
-                type="button"
-                className="cursor-pointer text-left after:absolute after:inset-0 after:rounded-xl"
-                onClick={() => {
-                  onOpen(account.id);
-                }}
-              >
-                {account.alias}
-              </button>
-            )}
-          </Heading>
-          <p className="mt-0.5 text-[13px] text-muted">{providerOf(account.provider)}</p>
-        </div>
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-muted">
+        <span className="text-text">{providerOf(account.provider)}</span>
+        <span className="inline-block first-letter:uppercase">
+          <FreshnessBadge freshness={account.freshness} observedAt={account.observedAt} now={now} />
+        </span>
+        {account.paused && <span>{t("account.paused")}</span>}
       </div>
+      <SyncProblemText account={account} />
       {account.windows.length > 0 ? (
-        <ul className="flex flex-col gap-3">
+        <ul className="flex flex-col">
           {account.windows.map((quota) => (
-            <QuotaLine key={quota.id} quota={quota} now={now} />
+            <li
+              key={quota.id}
+              className="flex flex-col gap-2.5 border-line py-4 first:pt-0 last:pb-0 not-first:border-t"
+            >
+              <div className="flex flex-wrap items-end justify-between gap-x-4">
+                <div>
+                  <p className="font-semibold">
+                    {quota.group === null
+                      ? nameOf(quota.name)
+                      : `${quota.group}, ${nameOf(quota.name)}`}
+                  </p>
+                  <p className="text-muted">
+                    <span className="inline-block first-letter:uppercase">
+                      {quota.left !== null && <ResetCountdown quota={quota} now={now} />}
+                    </span>
+                  </p>
+                </div>
+                <span className="font-display text-[22px] leading-tight">
+                  <QuotaText left={quota.left} />
+                </span>
+              </div>
+              <QuotaBar left={quota.left} />
+            </li>
           ))}
         </ul>
       ) : (
         account.error === null && <p className="text-muted">{t("account.noData")}</p>
       )}
-      <SyncProblemText account={account} />
-      {account.error === "auth_expired" &&
-        onOpen !== undefined &&
-        (connection === "browser" || connection === "key") && (
-          <div className="relative z-10">
-            <Button
-              aria-label={t(
-                connection === "browser" ? "account.signInAgainTo" : "account.replaceKeyOf",
-                { name: account.alias },
-              )}
-              onClick={() => {
-                onOpen(account.id);
-              }}
-            >
-              {t(connection === "browser" ? "account.signInAgain" : "account.replaceKey")}
-            </Button>
-          </div>
-        )}
-      <div className="mt-auto flex flex-wrap items-center gap-x-3 text-xs text-muted">
-        <span className="inline-block first-letter:uppercase">
-          <FreshnessBadge freshness={account.freshness} observedAt={account.observedAt} now={now} />
-        </span>
-        {account.source !== "official" && <SourceBadge source={account.source} />}
-        {account.paused && <span>{t("account.paused")}</span>}
-      </div>
-    </article>
-  );
-}
-
-/** Every account, in the order in which the core sorted them. */
-export function AccountGrid({
-  accounts,
-  now,
-  onOpen,
-}: {
-  accounts: AccountView[];
-  now: number;
-  onOpen?: (id: string) => void;
-}) {
-  return (
-    <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,230px),1fr))] gap-3">
-      {accounts.map((account) => (
-        <AccountCard key={account.id} account={account} now={now} onOpen={onOpen} />
-      ))}
     </div>
   );
 }

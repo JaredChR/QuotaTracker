@@ -30,7 +30,7 @@ export function Tool({ provider }: { provider: string }) {
       {tool.before !== null && (
         <div
           role="alert"
-          className="flex flex-col items-start gap-2 rounded-lg border border-warn p-3"
+          className="flex flex-col items-start gap-2 rounded-md border border-warn p-3"
         >
           <p className="max-w-prose break-all">{t("tool.changed", { path: tool.before })}</p>
           <FormError text={error} />

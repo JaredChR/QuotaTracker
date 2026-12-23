@@ -49,7 +49,7 @@ export function Palette({ actions, onClose }: { actions: Action[]; onClose: () =
     <dialog
       ref={dialog}
       aria-label={t("palette.title")}
-      className="mx-auto mt-20 w-full max-w-lg overflow-hidden rounded-xl border border-line-strong bg-card p-0 text-text backdrop:bg-black/50"
+      className="mx-auto mt-20 w-full max-w-lg overflow-hidden rounded-lg border border-line-strong bg-bg shadow-xl p-0 text-text backdrop:bg-black/50"
       onClose={onClose}
     >
       <label className="flex items-center gap-2 border-b border-line px-3">
@@ -62,7 +62,7 @@ export function Palette({ actions, onClose }: { actions: Action[]; onClose: () =
           aria-controls={list}
           aria-activedescendant={current && `${list}-${current.id}`}
           placeholder={t("palette.hint")}
-          className="min-h-11 flex-1 bg-card placeholder:text-muted"
+          className="min-h-11 flex-1 bg-bg placeholder:text-muted"
           value={query}
           onChange={(event) => {
             setQuery(event.target.value);
@@ -99,7 +99,7 @@ export function Palette({ actions, onClose }: { actions: Action[]; onClose: () =
             ref={(element) => {
               if (action === current) element?.scrollIntoView({ block: "nearest" });
             }}
-            className={`cursor-pointer rounded-lg px-3 py-1.5 text-left hover:bg-raised ${action === current ? "bg-raised font-semibold" : ""}`}
+            className={`cursor-pointer rounded-md px-3 py-1.5 text-left hover:bg-raised ${action === current ? "bg-raised" : ""}`}
             onClick={() => {
               start(action);
             }}

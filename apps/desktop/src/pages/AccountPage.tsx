@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { Button, Field, FormError, INPUT, Section } from "../components/ui";
 import { ManualForm } from "../components/ManualForm";
 import { PlanSections } from "../components/PlanForm";
-import { AccountCard, SourceBadge } from "../components/quota";
+import { AccountLimits, SourceBadge } from "../components/quota";
 import { WaitingForBrowser } from "../components/SignIn";
 import { StatusLineRepair } from "../components/StatusLineChange";
 import { Tool } from "../components/Tool";
@@ -74,7 +74,7 @@ export function AccountPage({ account, now, syncing, onSync, onBack }: Props) {
       </div>
       {browser && connection.busy && <WaitingForBrowser />}
       <FormError text={command.error ?? connection.error} />
-      <AccountCard account={account} now={now} />
+      <AccountLimits account={account} now={now} />
       <Section title={t("account.source")}>
         <SourceBadge source={account.source} />
         <p className="max-w-prose text-muted">
@@ -194,7 +194,7 @@ function Delete({ account, onDeleted }: { account: AccountView; onDeleted: () =>
       ref={question}
       role="group"
       aria-labelledby="delete-question"
-      className="flex flex-col items-start gap-2 rounded-lg border border-critical p-3"
+      className="flex flex-col items-start gap-2 rounded-md border border-critical p-3"
     >
       <p id="delete-question" className="font-semibold">
         {t("delete.question", { name: account.alias })}
