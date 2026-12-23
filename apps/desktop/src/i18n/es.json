@@ -1,27 +1,26 @@
 {
   "app": {
-    "name": "Cupo",
+    "name": "Argos",
     "version": "Versión {{version}}"
   },
   "nav": {
     "label": "Principal",
     "overview": "Resumen",
     "accounts": "Cuentas",
+    "insights": "Análisis",
     "settings": "Ajustes",
     "add": "Agregar cuenta"
+  },
+  "titleBar": {
+    "minimize": "Minimizar",
+    "maximize": "Maximizar",
+    "restore": "Restaurar",
+    "close": "Cerrar"
   },
   "empty": {
     "title": "Mira cuánta cuota te queda",
     "body": "Agrega una cuenta para empezar. Todo queda en este PC.",
     "action": "Agregar cuenta"
-  },
-  "status": {
-    "accounts_one": "{{count}} cuenta",
-    "accounts_many": "{{count}} cuentas",
-    "accounts_other": "{{count}} cuentas",
-    "exhausted": "Agotadas: {{count}}",
-    "critical": "Casi agotadas: {{count}}",
-    "unknown": "Sin dato: {{count}}"
   },
   "quota": {
     "left": "{{percent}}% libre",
@@ -73,18 +72,32 @@
     "start": "Inicio",
     "autostart": "Iniciar con Windows, solo en la bandeja"
   },
+  "updates": {
+    "title": "Actualizaciones",
+    "ask": "¿Buscar versiones nuevas una vez al día?",
+    "yes": "Sí",
+    "no": "No",
+    "automatic": "Buscar versiones nuevas una vez al día",
+    "privacy": "Argos solo pregunta a GitHub y no envía datos de tus cuentas. Nunca instala nada sin tu clic.",
+    "check": "Buscar ahora",
+    "checking": "Buscando…",
+    "latest": "Tienes la última versión. Comprobado: {{date}}",
+    "available": "Hay una versión nueva: {{version}}",
+    "install": "Instalar {{version}} y reiniciar",
+    "installing": "Descargando y comprobando la firma…"
+  },
   "storage": {
     "damaged": {
       "title": "Los datos locales están dañados",
-      "body": "Cupo no modificó el archivo, pero no puede mostrar tus cuentas."
+      "body": "Argos no modificó el archivo, pero no puede mostrar tus cuentas."
     },
     "newer": {
-      "title": "Una versión más nueva de Cupo escribió estos datos",
+      "title": "Una versión más nueva de Argos escribió estos datos",
       "body": "Instala la última versión para abrirlos. No se modificó nada."
     },
     "unavailable": {
       "title": "No se pueden abrir los datos locales",
-      "body": "Quizá otro programa usa el archivo o el disco está lleno. Sal de Cupo y vuelve a abrirlo."
+      "body": "Quizá otro programa usa el archivo o el disco está lleno. Sal de Argos y vuelve a abrirlo."
     },
     "withBackup": "Se pierden los cambios posteriores a la copia. El archivo dañado se conserva.",
     "withoutBackup": "No hay copia de seguridad. Si empiezas de cero, tendrás que agregar otra vez tus cuentas y sus claves. El archivo dañado se conserva.",
@@ -92,7 +105,7 @@
     "startOver": "Empezar de cero"
   },
   "tray": {
-    "open": "Abrir Cupo",
+    "open": "Abrir Argos",
     "quit": "Salir"
   },
   "prompt": {
@@ -104,26 +117,39 @@
   "load": {
     "loading": "Cargando cuentas…",
     "failedTitle": "No se pueden leer tus cuentas",
-    "failedBody": "No se modificó nada. Sal de Cupo desde el icono de la bandeja y vuelve a abrirlo.",
-    "openForMore": "Abre Cupo para ver qué pasó."
+    "failedBody": "No se modificó nada. Sal de Argos desde el icono de la bandeja y vuelve a abrirlo.",
+    "openForMore": "Abre Argos para ver qué pasó."
   },
   "offline": {
     "title": "Sin conexión.",
     "body": "Ves los últimos datos y su antigüedad."
   },
   "overview": {
-    "useNow": "Usa ahora",
-    "nothingToUse": "Ninguna cuenta tiene cuota conocida disponible.",
-    "nextResets": "Próximos resets",
-    "noResets": "No hay resets conocidos.",
-    "incomplete": "{{name}}, falta algún límite"
+    "incomplete": "{{name}}, falta algún límite",
+    "usable": "Cuentas con cuota: {{usable}} de {{total}}.",
+    "next": "La próxima en volver es {{account}}, en {{duration}}.",
+    "back": "Vuelve en {{duration}}"
+  },
+  "table": {
+    "hours": "Límite de {{duration}}",
+    "rolling": "Límites por horas",
+    "weekly": "Límite semanal",
+    "monthly": "Límite mensual",
+    "other": "Otros límites",
+    "age": "Actualizado",
+    "status": {
+      "available": "Disponibles",
+      "low": "Queda poco",
+      "exhausted": "Agotadas",
+      "unknown": "Sin dato"
+    },
+    "none": "no tiene este límite"
   },
   "accounts": {
     "name": "Cuenta",
-    "provider": "Proveedor",
     "state": "Estado",
     "actions": "Acciones",
-    "open": "abrir",
+    "open": "Abrir",
     "openNamed": "Abrir {{name}}",
     "add": "Agregar cuenta",
     "connected": "Conectada"
@@ -136,12 +162,21 @@
     "resume": "Reanudar",
     "replaceKey": "Cambiar clave",
     "source": "De dónde sale el dato",
-    "sourceOpencode": "La dirección oficial de uso de OpenCode Go, con la clave de esta cuenta. La clave está en el Administrador de credenciales de Windows.",
-    "sourceManual": "Tú escribiste estos valores. Cupo no los actualiza.",
     "name": "Nombre",
     "newName": "Nombre de la cuenta",
     "rename": "Guardar nombre",
-    "replaceKeyOf": "Cambiar clave de {{name}}"
+    "replaceKeyOf": "Cambiar clave de {{name}}",
+    "signInAgain": "Iniciar sesión de nuevo",
+    "signInAgainTo": "Iniciar sesión de nuevo en {{name}}",
+    "sourceOf": {
+      "opencode-go": "La dirección oficial de uso de OpenCode Go, con la clave de esta cuenta. La clave está en el Administrador de credenciales de Windows.",
+      "manual": "Tú escribiste estos valores. Argos no los actualiza.",
+      "openai-codex": "La CLI oficial de Codex, con una sesión solo para esta cuenta. La CLI la guarda en el Administrador de credenciales de Windows.",
+      "anthropic-claude": "Claude Code entrega estos valores a su barra de estado cada vez que te responde. Si solo usas Claude en la web o el teléfono, envejecen, y Argos muestra su antigüedad.",
+      "github-copilot": "La CLI oficial de Copilot, con un perfil solo para esta cuenta. La CLI repite una respuesta durante un rato; Argos muestra su antigüedad real.",
+      "google-antigravity": "El comando oficial agy usage, con la sesión que ya tienes en Antigravity. Cada grupo de modelos tiene su propio límite."
+    },
+    "history": "Ver historial"
   },
   "sync": {
     "action": "Sincronizar",
@@ -162,16 +197,16 @@
     "resumeShort": "Reanudar"
   },
   "problem": {
-    "auth_expired": "La clave ya no es válida. Cámbiala.",
+    "auth_expired": "El proveedor ya no acepta esta conexión. Renuévala.",
     "not_entitled": "Este plan no incluye datos de uso.",
     "rate_limited": "El proveedor pidió esperar.",
     "cli_missing": "La herramienta oficial no está instalada.",
     "cli_outdated": "La herramienta oficial es muy antigua.",
     "timeout": "El proveedor no respondió a tiempo.",
     "offline": "Sin conexión.",
-    "unexpected_format": "El proveedor cambió su respuesta. Busca una versión nueva de Cupo.",
+    "unexpected_format": "El proveedor cambió su respuesta. Busca una versión nueva de Argos.",
     "upstream": "El proveedor tiene un problema.",
-    "internal": "Cupo no pudo terminar la sincronización."
+    "internal": "Argos no pudo terminar la sincronización."
   },
   "manual": {
     "title": "Actualizar valores",
@@ -187,28 +222,60 @@
     "about": {
       "opencode-go": "Automático. Límites de 5 horas, semana y mes, con reset exacto.",
       "gemini-web": "Manual. Google no ofrece una forma de leer estos límites.",
-      "manual": "Manual. Para cualquier otra cuenta."
+      "manual": "Manual. Para cualquier otra cuenta.",
+      "openai-codex": "Automático. Límites de 5 horas y semana, con reset exacto. Necesita la CLI de Codex instalada con npm.",
+      "anthropic-claude": "Automático mientras usas Claude Code. Límites de 5 horas y semana, con reset exacto.",
+      "github-copilot": "Automático. Créditos del mes. Necesita la CLI de Copilot instalada con winget.",
+      "google-antigravity": "Automático. Límites de cada grupo de modelos. Necesita la CLI de Antigravity, versión 1.6.1 o más reciente."
     },
     "explain": {
-      "opencode-go": "Cupo lee los límites de 5 horas, semana y mes de la dirección oficial cada pocos minutos. Crea una clave solo para Cupo en la consola de OpenCode (opencode.ai), así podrás revocarla por separado.",
-      "gemini-web": "Google solo muestra estos límites dentro de Gemini, en Configuración, Límites de uso. Tú los escribes aquí y Cupo muestra su antigüedad.",
-      "manual": "Tú escribes los valores y Cupo muestra su antigüedad. Úsalo con un proveedor que Cupo aún no puede leer."
+      "opencode-go": "Argos lee los límites de 5 horas, semana y mes de la dirección oficial cada pocos minutos. Crea una clave solo para Argos en la consola de OpenCode (opencode.ai), así podrás revocarla por separado.",
+      "gemini-web": "Google solo muestra estos límites dentro de Gemini, en Configuración, Límites de uso. Tú los escribes aquí y Argos muestra su antigüedad.",
+      "manual": "Tú escribes los valores y Argos muestra su antigüedad. Úsalo con un proveedor que Argos aún no puede leer.",
+      "openai-codex": "Argos pregunta los límites a la CLI oficial de Codex cada 15 minutos aproximadamente. Cada cuenta tiene su propia sesión separada, y tu sesión habitual de Codex no cambia.",
+      "anthropic-claude": "Claude Code entrega tus límites a su barra de estado. Argos agrega ahí un pequeño programa que guarda solo esos porcentajes. No gasta cuota y nunca ve tu sesión. El primer valor llega con la próxima respuesta de Claude Code.",
+      "github-copilot": "Argos pregunta los créditos a la CLI oficial de Copilot cada 15 minutos aproximadamente. No envía ningún prompt. El reset es el primer día de cada mes a las 00:00 UTC, que es la regla de GitHub.",
+      "google-antigravity": "Argos ejecuta el comando oficial agy usage cada 15 minutos aproximadamente, con la sesión que ya tienes. No envía ningún prompt."
     },
     "name": "Nombre para reconocerla",
     "nameOther": "Proveedor y cuenta",
-    "keyHelp": "Windows pedirá la clave en su propia ventana. Cupo la comprueba con OpenCode antes de guardarla, y nunca pasa por esta pantalla.",
-    "enterKey": "Escribir clave",
     "waiting": "Esperando la ventana de Windows…",
-    "save": "Agregar cuenta"
+    "save": "Agregar cuenta",
+    "notice": {
+      "openai-codex": "Sobre los términos: OpenAI permite que sigan las apps locales o de código abierto que ya usan este acceso, y no lo permite en servicios comerciales. No menciona con claridad apps nuevas como Argos. Argos solo lee tus límites.",
+      "github-copilot": "La CLI de Copilot pide a GitHub permisos amplios, que incluyen tus repositorios y gists. Argos no puede reducirlos. La CLI guarda la sesión en el Administrador de credenciales de Windows y Argos nunca la ve.",
+      "google-antigravity": "Sobre los términos: Google permite que otros programas ejecuten su CLI sin cambios, y prohíbe usar su sesión fuera de ella. Argos solo ejecuta la CLI. Los términos no mencionan este comando, así que Google podría interpretarlo de otra forma."
+    },
+    "help": {
+      "opencode-go": "Windows pedirá la clave en su propia ventana. Argos la comprueba con OpenCode antes de guardarla, y nunca pasa por esta pantalla.",
+      "openai-codex": "Se abre la página de OpenAI en tu navegador. La CLI de Codex guarda la sesión en el Administrador de credenciales de Windows; Argos nunca ve tu contraseña ni tus tokens.",
+      "anthropic-claude": "Argos deja una copia del archivo junto a él y deshace el cambio cuando eliminas la cuenta. Funciona con la cuenta que Claude Code usa en este PC.",
+      "github-copilot": "Se abre la página de GitHub en tu navegador y pide un código que Argos muestra aquí. Comprueba que el navegador tenga la cuenta que quieres.",
+      "google-antigravity": "Debes tener la sesión iniciada en Antigravity. Argos no inicia ni cierra sesión."
+    },
+    "connect": {
+      "key": "Escribir clave",
+      "browser": "Iniciar sesión en el navegador",
+      "existing": "Agregar cuenta",
+      "status_line": "Cambiar la configuración y agregar"
+    },
+    "connecting": "Conectando…"
   },
   "delete": {
     "title": "Eliminar cuenta",
-    "body": "Borra de este PC su clave, su historial y su carpeta local. No cancela tu suscripción ni revoca la clave en el proveedor.",
-    "bodyManual": "Borra de este PC sus valores y su historial. No cancela tu suscripción.",
     "action": "Eliminar cuenta…",
     "question": "¿Eliminar {{name}}? No se puede deshacer.",
     "cancel": "Cancelar",
-    "confirm": "Eliminar"
+    "confirm": "Eliminar",
+    "anyway": "Eliminar de todos modos",
+    "about": {
+      "opencode-go": "Borra de este PC su clave, su historial y su carpeta local. No cancela tu suscripción ni revoca la clave en el proveedor.",
+      "manual": "Borra de este PC sus valores y su historial. No cancela tu suscripción.",
+      "openai-codex": "Cierra su sesión de Codex y borra de este PC su historial y su carpeta local. No cancela tu suscripción.",
+      "anthropic-claude": "Quita Argos de la configuración de Claude Code, repone la barra de estado que tenías y borra el historial de este PC. No cierra tu sesión ni cancela tu suscripción.",
+      "github-copilot": "Borra de este PC su historial y su carpeta local. La sesión de GitHub puede quedar en el Administrador de credenciales de Windows, porque tu Copilot habitual podría usar la misma. No cancela tu plan.",
+      "google-antigravity": "Borra su historial de este PC. Tu sesión de Antigravity no cambia."
+    }
   },
   "palette": {
     "title": "Comandos",
@@ -223,19 +290,219 @@
     "not_found": "Esta cuenta ya no existe.",
     "duplicate": "Ya tienes una cuenta con este nombre.",
     "invalid_name": "Escribe un nombre de hasta 60 caracteres.",
-    "cancelled": "Cerraste la ventana. No se guardó nada.",
-    "busy": "Ya hay una ventana esperando una clave.",
+    "cancelled": "Cancelaste. No se guardó nada.",
+    "busy": "Hay un inicio de sesión o una ventana de clave abierta. Termínalo o cancélalo primero.",
     "invalid_key": "Ese texto no puede ser una clave. Cópiala otra vez, sin espacios.",
     "key_in_use": "Otra cuenta ya usa esta clave.",
     "key_rejected": "OpenCode no acepta esta clave. No se guardó nada.",
     "not_entitled": "Esta clave no tiene plan OpenCode Go. No se guardó nada.",
-    "offline": "No hay conexión para comprobar la clave. No se guardó nada.",
-    "provider": "OpenCode no respondió como se esperaba. No se guardó nada.",
+    "offline": "No hay conexión. No se guardó nada.",
+    "provider": "{{provider}} no respondió como se esperaba. No se guardó nada.",
     "credentials": "Windows no pudo guardar la clave.",
     "no_values": "Escribe el porcentaje de al menos un límite.",
     "invalid_percent": "Cada porcentaje debe ser un número entero de 0 a 100.",
     "invalid_reset": "El reset debe ser futuro y caber en la duración de su límite.",
     "deletion_stopped": "No se pudo eliminar la cuenta por completo. Sigue en la lista; inténtalo de nuevo.",
-    "autostart": "Windows no aceptó el cambio."
+    "autostart": "Windows no aceptó el cambio.",
+    "cli_missing": "No se encontró la herramienta oficial de {{provider}} en este PC. Instálala e inténtalo de nuevo.",
+    "cli_outdated": "Tu herramienta de {{provider}} es muy antigua. Actualízala e inténtalo de nuevo.",
+    "sign_in_failed": "No se completó el inicio de sesión. No se guardó nada.",
+    "unprotected": "La herramienta de {{provider}} no protegió la sesión, así que Argos la borró. No se guardó nada.",
+    "account_in_use": "Ya agregaste esta cuenta de {{provider}}.",
+    "other_account": "Iniciaste sesión con otra cuenta. Usa la de esta entrada o agrega una nueva.",
+    "session_open": "No se pudo cerrar la conexión con {{provider}}. Si eliminas la cuenta de todos modos, su sesión o su configuración pueden quedar en este PC.",
+    "theProvider": "El proveedor",
+    "claude_settings": "No se pudo leer o cambiar la configuración de Claude Code. Comprueba que settings.json sea válido y que no tenga ya a Argos.",
+    "status_line_off": "Tu configuración de Claude Code desactiva todas las barras de estado (disableAllHooks).",
+    "invalid_time": "Esa hora no es válida.",
+    "invalid_plan": "Revisa el nombre, el precio y la fecha del plan.",
+    "export": "No se pudo escribir el archivo en tu carpeta Descargas.",
+    "update_failed": "No se pudo obtener la versión nueva. Argos no cambió. Prueba más tarde.",
+    "update_refused": "La versión nueva no tiene una firma válida, así que Argos no la instaló. No la instales a mano."
+  },
+  "signIn": {
+    "waiting": "Completa el inicio de sesión en tu navegador.",
+    "cancel": "Cancelar",
+    "code": "Si {{page}} pide un código, escribe este:"
+  },
+  "statusLine": {
+    "change": "Esta línea quedará en la configuración de Claude Code:",
+    "none": "Ahora no tienes barra de estado. Esta no muestra nada.",
+    "kept": "Tu barra de estado actual sigue visible: {{command}}",
+    "lost": "Claude Code ya no ejecuta Argos, así que sus valores envejecen. Alguien cambió su configuración.",
+    "reconnect": "Cambiar la configuración de nuevo"
+  },
+  "alerts": {
+    "title": "Alertas",
+    "dismiss": "Descartar alertas",
+    "count_one": "{{count}} alerta",
+    "count_many": "{{count}} alertas",
+    "count_other": "{{count}} alertas",
+    "notify": "Notificaciones de Windows",
+    "notifyHelp": "El resumen muestra las alertas aunque las desactives. En el horario de silencio no hay notificaciones.",
+    "used": "Avisar cuando un límite llegue a",
+    "percent": "{{percent}}%",
+    "resets": "Cuando se restablezca un límite que estaba casi agotado",
+    "problems": "Cuando termine una sesión o una cuenta siga fallando",
+    "quiet": "Horario de silencio",
+    "from": "Desde",
+    "to": "Hasta"
+  },
+  "notice": {
+    "used": "Usado el {{percent}}% del {{limit}}",
+    "exhausted": "Se agotó el {{limit}}",
+    "reset": "Se restableció el {{limit}}",
+    "signedOut": "Terminó su sesión. Inicia sesión de nuevo",
+    "failing": "No se puede actualizar. Abre Argos para ver por qué",
+    "several": "{{count}} alertas",
+    "more": "Y {{count}} más",
+    "limit": {
+      "hours": "límite de {{hours}} horas",
+      "minutes": "límite de {{minutes}} minutos",
+      "weekly": "límite semanal",
+      "monthly": "límite mensual",
+      "other": "límite {{label}}"
+    }
+  },
+  "tool": {
+    "path": "Programa: {{path}}",
+    "changed": "Antes, Argos ejecutaba otro programa: {{path}}. Si tú no lo cambiaste, compruébalo antes de seguir.",
+    "accept": "Conozco este cambio"
+  },
+  "advisor": {
+    "title": "Recomendación",
+    "task": "Mejor para",
+    "model": "con el modelo",
+    "anyModel": "Cualquiera",
+    "tasks": {
+      "general": "Conversación general",
+      "planning": "Planificación",
+      "implementation": "Implementación",
+      "code_review": "Revisión de código",
+      "debugging": "Depuración",
+      "research": "Investigación"
+    },
+    "nothing": "Ahora no se puede recomendar ninguna cuenta.",
+    "skipped": "No recomendada: {{account}}, {{why}}",
+    "reasons": {
+      "preferred": "Prefieres este proveedor para esta tarea.",
+      "priority": "Le diste más prioridad.",
+      "recent": "Sus valores son más recientes.",
+      "lasts": "Al ritmo actual, la otra puede agotarse antes de su reset.",
+      "more_left": "Le queda más que a tu otra cuenta de este proveedor.",
+      "sooner_reset": "Se restablece antes, así que pierdes menos al usarla."
+    },
+    "why": {
+      "paused": "en pausa",
+      "unknown": "no se sabe cuánto queda",
+      "exhausted": "agotada",
+      "reserved": "solo queda tu reserva",
+      "other_model": "no tiene un límite para ese modelo"
+    },
+    "help": "El proveedor que va primero en cada tarea. Argos recomienda con reglas fijas en este PC y nunca cambia de cuenta.",
+    "noPreference": "Sin preferencia",
+    "use": "Cuenta recomendada: {{account}}",
+    "more": "Otras opciones",
+    "whyNone": "Ver por qué"
+  },
+  "rule": {
+    "title": "Cuándo recomendarla",
+    "help": "Por debajo de la reserva, Argos deja de recomendar esta cuenta.",
+    "reserve": "Reserva (%)",
+    "priority": "Prioridad",
+    "priorities": {
+      "1": "Usar primero",
+      "2": "Normal",
+      "3": "Usar al final"
+    }
+  },
+  "plan": {
+    "title": "Plan",
+    "help": "Ningún proveedor informa esto, así que lo escribes tú. Todo es opcional.",
+    "name": "Nombre del plan",
+    "kind": "Tipo",
+    "kinds": {
+      "paid": "De pago",
+      "free": "Gratuito",
+      "student": "De estudiante"
+    },
+    "price": "Precio",
+    "currency": "Moneda (tres letras)",
+    "billing": "Se paga",
+    "billings": {
+      "monthly": "Cada mes",
+      "yearly": "Cada año"
+    },
+    "renewsOn": "Fecha de renovación",
+    "save": "Guardar",
+    "remove": "Quitar datos del plan",
+    "removed": "Quitados",
+    "badPrice": "Escribe un precio como 20 o 19,99 y una moneda como USD."
+  },
+  "insights": {
+    "limits": "Últimos 30 días",
+    "limit": "Límite",
+    "peak": "Uso máximo",
+    "exhausted": "Veces agotado",
+    "outlook": "A este ritmo (estimado)",
+    "outlookHelp": "La estimación prolonga el uso del período actual y necesita datos recientes. Cuanto más amplio el rango, menos segura es.",
+    "projection": {
+      "unknown": "Faltan datos recientes",
+      "lasts": "Alcanza hasta el reset",
+      "maybe": "Podría agotarse desde {{from}}",
+      "runsOut": "Se agota entre {{from}} y {{to}}"
+    },
+    "percent": "{{percent}}%",
+    "noHistory": "Aún no hay historial. Aparece después de la primera sincronización.",
+    "history": "Historial",
+    "step": "Agrupar por",
+    "steps": {
+      "day": "Día",
+      "week": "Semana",
+      "month": "Mes"
+    },
+    "use": "Uso",
+    "useTitle": "Uso máximo",
+    "useNote": {
+      "day": "el valor más alto, {{date}}",
+      "week": "el valor más alto, semana del {{date}}",
+      "month": "el valor más alto, {{date}}"
+    },
+    "useHelp": "Los días y las horas son los de este PC. Las horas resumen los últimos 90 días.",
+    "noData": "sin datos",
+    "hoursTitle": "Horas de uso",
+    "hoursNote": "la hora de más uso, {{percent}} del total",
+    "hour": "Hora",
+    "noHours": "Aún faltan datos para mostrar tus horas pico.",
+    "table": "Ver como tabla",
+    "calendar": "Próximos resets y renovaciones",
+    "noEvents": "No se conoce ningún reset ni renovación en el próximo mes.",
+    "about": "~{{time}}",
+    "renewal": "Se renueva el plan",
+    "plans": "Gastos",
+    "noPlans": "Escribe el plan y el precio de cada cuenta en su página para ver cuánto gastas.",
+    "renews": "Se renueva",
+    "level": "Uso máximo, 30 días",
+    "levelHelp": "El uso es del límite más largo de cada cuenta. Un valor bajo indica que aprovechas poco lo que pagas.",
+    "per": {
+      "monthly": "{{price}} al mes",
+      "yearly": "{{price}} al año"
+    },
+    "total": "Total: {{monthly}} al mes, {{yearly}} al año",
+    "export": "Exportar",
+    "exportHelp": "Escribe el historial diario en tu carpeta Descargas. Las cuentas aparecen como proveedor y número, sin los nombres que elegiste.",
+    "formats": {
+      "csv": "Exportar CSV",
+      "json": "Exportar JSON"
+    },
+    "exported": "Guardado en {{path}}",
+    "times_one": "agotado {{count}} vez",
+    "times_other": "agotado {{count}} veces",
+    "times_many": "agotado {{count}} veces",
+    "never": "Nunca",
+    "timesOnly_one": "{{count}} vez",
+    "timesOnly_many": "{{count}} veces",
+    "timesOnly_other": "{{count}} veces",
+    "soon": "en {{duration}}"
   }
 }

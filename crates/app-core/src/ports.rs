@@ -1,9 +1,9 @@
 use std::{future::Future, io, path::PathBuf};
 
-use core_domain::{AccountId, Alias, ProviderId, QuotaMeasurement};
-use time::UtcDateTime;
+use core_domain::{AccountId, Alias, ProviderId, QuotaMeasurement, WindowKey};
+use time::{Date, UtcDateTime};
 
-use crate::{Secret, SecretRef};
+use crate::{AccountRule, Alert, DailyUse, Sample, Secret, SecretRef, Subscription};
 
 /// An account that the user added. It never holds a credential.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -145,6 +145,13 @@ pub trait AccountRepository {
         id: AccountId,
         changes: &AccountChanges,
     ) -> impl Future<Output = Result<(), StoreError>> + Send;
+    /// Records who an account belongs to. [`StoreError::Duplicate`] when another account of the provider
+    /// already belongs to the same one.
+    fn set_identity(
+        &self,
+        id: AccountId,
+        hash: &str,
+    ) -> impl Future<Output = Result<(), StoreError>> + Send;
     /// Deletes an account and everything recorded about it.
     fn delete_account(&self, id: AccountId) -> impl Future<Output = Result<(), StoreError>> + Send;
 }
@@ -183,6 +190,70 @@ pub trait QuotaRepository {
         &self,
         cutoff: UtcDateTime,
     ) -> impl Future<Output = Result<u64, StoreError>> + Send;
+}
+
+/// Reads what was recorded about each limit.
+pub trait HistoryRepository {
+    /// Highest use of every limit in each day since `day`, oldest first. Days without values are missing.
+    fn daily_use(
+        &self,
+        since: Date,
+    ) -> impl Future<Output = Result<Vec<DailyUse>, StoreError>> + Send;
+    /// Values of one limit observed since a moment, oldest first. Unknown values are missing.
+    fn samples(
+        &self,
+        id: AccountId,
+        window: &WindowKey,
+        since: UtcDateTime,
+    ) -> impl Future<Output = Result<Vec<Sample>, StoreError>> + Send;
+}
+
+/// Stores what the user tells about the plan and the use of each account.
+pub trait PlanRepository {
+    /// Every subscription that the user described.
+    fn subscriptions(
+        &self,
+    ) -> impl Future<Output = Result<Vec<(AccountId, Subscription)>, StoreError>> + Send;
+    /// Replaces the subscription of an account, or removes it.
+    fn set_subscription(
+        &self,
+        id: AccountId,
+        subscription: Option<&Subscription>,
+    ) -> impl Future<Output = Result<(), StoreError>> + Send;
+    /// Every rule that the user set.
+    fn rules(
+        &self,
+    ) -> impl Future<Output = Result<Vec<(AccountId, AccountRule)>, StoreError>> + Send;
+    /// Replaces the rule of an account.
+    fn set_rule(
+        &self,
+        id: AccountId,
+        rule: AccountRule,
+    ) -> impl Future<Output = Result<(), StoreError>> + Send;
+}
+
+/// Stores what was told to the user.
+pub trait AlertRepository {
+    /// Records new alerts. One that is already recorded for the same period is ignored.
+    fn record_alerts(
+        &self,
+        alerts: &[Alert],
+    ) -> impl Future<Output = Result<(), StoreError>> + Send;
+    /// Alerts raised since a moment, newest first.
+    fn alerts_since(
+        &self,
+        since: UtcDateTime,
+    ) -> impl Future<Output = Result<Vec<Alert>, StoreError>> + Send;
+    /// Marks as seen every alert raised until a moment.
+    fn dismiss_alerts(
+        &self,
+        until: UtcDateTime,
+    ) -> impl Future<Output = Result<(), StoreError>> + Send;
+    /// Deletes the alerts raised before `cutoff`.
+    fn prune_alerts(
+        &self,
+        cutoff: UtcDateTime,
+    ) -> impl Future<Output = Result<(), StoreError>> + Send;
 }
 
 /// Stores preferences as text. Validation belongs to the use case that owns each key.

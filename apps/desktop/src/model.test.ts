@@ -2,50 +2,55 @@ import { describe, expect, it } from "vitest";
 
 import { SAMPLE } from "../dev/sample";
 import type { AccountView } from "./generated/AccountView";
-import { nextResets, usableNow } from "./model";
+import type { WindowName } from "./generated/WindowName";
+import { limitColumns, statusOf } from "./model";
 
-const NOW = Date.UTC(2026, 0, 1);
-
-function account(id: string, left: number | null, resetIn: number | null): AccountView {
-  const template = SAMPLE(NOW)[0]?.accounts[0];
+function account(id: string, names: WindowName[]): AccountView {
+  const template = SAMPLE(0)[0];
   if (!template) throw new Error("the sample has an account");
-  const reset = resetIn === null ? null : { at: NOW + resetIn, approximate: false };
-  return {
-    ...template,
-    id,
-    windows: [{ id: "w", name: { kind: "weekly" }, left, reset, notStarted: false }],
-    summary: { left, window: "w", resetsAt: null, incomplete: false },
-  };
+  const windows = names.map((name, index) => ({
+    id: `${id}${String(index)}`,
+    name,
+    left: 50,
+    reset: null,
+    notStarted: false,
+    group: null,
+  }));
+  return { ...template, id, windows };
 }
 
-const ids = (accounts: AccountView[]) => accounts.map(({ id }) => id);
-
-describe("usableNow", () => {
-  it("gives the first account of each provider and never compares providers", () => {
-    const other = { ...account("c", 5, null), provider: "manual" };
-    expect(ids(usableNow([account("a", 40, null), account("b", 90, null), other]))).toEqual([
-      "a",
-      "c",
+describe("limitColumns", () => {
+  it("puts equal limits in the same column, shortest first", () => {
+    const accounts = [
+      account("a", [{ kind: "monthly" }, { kind: "rolling", minutes: 300 }]),
+      account("b", [{ kind: "rolling", minutes: 300 }]),
+    ];
+    const columns = limitColumns(accounts);
+    expect(columns.map(({ kind, minutes }) => [kind, minutes])).toEqual([
+      ["rolling", 300],
+      ["monthly", 0],
+    ]);
+    expect(columns.map(({ of }) => accounts.map((a) => of(a).map(({ id }) => id)))).toEqual([
+      [["a1"], ["b0"]],
+      [["a0"], []],
     ]);
   });
 
-  it("leaves out paused, used up and unknown accounts", () => {
-    expect(usableNow([{ ...account("a", 40, null), paused: true }])).toEqual([]);
-    expect(usableNow([account("a", 0, null)])).toEqual([]);
-    expect(usableNow([account("a", null, null)])).toEqual([]);
+  it("does not name one length when they are different", () => {
+    const names: WindowName[] = [
+      { kind: "rolling", minutes: 300 },
+      { kind: "rolling", minutes: 60 },
+    ];
+    expect(limitColumns([account("a", names)]).map(({ minutes }) => minutes)).toEqual([undefined]);
   });
 });
 
-describe("nextResets", () => {
-  it("sorts the resets that give something back", () => {
-    const accounts = [
-      account("late", 50, 2000),
-      account("soon", 0, 1000),
-      account("past", 50, -1),
-      account("full", 100, 10),
-      account("unknown", null, 10),
-      account("no reset", 50, null),
-    ];
-    expect(nextResets(accounts, NOW).map(({ account: { id } }) => id)).toEqual(["soon", "late"]);
-  });
+it("never puts an unknown value with the available ones", () => {
+  expect([100, 25, 10, 0, null].map(statusOf)).toEqual([
+    "available",
+    "low",
+    "low",
+    "exhausted",
+    "unknown",
+  ]);
 });

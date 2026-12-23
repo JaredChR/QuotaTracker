@@ -1,24 +1,25 @@
 // Opens a release build and checks the real webview: content, IPC, CSP and blocked commands.
-// Usage: node scripts/smoke-packaged.mjs <path to cupo-desktop.exe> [screenshot.png | --start-only]
+// Usage: node scripts/smoke-packaged.mjs <path to argos-desktop.exe> [screenshot.png | --start-only]
 // --start-only checks that the app starts its webview and stays open. CI uses it because the debugging
 // port does not answer on GitHub's Windows runners; the full check runs locally before each release.
 import { spawn, spawnSync } from "node:child_process";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
 const [exe, option] = process.argv.slice(2);
+const { version } = JSON.parse(readFileSync(new URL("../apps/desktop/package.json", import.meta.url), "utf8"));
 const startOnly = option === "--start-only";
 const screenshot = startOnly ? undefined : option;
 const port = 9333;
-const data = mkdtempSync(path.join(tmpdir(), "cupo-smoke-"));
+const data = mkdtempSync(path.join(tmpdir(), "argos-smoke-"));
 const app = spawn(exe, [], {
   env: {
     ...process.env,
     WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${port}`,
     WEBVIEW2_USER_DATA_FOLDER: path.join(data, "webview"),
     // Never the data of the user.
-    CUPO_DATA_DIR: data,
+    ARGOS_DATA_DIR: data,
   },
 });
 let stage = "waiting for the webview";
@@ -82,12 +83,16 @@ const settle = (promise) =>
   `Promise.race([${promise}.then(() => "allowed", () => "blocked"), new Promise(r => setTimeout(r, 3000, "blocked"))])`;
 
 stage = "checking the page";
-await new Promise((r) => setTimeout(r, 2500));
-const text = await evaluate("document.body.innerText");
+// The version is the last thing to arrive. A cold start can need several seconds.
+let text = "";
+for (let i = 0; i < 100 && !text.includes(version); i++) {
+  await new Promise((r) => setTimeout(r, 200));
+  text = String(await evaluate("document.body?.innerText"));
+}
 const checks = {
   "page has a heading": await evaluate("document.querySelector('h1')?.innerText.length > 0"),
-  "version arrived through IPC": /0\.0\.0/.test(text),
-  "styles are applied": await evaluate("getComputedStyle(document.querySelector('main')).display === 'flex'"),
+  "version arrived through IPC": text.includes(version),
+  "styles are applied": await evaluate("getComputedStyle(document.body).fontSize === '13px'"),
   "nothing overflows the window": await evaluate("document.documentElement.scrollHeight <= innerHeight"),
   "the theme follows the preference": await evaluate(`(async () => {
     const color = async (theme) => {
@@ -96,7 +101,15 @@ const checks = {
       return getComputedStyle(document.body).backgroundColor;
     };
     const [light, dark] = [await color("light"), await color("dark")];
-    return light === "rgb(244, 247, 245)" && dark === "rgb(7, 10, 8)";
+    return light === "rgb(252, 252, 253)" && dark === "rgb(33, 34, 38)";
+  })()`),
+  "the window buttons maximize and restore": await evaluate(`(async () => {
+    const press = async (index) => {
+      document.querySelectorAll("[data-window-buttons] button")[index].click();
+      await new Promise((r) => setTimeout(r, 600));
+      return window.__TAURI_INTERNALS__.invoke("plugin:window|is_maximized", { label: "main" });
+    };
+    return (await press(1)) === true && (await press(1)) === false;
   })()`),
   "invalid preferences are refused":
     (await evaluate(
@@ -114,7 +127,7 @@ const checks = {
     const values = [{ limit: "weekly", percentLeft: 60, resetsAt: null }];
     const id = await invoke("add_manual_account", { provider: "manual", alias: "Smoke", values });
     const added = await shown(true);
-    await invoke("delete_account", { id });
+    await invoke("delete_account", { id, anyway: false });
     return added && (await shown(false));
   })()`),
   "typed values are refused for an automatic provider":
@@ -138,4 +151,5 @@ if (screenshot) {
   const { data } = await call("Page.captureScreenshot");
   writeFileSync(screenshot, Buffer.from(data, "base64"));
 }
-stop(Object.values(checks).every(Boolean) ? 0 : 1);
+// A failed command answers with its error, which is not `false`.
+stop(Object.values(checks).every((passed) => passed === true) ? 0 : 1);

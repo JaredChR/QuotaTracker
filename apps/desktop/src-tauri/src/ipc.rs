@@ -94,9 +94,35 @@ pub(crate) enum CommandError {
     NoValues,
     InvalidPercent,
     InvalidReset,
+    InvalidTime,
+    /// The settings of Claude Code could not be read or changed.
+    ClaudeSettings,
+    /// The settings of Claude Code turn the status line off.
+    StatusLineOff,
+    /// The official CLI is not installed.
+    CliMissing,
+    CliOutdated,
+    /// The sign-in in the browser was not completed.
+    SignInFailed,
+    /// The CLI did not protect the session, so it was closed.
+    Unprotected,
+    /// Another account already belongs to the person who signed in.
+    AccountInUse,
+    /// Someone else signed in to an existing account.
+    OtherAccount,
+    /// The provider session could not be closed, so nothing was deleted yet.
+    SessionOpen,
     /// The account is still listed, so the user can try again.
     DeletionStopped,
     Autostart,
+    /// The plan has a wrong text, price or date.
+    InvalidPlan,
+    /// The file could not be written.
+    Export,
+    /// The new version could not be found, downloaded or started.
+    UpdateFailed,
+    /// The new version is not signed by the owner, or comes from somewhere else.
+    UpdateRefused,
 }
 
 fn storage_state(storage: &Storage) -> StorageState {
@@ -145,7 +171,7 @@ fn made_at(backup: &Path) -> Option<i64> {
     let seconds: i64 = backup
         .file_stem()?
         .to_str()?
-        .strip_prefix("cupo-")?
+        .strip_prefix("argos-")?
         .parse()
         .ok()?;
     seconds.checked_mul(1000)
@@ -263,7 +289,7 @@ mod tests {
     #[test]
     fn the_date_of_a_backup_is_in_its_name() {
         assert_eq!(
-            made_at(Path::new("x/cupo-000000000012.sqlite")),
+            made_at(Path::new("x/argos-000000000012.sqlite")),
             Some(12_000)
         );
         assert_eq!(made_at(Path::new("x/other.sqlite")), None);

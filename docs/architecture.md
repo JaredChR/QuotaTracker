@@ -1,6 +1,6 @@
 # Architecture
 
-Status: approved at Gate 2 (2026-12-21). Product name "Cupo" is provisional.
+Status: approved at Gate 2 (2026-12-21). Product name "Argos" is provisional.
 
 ## Goals and constraints
 
@@ -27,7 +27,7 @@ flowchart LR
 | Crate | Responsibility | May depend on |
 |---|---|---|
 | `core-domain` | Types, invariants, reset and staleness rules. No I/O, no async, no clock access | nothing internal |
-| `app-core` | Use cases, scheduler, retry, circuit breaker, alert rules, port traits | `core-domain` |
+| `app-core` | Use cases, scheduler, retry, circuit breaker, alert rules, projection, advisor, port traits | `core-domain` |
 | `storage` | SQLx repositories, migrations, retention, profile directories | `core-domain`, `app-core` ports |
 | `secrets` | OS credential store and native prompt. Uses `unsafe` (ADR-0011) | `app-core` ports |
 | `cli-runner` | Safe execution of official CLIs, over pipes. Uses `unsafe` for Job Objects (ADR-0011) | nothing internal |
@@ -121,7 +121,8 @@ An adapter receives only its own `Account`.
    ends with the execution, even if this app crashes.
 5. `CREATE_NO_WINDOW`; the working directory is an empty app-owned folder.
 6. Total deadline 45 s, not counting the wait for the turn; output capped at 1 MiB; one CLI at a time.
-7. Pipes only; no pseudoconsole. The error output is discarded. ANSI sequences can be removed before parsing.
+7. Pipes only; no pseudoconsole. Of the error output, only the first 64 KiB are kept, to tell the causes of a
+   failure apart; they are never logged or shown. ANSI sequences can be removed before parsing.
 
 Two forms: `run` for one answer (`agy usage --json`) and `open` for a conversation by lines
 (`codex app-server`).
@@ -153,25 +154,53 @@ for `codex` 0.175.0 (0.8 s), `copilot` 1.0.103 (2.4 s) and `agy` 1.6.1 (8.2 s), 
 | Area | Commands |
 |---|---|
 | Overview | `list_overview`, `sync_accounts` (one or all), `set_monitoring_paused` |
-| Accounts | `connect_with_key`, `replace_key`, `add_manual_account`, `record_manual`, `update_account`, `delete_account` |
+| Accounts | `connect_with_key`, `replace_key`, `connect_with_browser`, `connect_local`, `status_line_change`, `reconnect_status_line`, `get_tool`, `accept_tool`, `sign_in_again`, `cancel_sign_in`, `add_manual_account`, `record_manual`, `update_account`, `delete_account` |
+| Alerts | `get_alert_settings`, `set_alert_settings`, `dismiss_alerts` |
+| Insights | `list_limits`, `limit_history`, `recommend`, `get_advisor`, `set_advisor`, `list_plans`, `set_subscription`, `set_account_rule`, `export_history` |
 | App | `app_info`, `get_preferences`, `set_preferences`, `get_autostart`, `set_autostart`, `repair_storage`, `open_dashboard`, `hide_popover` |
+| Updates | `get_updates`, `set_automatic_updates`, `check_updates`, `install_update` |
 
-Event: `overview_changed`, without data. The page then calls `list_overview`, and also once a minute. Phase 9 adds
-the alerts.
+The main window has no frame of Windows. Its page draws the title bar and may only use these commands of the Tauri window
+plugin: `start_dragging`, `internal_toggle_maximize`, `toggle_maximize`, `is_maximized`, `minimize` and `close`.
 
-`connect_with_key` and `replace_key` do not receive a key: Rust opens the Windows prompt. Commands fail with a code,
+Events: `update_changed` and `overview_changed`, without data. After the second, the page calls
+`list_overview`, and also once a minute.
+
+`connect_with_key` and `replace_key` do not receive a key: Rust opens the Windows prompt. `connect_with_browser` and
+`sign_in_again` open the page of the provider and wait until the official CLI has a session; the event `sign_in_code`
+gives the page the code that GitHub asks for. `connect_local` uses a tool that already has its account, Claude Code or
+`agy`, and `status_line_change` shows first what it would change for Claude. Commands fail with a code,
 never with a message or a detail, and the page translates it.
 
 Inputs are validated for type, length and existing IDs before reaching `app-core`. Outputs are
 dedicated DTOs; types that hold secrets do not implement `Serialize`. TypeScript types are generated
 from Rust and CI fails if they are out of date.
 
+## Alerts
+
+`app-core` decides what is new from the stored values and the earlier alerts. The desktop app asks 20 seconds after a
+change and once a minute, records the news, shows one Windows notification, and lists in the overview what is still
+true and not dismissed. Rules and reasons: ADR-0016.
+
 ## Windows and lifecycle
 
 - Tray process runs without a webview. The popover and dashboard are created on demand; the
-  dashboard is destroyed on close, the popover after 60 s hidden.
+  dashboard is destroyed on close, the popover after 60 s hidden or when the
+  dashboard opens.
 - Single instance; a second launch focuses the dashboard.
 - Autostart is optional and off by default.
+
+## Installer
+
+`node scripts/build-installer.mjs` builds the app, the status line program and the list of licences, and joins them in an
+NSIS installer for the current user. The uninstaller first runs the app with `--uninstall`, which takes it out of the
+settings of Claude Code. If the user also deletes the data, `--delete-data` closes each session and deletes each
+credential. An update does neither.
+
+## Updates
+
+Off until the user accepts them. `updates.rs` asks GitHub once a day, or after a click, and decides which addresses are
+allowed; the plugin checks the signature and starts the installer. Reasons: ADR-0017. Releases: `docs/releasing.md`.
 
 ## Time
 
@@ -183,15 +212,15 @@ zone. Durations are computed from UTC instants, so daylight saving changes canno
 Spike: empty Tauri 2.13.1 release build, one run, 2026-12-21. It is a floor, not a forecast.
 Phases 6 and 7: release build without accounts, `scripts/smoke-shell.ps1`, one run each, 2026-12-21 and 2026-12-22.
 
-| Metric | Budget | Spike | Phase 6 | Phase 7 |
-|---|---|---|---|---|
-| Tray only, working set | < 50 MB | 20.6 MB | 15.7 MB | 17.3 MB |
-| Dashboard open, private memory of the process tree | < 250 MB | 150.7 MB | 235 MB, with the popover hidden but still loaded | 224 MB, same case |
-| Idle CPU | < 0.5% average | 0.000% over 10 s | 0% of one core over 8 s | 0% |
-| Cold start to tray ready | < 1.5 s | not measured | 0.15 s | 0.19 s |
-| Installer | < 15 MB | 1.9 MB for the empty Phase 1 app | not measured | not measured |
-| UI interaction | < 100 ms | not applicable | not measured |
-| Database after one year | < 50 MB | 18.4 MB, synthetic worst case | unchanged |
+| Metric | Budget | Spike | Phase 6 | Phase 7 | Phase 10 | New design |
+|---|---|---|---|---|---|---|
+| Tray only, working set | < 50 MB | 20.6 MB | 15.7 MB | 17.3 MB | 17.6 MB | 17.9 MB |
+| Dashboard open, private memory of the process tree | < 250 MB | 150.7 MB | 235 MB, with the popover hidden but still loaded | 224 MB, same case | 225 MB, same case | 205-218.5 MB in three runs, with the popover closed (211-221 MB before the list design) |
+| Idle CPU | < 0.5% average | 0.000% over 10 s | 0% of one core over 8 s | 0% | 0% | 0% |
+| Cold start to tray ready | < 1.5 s | not measured | 0.15 s | 0.19 s | not repeated | 0.15 s |
+| Installer | < 15 MB | 1.9 MB for the empty Phase 1 app | not measured | not measured | 4.8 MB; 5.2 MB with the updater | 5.2 MB |
+| UI interaction | < 100 ms | not applicable | not measured | not measured | not measured | not measured |
+| Database after one year | < 50 MB | 18.4 MB, synthetic worst case | unchanged | unchanged | unchanged | unchanged |
 
 The dashboard budget uses **private memory**. Adding the working sets of all seven processes gave
 334.4 MB because pages shared by WebView2 are counted several times. CLI processes during a sync are

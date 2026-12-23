@@ -43,7 +43,7 @@ impl Endpoint {
             .referer(false)
             .connect_timeout(CONNECT_TIMEOUT)
             .timeout(TOTAL_TIMEOUT)
-            .user_agent(concat!("cupo/", env!("CARGO_PKG_VERSION")))
+            .user_agent(concat!("argos/", env!("CARGO_PKG_VERSION")))
             .build()
             .map_err(|_| SyncErrorKind::Internal)?;
         Ok(Self { client, url })
@@ -223,7 +223,7 @@ pub(crate) mod tests {
             .filter(|l| !l.is_empty() && !l.starts_with("host:"))
             .collect();
         lines.sort_unstable();
-        let agent = format!("user-agent: cupo/{}", env!("CARGO_PKG_VERSION"));
+        let agent = format!("user-agent: argos/{}", env!("CARGO_PKG_VERSION"));
         assert_eq!(
             lines,
             [

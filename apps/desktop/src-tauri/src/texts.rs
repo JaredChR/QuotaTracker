@@ -9,6 +9,8 @@ use crate::preferences::Locale;
 pub(crate) struct Texts {
     pub(crate) tray: Tray,
     pub(crate) prompt: Prompt,
+    pub(crate) provider: Provider,
+    pub(crate) notice: Notice,
 }
 
 /// Texts of the tray icon.
@@ -23,6 +25,36 @@ pub(crate) struct Tray {
 #[serde(rename_all = "camelCase")]
 pub(crate) struct Prompt {
     pub(crate) opencode_go: String,
+}
+
+/// Names of providers.
+#[derive(Debug, Deserialize)]
+pub(crate) struct Provider {
+    pub(crate) other: String,
+}
+
+/// Sentences about what happened. The overview uses them too.
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct Notice {
+    pub(crate) used: String,
+    pub(crate) exhausted: String,
+    pub(crate) reset: String,
+    pub(crate) signed_out: String,
+    pub(crate) failing: String,
+    pub(crate) several: String,
+    pub(crate) more: String,
+    pub(crate) limit: LimitName,
+}
+
+/// Names of limits inside a sentence.
+#[derive(Debug, Deserialize)]
+pub(crate) struct LimitName {
+    pub(crate) hours: String,
+    pub(crate) minutes: String,
+    pub(crate) weekly: String,
+    pub(crate) monthly: String,
+    pub(crate) other: String,
 }
 
 /// The texts for one language.

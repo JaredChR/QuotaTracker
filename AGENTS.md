@@ -1,6 +1,6 @@
 # Instructions for agents
 
-Current stage: **implementation, Phase 7 of `docs/implementation-plan.md`.** The owner reviews each phase
+Current stage: **implementation, Phase 11 of `docs/implementation-plan.md`.** The owner reviews each phase
 before the next one starts.
 Speak Spanish with the owner. Code, commits and technical docs are in English. UI strings are en/es.
 
@@ -39,9 +39,9 @@ pnpm --dir apps/desktop lint
 pnpm --dir apps/desktop typecheck
 pnpm --dir apps/desktop test
 pnpm --dir apps/desktop tauri dev
-pnpm --dir apps/desktop tauri build
-node scripts/smoke-packaged.mjs target/release/cupo-desktop.exe
-pwsh scripts/smoke-shell.ps1 target/release/cupo-desktop.exe
+node scripts/build-installer.mjs
+node scripts/smoke-packaged.mjs target/release/argos-desktop.exe
+pwsh scripts/smoke-shell.ps1 target/release/argos-desktop.exe
 ```
 
 After changing a query or a migration, update the offline metadata (needs `sqlx-cli` and a `DATABASE_URL` that

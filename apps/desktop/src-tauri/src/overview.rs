@@ -1,17 +1,33 @@
 //! What the windows show: every account with its limits, ready to draw.
 
 use app_core::{
-    Account, AccountRepository, QuotaRepository, StoreError, SyncErrorKind, SyncStatus,
+    Account, AccountRepository, Alert, AlertKind, AlertRepository, QuotaRepository, StoreError,
+    SyncErrorKind, SyncStatus,
 };
 use core_domain::{
     Amount, Availability, Freshness, Known, QuotaMeasurement, Reading, Reset, ResetPrecision,
-    Scope, SourceClass, UnknownReason, WindowKind, rank, summarize,
+    Scope, SourceClass, UnknownReason, WindowKey, WindowKind, rank, summarize,
 };
 use serde::Serialize;
 use time::UtcDateTime;
 
+use crate::alerts;
+
 /// Providers whose values the user types. `manual` is any provider without its own entry.
 pub(crate) const MANUAL_PROVIDERS: [&str; 2] = ["gemini-web", "manual"];
+
+/// Name of a provider, which is not translated. The page has the same list in `model.ts`.
+pub(crate) fn provider_name(provider: &str) -> Option<&'static str> {
+    match provider {
+        "anthropic-claude" => Some("Claude"),
+        "openai-codex" => Some("Codex"),
+        "github-copilot" => Some("GitHub Copilot"),
+        "google-antigravity" => Some("Antigravity"),
+        "opencode-go" => Some("OpenCode Go"),
+        "gemini-web" => Some("Gemini"),
+        _ => None,
+    }
+}
 
 /// Every account, the best one of each provider first.
 #[derive(Debug, Serialize)]
@@ -25,6 +41,75 @@ pub(crate) struct Overview {
     pub(crate) accounts: Vec<AccountView>,
     /// The user paused every scheduled sync.
     pub(crate) paused: bool,
+    /// What happened and was not dismissed yet, newest first.
+    pub(crate) alerts: Vec<AlertView>,
+}
+
+/// Something to tell about an account.
+#[derive(Debug, PartialEq, Serialize)]
+#[cfg_attr(
+    test,
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../src/generated/")
+)]
+pub(crate) struct AlertView {
+    /// Identifier of the account.
+    account: String,
+    kind: AlertName,
+    /// Percentage of use that was reached.
+    percent: Option<u8>,
+    /// The limit, unless it is about the whole account.
+    limit: Option<WindowName>,
+    group: Option<String>,
+    #[serde(skip)]
+    #[cfg_attr(test, ts(skip))]
+    window: Option<WindowKey>,
+    #[cfg_attr(test, ts(type = "number"))]
+    at: i64,
+}
+
+/// What happened.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[cfg_attr(
+    test,
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../src/generated/")
+)]
+#[serde(rename_all = "camelCase")]
+pub(crate) enum AlertName {
+    Used,
+    Exhausted,
+    Reset,
+    SignedOut,
+    Failing,
+}
+
+impl AlertView {
+    pub(crate) fn new(alert: &Alert, limit: Option<&QuotaMeasurement>) -> Self {
+        Self {
+            account: alert.account_id.to_string(),
+            kind: match alert.kind {
+                AlertKind::Used(100) => AlertName::Exhausted,
+                AlertKind::Used(_) | AlertKind::Low => AlertName::Used,
+                AlertKind::Reset => AlertName::Reset,
+                AlertKind::SignedOut => AlertName::SignedOut,
+                AlertKind::Failing => AlertName::Failing,
+            },
+            percent: match alert.kind {
+                AlertKind::Used(percent) => Some(percent),
+                _ => None,
+            },
+            limit: limit.map(name),
+            group: limit.and_then(group),
+            window: alert.window.clone(),
+            at: milliseconds(alert.raised_at),
+        }
+    }
+
+    /// Whether this newer view makes an alert old: it is about the same thing.
+    pub(crate) fn replaces(&self, older: &Alert) -> bool {
+        self.account == older.account_id.to_string() && self.window == older.window
+    }
 }
 
 /// One account. Times are Unix milliseconds.
@@ -84,6 +169,8 @@ pub(crate) struct SummaryView {
 pub(crate) struct QuotaView {
     id: String,
     name: WindowName,
+    /// The models that share this limit, when it is not for all of them.
+    group: Option<String>,
     /// Percentage left. `null` is unknown and must never be shown as a number.
     left: Option<f64>,
     reset: Option<ResetView>,
@@ -195,7 +282,7 @@ pub(crate) async fn read<S>(
     now: UtcDateTime,
 ) -> Result<Overview, StoreError>
 where
-    S: AccountRepository + QuotaRepository,
+    S: AccountRepository + AlertRepository + QuotaRepository,
 {
     let measurements = store.latest_measurements().await?;
     let mut accounts = Vec::new();
@@ -222,6 +309,7 @@ where
             .map(|(_, summary, account, own, status)| view(&account, &summary, &own, status, now))
             .collect(),
         paused,
+        alerts: alerts::pending(store, now).await?,
     })
 }
 
@@ -286,6 +374,7 @@ fn quota(m: &QuotaMeasurement, now: UtcDateTime) -> QuotaView {
     QuotaView {
         id: m.window().key.as_str().to_owned(),
         name: name(m),
+        group: group(m),
         left,
         reset: m.reset().known().map(|reset: &Reset| ResetView {
             at: milliseconds(reset.at),
@@ -295,17 +384,24 @@ fn quota(m: &QuotaMeasurement, now: UtcDateTime) -> QuotaView {
     }
 }
 
-fn name(m: &QuotaMeasurement) -> WindowName {
-    match (&m.window().scope, m.window().kind) {
-        (Scope::ModelGroup(label), _) => WindowName::Other {
-            label: label.clone(),
-        },
-        (Scope::Product, WindowKind::Rolling { minutes }) => WindowName::Rolling { minutes },
-        (Scope::Product, WindowKind::Weekly) => WindowName::Weekly,
-        (Scope::Product, WindowKind::Monthly) => WindowName::Monthly,
-        (Scope::Product, WindowKind::Other) => WindowName::Other {
-            label: m.window().key.as_str().to_owned(),
-        },
+pub(crate) fn group(m: &QuotaMeasurement) -> Option<String> {
+    match &m.window().scope {
+        Scope::Product => None,
+        Scope::ModelGroup(name) => Some(name.clone()),
+    }
+}
+
+pub(crate) fn name(m: &QuotaMeasurement) -> WindowName {
+    match m.window().kind {
+        WindowKind::Rolling { minutes } => WindowName::Rolling { minutes },
+        WindowKind::Weekly => WindowName::Weekly,
+        WindowKind::Monthly => WindowName::Monthly,
+        WindowKind::Other => {
+            let key = m.window().key.as_str();
+            WindowName::Other {
+                label: key.rsplit('/').next().unwrap_or(key).to_owned(),
+            }
+        }
     }
 }
 
@@ -328,11 +424,11 @@ fn is_old_unknown(m: &QuotaMeasurement, now: UtcDateTime) -> bool {
 }
 
 #[allow(clippy::cast_precision_loss)] // At most 100 million, which an f64 holds exactly.
-fn percent(amount: Amount) -> f64 {
+pub(crate) fn percent(amount: Amount) -> f64 {
     amount.micros() as f64 / 1_000_000.0
 }
 
-fn milliseconds(at: UtcDateTime) -> i64 {
+pub(crate) fn milliseconds(at: UtcDateTime) -> i64 {
     at.unix_timestamp() * 1000
 }
 

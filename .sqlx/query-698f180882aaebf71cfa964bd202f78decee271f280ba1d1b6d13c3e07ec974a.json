@@ -1,0 +1,86 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT a.account_id, w.window_key AS \"window_key?\", a.kind, a.raised_at, a.seen_at, a.cycle_ends_at\n             FROM alert_event a LEFT JOIN quota_window w ON w.id = a.window_id\n             WHERE a.raised_at >= ? ORDER BY a.raised_at DESC, a.id DESC",
+  "describe": {
+    "columns": [
+      {
+        "name": "account_id",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "alert_event",
+            "name": "account_id"
+          }
+        }
+      },
+      {
+        "name": "window_key?",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "quota_window",
+            "name": "window_key"
+          }
+        }
+      },
+      {
+        "name": "kind",
+        "ordinal": 2,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "alert_event",
+            "name": "kind"
+          }
+        }
+      },
+      {
+        "name": "raised_at",
+        "ordinal": 3,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "alert_event",
+            "name": "raised_at"
+          }
+        }
+      },
+      {
+        "name": "seen_at",
+        "ordinal": 4,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "alert_event",
+            "name": "seen_at"
+          }
+        }
+      },
+      {
+        "name": "cycle_ends_at",
+        "ordinal": 5,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "alert_event",
+            "name": "cycle_ends_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      true,
+      false,
+      false,
+      true,
+      true
+    ]
+  },
+  "hash": "698f180882aaebf71cfa964bd202f78decee271f280ba1d1b6d13c3e07ec974a"
+}

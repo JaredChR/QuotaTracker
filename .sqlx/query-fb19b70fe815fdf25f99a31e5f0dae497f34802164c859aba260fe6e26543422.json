@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO subscription (account_id, plan, kind, price_minor, currency, billing, renews_on)\n                     VALUES (?, ?, ?, ?, ?, ?, ?)\n                     ON CONFLICT (account_id) DO UPDATE SET plan = excluded.plan, kind = excluded.kind,\n                       price_minor = excluded.price_minor, currency = excluded.currency,\n                       billing = excluded.billing, renews_on = excluded.renews_on",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 7
+    },
+    "nullable": []
+  },
+  "hash": "fb19b70fe815fdf25f99a31e5f0dae497f34802164c859aba260fe6e26543422"
+}

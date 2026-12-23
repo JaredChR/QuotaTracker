@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE alert_event SET seen_at = ?1 WHERE seen_at IS NULL AND raised_at <= ?1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": []
+  },
+  "hash": "09dee9b6c709ab157f9b684cac40d141f5edc10637c805c7744eff3005fc9a98"
+}

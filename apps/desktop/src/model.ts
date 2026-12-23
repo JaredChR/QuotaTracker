@@ -1,4 +1,6 @@
 import type { AccountView } from "./generated/AccountView";
+import type { QuotaView } from "./generated/QuotaView";
+import type { WindowName } from "./generated/WindowName";
 
 export type Level = "ok" | "warn" | "critical" | "exhausted" | "unknown";
 
@@ -10,44 +12,74 @@ export function levelOf(left: number | null): Level {
   return "ok";
 }
 
+/** Providers that update alone, with the way in which each one connects. */
+const CONNECTIONS = {
+  "anthropic-claude": "status_line",
+  "openai-codex": "browser",
+  "github-copilot": "browser",
+  "google-antigravity": "existing",
+  "opencode-go": "key",
+} as const;
+export type Automatic = keyof typeof CONNECTIONS;
+export type Connection = (typeof CONNECTIONS)[Automatic] | "manual";
+
+export const automatic = (provider: string): Automatic | "manual" =>
+  Object.hasOwn(CONNECTIONS, provider) ? (provider as Automatic) : "manual";
+
+export function connectionOf(provider: string): Connection {
+  const known = automatic(provider);
+  return known === "manual" ? known : CONNECTIONS[known];
+}
+
 /** Names of products, which are not translated. The last one is any other provider. */
 const PROVIDER_NAMES: Record<string, string> = {
+  "anthropic-claude": "Claude",
+  "openai-codex": "Codex",
+  "github-copilot": "GitHub Copilot",
+  "google-antigravity": "Antigravity",
   "opencode-go": "OpenCode Go",
   "gemini-web": "Gemini",
 };
+export const PROVIDERS = Object.keys(PROVIDER_NAMES);
 
 /** `undefined` for the accounts of a provider without its own entry. */
 export const providerName = (provider: string): string | undefined => PROVIDER_NAMES[provider];
 
-/** Accounts by provider, in the order in which the core sorted them. */
-export function byProvider(accounts: AccountView[]): [string, AccountView[]][] {
-  const groups = new Map<string, AccountView[]>();
-  for (const account of accounts) {
-    const group = groups.get(account.provider);
-    if (group) group.push(account);
-    else groups.set(account.provider, [account]);
-  }
-  return [...groups];
+export type Status = "available" | "low" | "exhausted" | "unknown";
+
+export function statusOf(left: number | null): Status {
+  const level = levelOf(left);
+  if (level === "ok") return "available";
+  return level === "warn" || level === "critical" ? "low" : level;
 }
 
-/** The best account of each provider that can be used now. Providers are never compared. */
-export function usableNow(accounts: AccountView[]): AccountView[] {
-  return byProvider(accounts).flatMap(([, [best]]) =>
-    best !== undefined && !best.paused && (best.summary.left ?? 0) > 0 ? [best] : [],
-  );
-}
-
-/** The next reset of each account that has used something, soonest first. */
-export function nextResets(
-  accounts: AccountView[],
-  now: number,
-): { account: AccountView; at: number }[] {
+/** The account that comes back first among the ones that are used up. */
+export function nextBack(accounts: AccountView[], now: number): AccountView | undefined {
   return accounts
-    .flatMap((account) => {
-      const times = account.windows.flatMap(({ left, reset }) =>
-        left !== null && left < 100 && reset !== null && reset.at > now ? [reset.at] : [],
-      );
-      return times.length > 0 ? [{ account, at: Math.min(...times) }] : [];
-    })
-    .sort((a, b) => a.at - b.at);
+    .filter(
+      ({ summary }) => statusOf(summary.left) === "exhausted" && (summary.resetsAt ?? 0) > now,
+    )
+    .sort(byReturn)[0];
+}
+
+/** Soonest first, and last the ones that nobody knows. */
+export const byReturn = (a: AccountView, b: AccountView): number =>
+  (a.summary.resetsAt ?? Infinity) - (b.summary.resetsAt ?? Infinity) || 0;
+
+interface LimitColumn {
+  kind: WindowName["kind"];
+  /** The length that every limit of the column has, if it is the same. */
+  minutes: number | undefined;
+  of: (account: AccountView) => QuotaView[];
+}
+
+/** The kinds of limit that some account has, shortest first. */
+export function limitColumns(accounts: AccountView[]): LimitColumn[] {
+  return (["rolling", "weekly", "monthly", "other"] as const).flatMap((kind) => {
+    const of = ({ windows }: AccountView) => windows.filter(({ name }) => name.kind === kind);
+    const names = accounts.flatMap(of).map(({ name }) => name);
+    if (names.length === 0) return [];
+    const lengths = new Set(names.map((name) => (name.kind === "rolling" ? name.minutes : 0)));
+    return [{ kind, minutes: lengths.size === 1 ? [...lengths][0] : undefined, of }];
+  });
 }

@@ -1,7 +1,10 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { FormError, Section } from "./components/console";
+import { AdvisorSettings } from "./components/Advisor";
+import { AlertSettings } from "./components/AlertSettings";
+import { Choice, FormError, Section, Switch } from "./components/ui";
+import { UpdateSettings, type useUpdates } from "./components/Updates";
 import type { Preferences } from "./generated/Preferences";
 import { changeLocale } from "./i18n";
 import { getAutostart, setAutostart, setPreferences } from "./ipc";
@@ -12,10 +15,12 @@ const LANGUAGES = ["auto", "es", "en"] as const;
 
 interface Props {
   preferences: Preferences;
+  updates: ReturnType<typeof useUpdates>;
+  now: number;
   onChange: (preferences: Preferences) => void;
 }
 
-export function Settings({ preferences, onChange }: Props) {
+export function Settings({ preferences, updates, now, onChange }: Props) {
   const { t } = useTranslation();
   const [result, setResult] = useState<"saved" | "failed">();
 
@@ -46,12 +51,24 @@ export function Settings({ preferences, onChange }: Props) {
           options={LANGUAGES.map((language) => [language, t(`settings.languages.${language}`)])}
           onChange={(language) => void save({ language })}
         />
-        <p role="status" className={result === "failed" ? "text-critical" : "text-muted"}>
+        <p
+          role="status"
+          className={`empty:hidden ${result === "failed" ? "text-critical" : "text-muted"}`}
+        >
           {result !== undefined && t(`settings.${result}`)}
         </p>
       </Section>
+      <Section title={t("alerts.title")}>
+        <AlertSettings />
+      </Section>
+      <Section title={t("advisor.title")}>
+        <AdvisorSettings />
+      </Section>
       <Section title={t("settings.start")}>
         <Autostart />
+      </Section>
+      <Section title={t("updates.title")}>
+        <UpdateSettings updates={updates} now={now} />
       </Section>
     </>
   );
@@ -67,57 +84,20 @@ function Autostart() {
   }, []);
   return (
     <>
-      <label className="flex items-center gap-2">
-        <input
-          type="checkbox"
-          className="size-4 accent-accent"
-          disabled={busy || enabled === undefined}
-          checked={enabled ?? false}
-          onChange={(event) => {
-            const wanted = event.target.checked;
-            run(
-              () => setAutostart(wanted),
-              () => {
-                setEnabled(wanted);
-              },
-            );
-          }}
-        />
-        {t("settings.autostart")}
-      </label>
+      <Switch
+        label={t("settings.autostart")}
+        disabled={busy || enabled === undefined}
+        checked={enabled ?? false}
+        onChange={(wanted) => {
+          run(
+            () => setAutostart(wanted),
+            () => {
+              setEnabled(wanted);
+            },
+          );
+        }}
+      />
       <FormError text={error} />
     </>
-  );
-}
-
-function Choice<T extends string>({
-  label,
-  value,
-  options,
-  onChange,
-}: {
-  label: string;
-  value: T;
-  options: [T, string][];
-  onChange: (value: T) => void;
-}) {
-  return (
-    <label className="flex max-w-md flex-wrap items-center justify-between gap-2">
-      {label}
-      <select
-        className="min-h-7 border border-line-strong bg-bg px-2 text-text"
-        value={value}
-        onChange={(event) => {
-          const chosen = options.find(([option]) => option === event.target.value);
-          if (chosen) onChange(chosen[0]);
-        }}
-      >
-        {options.map(([option, text]) => (
-          <option key={option} value={option}>
-            {text}
-          </option>
-        ))}
-      </select>
-    </label>
   );
 }

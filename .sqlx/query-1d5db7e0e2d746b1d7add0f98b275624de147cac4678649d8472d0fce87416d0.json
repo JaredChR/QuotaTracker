@@ -1,0 +1,50 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT account_id, reserve AS \"reserve: u8\", priority AS \"priority: u8\" FROM account_rule",
+  "describe": {
+    "columns": [
+      {
+        "name": "account_id",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "account_rule",
+            "name": "account_id"
+          }
+        }
+      },
+      {
+        "name": "reserve: u8",
+        "ordinal": 1,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "account_rule",
+            "name": "reserve"
+          }
+        }
+      },
+      {
+        "name": "priority: u8",
+        "ordinal": 2,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "account_rule",
+            "name": "priority"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 0
+    },
+    "nullable": [
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "1d5db7e0e2d746b1d7add0f98b275624de147cac4678649d8472d0fce87416d0"
+}

@@ -7,6 +7,10 @@ import type { WindowName } from "./WindowName";
  */
 export type QuotaView = { id: string, name: WindowName, 
 /**
+ * The models that share this limit, when it is not for all of them.
+ */
+group: string | null, 
+/**
  * Percentage left. `null` is unknown and must never be shown as a number.
  */
 left: number | null, reset: ResetView | null, 

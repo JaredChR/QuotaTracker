@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { providerName } from "./model";
 import type { CommandError } from "./generated/CommandError";
 import type { Overview } from "./generated/Overview";
 import type { SyncResult } from "./generated/SyncResult";
@@ -96,8 +97,22 @@ const ERRORS: Record<CommandError, true> = {
   no_values: true,
   invalid_percent: true,
   invalid_reset: true,
+  invalid_time: true,
   deletion_stopped: true,
+  claude_settings: true,
+  status_line_off: true,
+  cli_missing: true,
+  cli_outdated: true,
+  sign_in_failed: true,
+  unprotected: true,
+  account_in_use: true,
+  other_account: true,
+  session_open: true,
   autostart: true,
+  invalid_plan: true,
+  export: true,
+  update_failed: true,
+  update_refused: true,
 };
 
 /** The cause of a failed command. Anything unexpected is a defect, not a cause of the user. */
@@ -105,19 +120,20 @@ export function errorCode(error: unknown): CommandError | "unknown" {
   return typeof error === "string" && error in ERRORS ? (error as CommandError) : "unknown";
 }
 
-/** Runs one command at a time and keeps the text of its error. */
-export function useCommand(): {
+/** Runs one command at a time and keeps its error, which can name the provider. */
+export function useCommand(provider = ""): {
   busy: boolean;
   error: string | undefined;
+  code: ReturnType<typeof errorCode> | undefined;
   run: <T>(command: () => Promise<T>, done?: (value: T) => void) => void;
 } {
   const { t } = useTranslation();
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string>();
+  const [code, setCode] = useState<ReturnType<typeof errorCode>>();
   const run = <T>(command: () => Promise<T>, done?: (value: T) => void) => {
     if (busy) return;
     setBusy(true);
-    setError(undefined);
+    setCode(undefined);
     command()
       .then(
         (value) => {
@@ -126,12 +142,18 @@ export function useCommand(): {
         },
         (cause: unknown) => {
           setBusy(false);
-          setError(t(`error.${errorCode(cause)}`));
+          setCode(errorCode(cause));
         },
       )
       .catch(() => {
-        setError(t("error.unknown"));
+        setCode("unknown");
       });
   };
-  return { busy, error, run };
+  return {
+    busy,
+    code,
+    error:
+      code && t(`error.${code}`, { provider: providerName(provider) ?? t("error.theProvider") }),
+    run,
+  };
 }

@@ -1,6 +1,6 @@
 # Database design
 
-SQLite through SQLx with compile-time checked queries. File: `%LOCALAPPDATA%\<app id>\cupo.sqlite`.
+SQLite through SQLx with compile-time checked queries. File: `%LOCALAPPDATA%\<app id>\argos.sqlite`.
 No credentials are stored, only opaque references to the OS store.
 
 ```mermaid
@@ -8,6 +8,7 @@ erDiagram
   account ||--o{ quota_window : has
   account ||--|| sync_status : has
   account ||--o| subscription : has
+  account ||--o| account_rule : has
   quota_window ||--o{ quota_snapshot : records
   quota_window ||--o{ quota_daily : aggregates
   account ||--o{ alert_event : raises
@@ -16,7 +17,7 @@ erDiagram
 
 ## Schema
 
-The source of truth is [`0001_initial.sql`](../crates/storage/migrations/0001_initial.sql).
+The source of truth are the [migrations](../crates/storage/migrations).
 
 Times are Unix seconds in UTC. Amounts are integers in millionths, to avoid floating-point drift.
 A shared limit is only a `pool_id` on the window; it needs no table of its own.
@@ -39,9 +40,13 @@ A window that the provider stops reporting gets `listed = 0`: hidden, but with i
 - A value equal to the previous one, observed within 1 h of it, extends that row (`first_observed_at` to
   `observed_at`) instead of inserting. After a longer gap a new row starts.
 - "Latest" means last recorded, not highest `observed_at`, so a clock correction cannot freeze a value.
+- `quota_daily` uses UTC days. The history on screen uses local days, computed from the snapshots of the last 90 days;
+  only older days and the export come from this table.
+- `quota_daily.limit_micros` is the limit that belongs to the highest use of the day.
 - Unknown values are stored with their reason and never reach `quota_daily`.
-- Alert `dedup_key` = account + window + threshold + reset instant, so each threshold fires once per
-  window cycle.
+- Alert `dedup_key` = account + window + kind + reset instant. `cycle_ends_at` finds the same period when its reset
+  moved a little (ADR-0016), so each threshold fires once
+  per window cycle.
 
 ## Connection settings
 

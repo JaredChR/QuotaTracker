@@ -3,44 +3,56 @@
 /* Windows decides the scheme from the theme that the user chose, so there is one source of truth. */
 :root {
   color-scheme: light dark;
-  --bg: light-dark(#f4f7f5, #070a08);
-  --raised: light-dark(#e2eae4, #18211c);
-  --line: light-dark(#c3cfc7, #223029);
-  --line-strong: light-dark(#66786d, #6b7f73);
-  --text: light-dark(#122018, #dcebe1);
-  --muted: light-dark(#475a4e, #8fa398);
-  --accent: light-dark(#0b6340, #5ee0a8);
-  --quota-ok: light-dark(#0b6340, #5ee0a8);
-  --quota-warn: light-dark(#744700, #f2b84b);
-  --quota-critical: light-dark(#a02f0c, #ff8a5c);
-  --quota-exhausted: light-dark(#9b103c, #ff6f91);
-  --quota-unknown: light-dark(#475a4e, #8fa398);
+  --side: light-dark(#f0f0f2, #1a1b1e);
+  --bg: light-dark(#fcfcfd, #212226);
+  --card: light-dark(#f4f4f6, #292a30);
+  --raised: light-dark(#e6e6ea, #323339);
+  --line: light-dark(#e0e0e5, #313238);
+  --line-strong: light-dark(#74767f, #858791);
+  --text: light-dark(#1b1c1f, #ececee);
+  --muted: light-dark(#5a5c65, #a5a7b0);
+  --accent: light-dark(#26272c, #ececee);
+  --accent-strong: light-dark(#000000, #ffffff);
+  --on-accent: light-dark(#ffffff, #1a1b1e);
+  --quota-ok: light-dark(#4d4f59, #c9cbd3);
+  --quota-warn: light-dark(#7a4f00, #e9b04c);
+  --quota-critical: light-dark(#a03410, #ff9a6c);
+  --quota-exhausted: light-dark(#ab1f38, #ff8585);
+  --quota-unknown: light-dark(#5a5c65, #a5a7b0);
 }
 
 @theme inline {
   --color-*: initial;
+  --color-transparent: transparent;
+  --color-side: var(--side);
   --color-bg: var(--bg);
+  --color-card: var(--card);
   --color-raised: var(--raised);
   --color-line: var(--line);
   --color-line-strong: var(--line-strong);
   --color-text: var(--text);
   --color-muted: var(--muted);
   --color-accent: var(--accent);
+  --color-accent-strong: var(--accent-strong);
+  --color-on-accent: var(--on-accent);
   --color-ok: var(--quota-ok);
   --color-warn: var(--quota-warn);
   --color-critical: var(--quota-critical);
   --color-exhausted: var(--quota-exhausted);
   --color-unknown: var(--quota-unknown);
+  /* Both fonts come with Windows 11. */
+  --font-display: "Segoe UI Variable Display", "Segoe UI", sans-serif;
+  --font-mono: "Cascadia Mono", Consolas, monospace;
 }
 
 body {
   background: var(--bg);
   color: var(--text);
-  /* Cascadia Mono comes with Windows 11. */
   font:
-    13px/1.5 "Cascadia Mono",
-    Consolas,
-    monospace;
+    13px/1.45 "Segoe UI Variable Text",
+    "Segoe UI",
+    sans-serif;
+  font-variant-numeric: tabular-nums;
 }
 
 :focus-visible {
@@ -53,9 +65,9 @@ h1:focus-visible {
   outline: none;
 }
 
-/* The palette would cut a ring outside its field. */
+/* The field of the palette always has the focus while it is open, and its cursor shows it. */
 dialog input:focus-visible {
-  outline-offset: -2px;
+  outline: none;
 }
 
 .quota-unknown-bar {
@@ -63,7 +75,194 @@ dialog input:focus-visible {
   background: repeating-linear-gradient(135deg, transparent 0 5px, var(--line-strong) 5px 6px);
 }
 
-/* High contrast replaces backgrounds, which would hide the bars. */
+/* Quieter than an unknown limit, because it can fill most of a chart. */
+.no-data {
+  background: repeating-linear-gradient(135deg, transparent 0 6px, var(--line) 6px 7px);
+}
+
+::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+::-webkit-scrollbar-thumb {
+  /* The transparent edge makes it look thinner than the area that can be dragged. */
+  border: 3px solid transparent;
+  border-radius: 6px;
+  background: var(--line-strong) content-box;
+}
+::-webkit-scrollbar-thumb:hover,
+::-webkit-scrollbar-thumb:active {
+  background-color: var(--muted);
+}
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+/* Lists stay native, with their keyboard and screen reader support. An older WebView2 shows its own look. */
+@supports (appearance: base-select) {
+  select,
+  ::picker(select) {
+    appearance: base-select;
+  }
+  select {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    white-space: nowrap;
+  }
+  select:hover,
+  select:open {
+    border-color: var(--accent);
+  }
+  select::picker-icon {
+    content: "";
+    width: 7px;
+    height: 7px;
+    margin: 0 2px 4px auto;
+    border: solid var(--muted);
+    border-width: 0 1.5px 1.5px 0;
+    rotate: 45deg;
+  }
+  select:open::picker-icon {
+    margin-bottom: -4px;
+    rotate: 225deg;
+  }
+  ::picker(select) {
+    position-area: block-end span-inline-start;
+    max-height: 320px;
+    margin-block: 6px;
+    padding: 6px;
+    border: 1px solid var(--line-strong);
+    border-radius: 8px;
+    background: var(--bg);
+    color: var(--text);
+    box-shadow: 0 10px 28px rgb(0 0 0 / 35%);
+  }
+  option {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    min-height: 30px;
+    padding: 4px 10px;
+    border-radius: 5px;
+    cursor: pointer;
+  }
+  option:hover,
+  option:focus-visible {
+    outline: none;
+    background: var(--raised);
+  }
+  option:focus-visible {
+    box-shadow: inset 0 0 0 2px var(--accent);
+  }
+  option:checked {
+    color: var(--accent);
+    font-weight: 600;
+  }
+  option::checkmark {
+    content: "";
+    order: 1;
+    width: 5px;
+    height: 9px;
+    margin: -3px 3px 0 auto;
+    border: solid var(--accent);
+    border-width: 0 2px 2px 0;
+    rotate: 45deg;
+  }
+  optgroup {
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 400;
+  }
+  optgroup:not(:first-of-type) {
+    margin-top: 6px;
+    padding-top: 6px;
+    border-top: 1px solid var(--line);
+  }
+  optgroup option {
+    color: var(--text);
+    padding-left: 6px;
+    font-size: 13px;
+  }
+}
+
+/* An eye: closed when it is off, and open, with iris and pupil, when it is on. */
+.switch {
+  appearance: none;
+  display: grid;
+  flex: none;
+  align-items: center;
+  width: 42px;
+  height: 24px;
+  padding: 0 3px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: var(--raised);
+  cursor: inherit;
+}
+.switch::before {
+  content: "";
+  width: 16px;
+  height: 4px;
+  border-radius: 8px;
+  background: var(--muted);
+}
+.switch:checked {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+.switch:checked::before {
+  height: 16px;
+  translate: 18px 0;
+  background: radial-gradient(
+    circle,
+    var(--on-accent) 0 2.5px,
+    var(--accent) 3px 4.5px,
+    var(--on-accent) 5px
+  );
+}
+.switch:enabled:hover {
+  border-color: var(--accent);
+}
+.switch:disabled {
+  opacity: 0.6;
+}
+
+.check {
+  appearance: none;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border: 1px solid var(--line-strong);
+  border-radius: 5px;
+  background: var(--raised);
+  cursor: inherit;
+}
+.check:checked {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+.check:checked::before {
+  content: "";
+  width: 5px;
+  height: 9px;
+  margin-top: -2px;
+  border: solid var(--on-accent);
+  border-width: 0 2px 2px 0;
+  rotate: 45deg;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .switch::before {
+    transition:
+      translate 140ms,
+      height 140ms;
+  }
+}
+
+/* High contrast replaces backgrounds, which would hide the bars and the switches. */
 @media (forced-colors: active) {
   .quota-bar {
     border: 1px solid CanvasText;
@@ -71,6 +270,16 @@ dialog input:focus-visible {
   .quota-fill {
     forced-color-adjust: none;
     background: CanvasText;
+  }
+  .switch,
+  .check {
+    appearance: auto;
+    width: 16px;
+    height: 16px;
+  }
+  .switch::before,
+  .check::before {
+    content: none !important;
   }
 }
 

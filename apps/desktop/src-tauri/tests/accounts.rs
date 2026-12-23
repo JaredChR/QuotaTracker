@@ -51,7 +51,7 @@ async fn a_credential_lives_only_in_the_windows_store_and_leaves_with_its_accoun
     let dir = tempfile::TempDir::new().unwrap();
     let now = UtcDateTime::from_unix_timestamp(1_800_000_000).unwrap();
     let records = Database::open(
-        &dir.path().join("cupo.sqlite"),
+        &dir.path().join("argos.sqlite"),
         &dir.path().join("backups"),
         now,
     )

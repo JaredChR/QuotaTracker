@@ -5,8 +5,9 @@
 use std::path::PathBuf;
 
 use app_core::{
-    Account, AccountChanges, AccountRepository, QuotaRepository, SecretRef, SettingsRepository,
-    StoreError, SyncErrorKind,
+    Account, AccountChanges, AccountRepository, AccountRule, Billing, HistoryRepository, PlanKind,
+    PlanRepository, Price, QuotaRepository, SecretRef, SettingsRepository, StoreError,
+    Subscription, SyncErrorKind, parse_day,
 };
 use core_domain::{
     AccountId, Alias, Amount, Amounts, Known, PoolId, ProviderId, QuotaMeasurement, QuotaWindow,
@@ -52,12 +53,11 @@ impl Fixture {
         count
     }
 
-    /// Pretends that another version of the app wrote the file. Closing the connection explicitly matters:
-    /// a dropped one is closed later, in the background, and still changes the files.
-    async fn set_version(&self, version: i64) {
+    /// Changes the file as another version of the app would. Closing the connection explicitly matters: a
+    /// dropped one is closed later, in the background, and still changes the files.
+    async fn change(&self, sql: &'static str) {
         let mut raw = self.raw().await;
-        let query = sqlx::query("UPDATE _sqlx_migrations SET version = ?").bind(version);
-        query.execute(&mut raw).await.unwrap();
+        sqlx::raw_sql(sql).execute(&mut raw).await.unwrap();
         raw.close().await.unwrap();
     }
 
@@ -76,7 +76,7 @@ impl Fixture {
 }
 
 fn file(dir: &TempDir) -> PathBuf {
-    dir.path().join("data").join("cupo.sqlite")
+    dir.path().join("data").join("argos.sqlite")
 }
 
 async fn open(dir: &TempDir) -> Result<Database, OpenError> {
@@ -210,6 +210,7 @@ async fn deleting_an_account_leaves_no_rows_and_no_text_in_the_files() {
     f.db.record_failure(id, SyncErrorKind::Timeout, at(T0), None)
         .await
         .unwrap();
+    f.db.set_rule(id, AccountRule::default()).await.unwrap();
     let mut raw = f.raw().await;
     let text = id.to_string();
     sqlx::query("INSERT INTO subscription (account_id, plan) VALUES (?, 'plus')")
@@ -233,6 +234,7 @@ async fn deleting_an_account_leaves_no_rows_and_no_text_in_the_files() {
         ("quota_daily", 1),
         ("sync_status", 1),
         ("subscription", 0),
+        ("account_rule", 0),
         ("alert_event", 0),
     ] {
         assert_eq!(f.count(table).await, rows, "{table}");
@@ -489,7 +491,8 @@ async fn data_survives_reopening_without_needless_backups() {
 async fn a_newer_database_is_not_touched() {
     let f = Fixture::new().await;
     f.account("a").await;
-    f.set_version(9999).await;
+    f.change("UPDATE _sqlx_migrations SET version = 9999 WHERE version = 2")
+        .await;
     f.db.close().await;
     let before = std::fs::read(f.file()).unwrap();
     assert!(matches!(open(&f.dir).await, Err(OpenError::NewerVersion)));
@@ -500,9 +503,10 @@ async fn a_newer_database_is_not_touched() {
 async fn a_pending_migration_makes_a_backup_and_three_are_kept() {
     let f = Fixture::new().await;
     f.account("a").await;
-    // Pretend that the file comes from before migration 1. Applying it again fails, which also shows
+    // The file seems to come from before the last migration. Applying it again fails, which also shows
     // that a failed migration leaves the data and the backup in place.
-    f.set_version(0).await;
+    f.change("DELETE FROM _sqlx_migrations WHERE version > 1")
+        .await;
     f.db.close().await;
     let backups = f.dir.path().join("backups");
     std::fs::create_dir(&backups).unwrap();
@@ -529,7 +533,7 @@ async fn a_damaged_file_is_kept_and_a_backup_can_replace_it() {
     let f = Fixture::new().await;
     f.account("a").await;
     f.db.close().await;
-    let backup = f.dir.path().join("cupo-000000000001.sqlite");
+    let backup = f.dir.path().join("argos-000000000001.sqlite");
     std::fs::copy(f.file(), &backup).unwrap();
 
     // A broken header and a page overwritten in the middle are different failures.
@@ -563,7 +567,7 @@ async fn a_backup_waits_until_the_file_is_free() {
 
     let f = Fixture::new().await;
     f.db.close().await;
-    let backup = f.dir.path().join("cupo-000000000001.sqlite");
+    let backup = f.dir.path().join("argos-000000000001.sqlite");
     std::fs::copy(f.file(), &backup).unwrap();
     let busy = std::fs::OpenOptions::new()
         .read(true)
@@ -577,4 +581,220 @@ async fn a_backup_waits_until_the_file_is_free() {
     restore_backup(&f.file(), Some(&backup), at(T0)).unwrap();
     release.join().unwrap();
     assert!(open(&f.dir).await.is_ok());
+}
+
+#[tokio::test]
+async fn an_identity_belongs_to_one_account_of_a_provider() {
+    let dir = TempDir::new().unwrap();
+    let db = open(&dir).await.unwrap();
+    let (a, b) = (account("a"), account("b"));
+    for new in [&a, &b] {
+        db.add_account(new).await.unwrap();
+    }
+    db.set_identity(a.id, "someone").await.unwrap();
+    // Signing in again records the same value.
+    db.set_identity(a.id, "someone").await.unwrap();
+    assert_eq!(
+        db.set_identity(b.id, "someone").await,
+        Err(StoreError::Duplicate)
+    );
+    let missing = AccountId::new(uuid::Uuid::new_v4());
+    assert_eq!(
+        db.set_identity(missing, "other").await,
+        Err(StoreError::NotFound)
+    );
+    let all = db.list_accounts().await.unwrap();
+    let found = all.iter().find(|x| x.id == a.id).unwrap();
+    assert_eq!(found.identity_hash.as_deref(), Some("someone"));
+}
+
+#[tokio::test]
+async fn an_alert_is_recorded_once_for_each_period() {
+    use app_core::{Alert, AlertKind, AlertRepository};
+    let f = Fixture::new().await;
+    let id = f.account("a").await;
+    let m = used(id, 95, T0);
+    f.record(id, std::slice::from_ref(&m), T0).await;
+    let alert = |cycle: i64, raised: i64| Alert {
+        account_id: id,
+        window: Some(m.window().key.clone()),
+        kind: AlertKind::Used(90),
+        cycle_ends_at: Some(at(cycle)),
+        raised_at: at(raised),
+        seen: false,
+    };
+    let (first, next) = (alert(T0 + 10, T0), alert(T0 + DAY, T0 + 20));
+    f.db.record_alerts(&[first.clone(), alert(T0 + 10, T0 + 5)])
+        .await
+        .unwrap();
+    f.db.record_alerts(std::slice::from_ref(&next))
+        .await
+        .unwrap();
+    let all = f.db.alerts_since(at(T0)).await.unwrap();
+    assert_eq!(all, [next.clone(), first]);
+
+    f.db.dismiss_alerts(at(T0 + 10)).await.unwrap();
+    let seen = f.db.alerts_since(at(T0)).await.unwrap();
+    assert_eq!([seen[0].seen, seen[1].seen], [false, true]);
+    f.db.prune_alerts(at(T0 + 1)).await.unwrap();
+    assert_eq!(f.db.alerts_since(at(0)).await.unwrap(), [next]);
+}
+
+#[tokio::test]
+async fn the_first_version_of_the_file_is_updated() {
+    let f = Fixture::new().await;
+    let id = f.account("a").await;
+    f.change(
+        "ALTER TABLE alert_event DROP COLUMN cycle_ends_at;
+         ALTER TABLE quota_daily DROP COLUMN limit_micros;
+         ALTER TABLE subscription DROP COLUMN kind;
+         ALTER TABLE subscription DROP COLUMN billing;
+         DROP TABLE account_rule;
+         DELETE FROM _sqlx_migrations WHERE version > 1",
+    )
+    .await;
+    f.db.close().await;
+    let db = open(&f.dir).await.unwrap();
+    assert_eq!(db.list_accounts().await.unwrap()[0].id, id);
+    assert_eq!(f.count("alert_event").await, 0);
+    let backups = list_backups(&f.dir.path().join("backups")).unwrap();
+    assert_eq!(backups.len(), 1);
+    db.close().await;
+}
+
+fn counted(id: AccountId, used: u32, limit: Option<u32>, observed: i64) -> QuotaMeasurement {
+    let amount = |value: u32| Amount::from_f64(value.into()).unwrap();
+    let amounts = Amounts {
+        used: Some(amount(used)),
+        limit: limit.map(amount),
+        remaining: None,
+    };
+    let unit = Unit::parse("requests").unwrap();
+    let reading = Reading::new(unit.clone(), amounts).unwrap();
+    let reading = Known::Known(reading);
+    measure(id, window("counted", unit), reading, observed)
+}
+
+#[tokio::test]
+async fn daily_use_is_a_percentage_of_the_limit_of_that_moment() {
+    let f = Fixture::new().await;
+    let id = f.account("a").await;
+    let both = |percent, used_up, limit, seconds| {
+        [
+            used(id, percent, seconds),
+            counted(id, used_up, limit, seconds),
+        ]
+    };
+    f.record(id, &both(40, 50, Some(200), T0), T0).await;
+    // The plan grows, but the day still had its highest use before.
+    f.record(id, &both(10, 5, Some(1000), T0 + 1), T0).await;
+    f.record(id, &both(100, 7, None, T0 + DAY), T0).await;
+    let days = |since: i64| {
+        let since = at(since).date();
+        let db = &f.db;
+        async move {
+            let days = db.daily_use(since).await.unwrap();
+            days.into_iter()
+                .map(|d| {
+                    let used = d.used.map(|used| used.micros() / 1_000_000);
+                    (d.window.as_str().to_owned(), used, d.exhausted)
+                })
+                .collect::<Vec<_>>()
+        }
+    };
+    let row = |key: &str, used, exhausted| (key.to_owned(), used, exhausted);
+    assert_eq!(
+        days(T0).await,
+        [
+            row("codex/300", Some(40), 0),
+            row("codex/300", Some(100), 1),
+            row("counted", Some(25), 0),
+            row("counted", None, 0),
+        ]
+    );
+    assert_eq!(days(T0 + DAY).await.len(), 2);
+}
+
+#[tokio::test]
+async fn samples_have_only_known_values_of_one_limit() {
+    let f = Fixture::new().await;
+    let (id, other) = (f.account("a").await, f.account("b").await);
+    f.record(other, &[used(other, 77, T0)], T0).await;
+    for m in [
+        used(id, 10, T0),
+        used(id, 10, T0 + 60),
+        unknown(id, T0 + 120),
+        used(id, 30, T0 + 180),
+    ] {
+        f.record(id, &[m], T0).await;
+    }
+    f.record(id, &[counted(id, 3, None, T0 + 200)], T0).await;
+    let samples = async |key: &str, since| {
+        let key = WindowKey::new(key).unwrap();
+        let samples = f.db.samples(id, &key, at(since)).await.unwrap();
+        let used = |s: &app_core::Sample| s.used.micros() / 1_000_000;
+        samples
+            .iter()
+            .map(|s| {
+                (
+                    s.from.unix_timestamp() - T0,
+                    s.to.unix_timestamp() - T0,
+                    used(s),
+                )
+            })
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(
+        samples("codex/300", T0).await,
+        [(0, 60, 10), (180, 180, 30)]
+    );
+    assert_eq!(samples("codex/300", T0 + 61).await, [(180, 180, 30)]);
+    // Without its size, a count is not a percentage.
+    assert_eq!(samples("counted", T0).await, []);
+}
+
+#[tokio::test]
+async fn plans_and_rules_are_replaced_and_checked() {
+    let f = Fixture::new().await;
+    let id = f.account("a").await;
+    let mut plan = Subscription {
+        plan: Some("Plus".into()),
+        kind: PlanKind::Student,
+        price: Some(Price {
+            minor: 2000,
+            currency: "USD".into(),
+        }),
+        billing: Billing::Yearly,
+        renews_on: parse_day("2027-01-31"),
+    };
+    f.db.set_subscription(id, Some(&plan)).await.unwrap();
+    assert_eq!(f.db.subscriptions().await.unwrap(), [(id, plan.clone())]);
+    plan = Subscription {
+        plan: None,
+        kind: PlanKind::Free,
+        price: None,
+        billing: Billing::Monthly,
+        renews_on: None,
+    };
+    f.db.set_subscription(id, Some(&plan)).await.unwrap();
+    assert_eq!(f.db.subscriptions().await.unwrap(), [(id, plan.clone())]);
+    plan.plan = Some(String::new());
+    let refused = f.db.set_subscription(id, Some(&plan)).await;
+    assert_eq!(refused, Err(StoreError::InvalidData));
+    f.db.set_subscription(id, None).await.unwrap();
+    assert_eq!(f.db.subscriptions().await.unwrap(), []);
+
+    for (reserve, priority) in [(20, 1), (0, 3)] {
+        let rule = AccountRule { reserve, priority };
+        f.db.set_rule(id, rule).await.unwrap();
+        assert_eq!(f.db.rules().await.unwrap(), [(id, rule)]);
+    }
+    let wrong = AccountRule {
+        reserve: 101,
+        priority: 1,
+    };
+    assert_eq!(f.db.set_rule(id, wrong).await, Err(StoreError::InvalidData));
+    let nobody = AccountId::new(uuid::Uuid::nil());
+    let rule = AccountRule::default();
+    assert_eq!(f.db.set_rule(nobody, rule).await, Err(StoreError::NotFound));
 }

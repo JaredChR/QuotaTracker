@@ -46,6 +46,9 @@ pub enum AccountError {
     /// Another account of this provider already uses the credential.
     #[error("this credential is already in use")]
     CredentialInUse,
+    /// The session belongs to another person than before.
+    #[error("someone else signed in")]
+    OtherIdentity,
     /// The account does not use a credential of this app.
     #[error("this account has no credential")]
     NoCredential,
@@ -127,7 +130,8 @@ where
         Ok(account)
     }
 
-    /// Adds an account whose session is kept by an official CLI in its own profile directory.
+    /// Adds an account whose session is kept by an official CLI in its own profile directory. It starts
+    /// paused, because nobody signed in yet; see [`Self::finish_sign_in`].
     ///
     /// # Errors
     /// Fails when the alias is already in use or the directory cannot be created.
@@ -136,13 +140,77 @@ where
         new: NewAccount,
         now: UtcDateTime,
     ) -> Result<Account, AccountError> {
-        let account = build(new, None, now);
+        let account = Account {
+            paused: true,
+            ..build(new, None, now)
+        };
         self.records.add_account(&account).await?;
         if let Err(error) = self.profiles.create(account.id) {
             self.undo(&account).await;
             return Err(error.into());
         }
         Ok(account)
+    }
+
+    /// Records who signed in to an account with a profile. The first time, the account starts to sync.
+    ///
+    /// # Errors
+    /// Fails when someone else signed in, or when another account already belongs to the same person. The
+    /// caller must then close the session.
+    pub async fn finish_sign_in(&self, id: AccountId, identity: &str) -> Result<(), AccountError> {
+        let account = self.find(id).await?;
+        if account
+            .identity_hash
+            .as_ref()
+            .is_some_and(|before| before != identity)
+        {
+            return Err(AccountError::OtherIdentity);
+        }
+        self.records.set_identity(id, identity).await?;
+        if account.identity_hash.is_none() {
+            self.set_paused(&account, false).await?;
+        }
+        Ok(())
+    }
+
+    /// Pauses an account while someone signs in to it again, so that nobody else's numbers are read. Returns
+    /// it as it was, for [`Self::settle_sign_in`].
+    ///
+    /// # Errors
+    /// Fails when the account does not exist or the database refuses the change.
+    pub async fn begin_sign_in_again(&self, id: AccountId) -> Result<Account, AccountError> {
+        let account = self.find(id).await?;
+        self.set_paused(&account, true).await?;
+        Ok(account)
+    }
+
+    /// Ends what [`Self::begin_sign_in_again`] started, whether it worked or not. `current` is who the session
+    /// belongs to now, or `None` if that is not known. A session that is not surely of the owner is closed. If
+    /// it cannot be closed, the account stays paused.
+    ///
+    /// # Errors
+    /// Fails when the account does not exist or the database refuses the change.
+    pub async fn settle_sign_in(
+        &self,
+        before: &Account,
+        current: Option<&str>,
+    ) -> Result<(), AccountError> {
+        let is_owner = current.is_some() && current == before.identity_hash.as_deref();
+        if !is_owner && self.sessions.revoke(before).await.is_err() {
+            return Ok(());
+        }
+        // Read again: the user may have changed the name meanwhile.
+        let account = self.find(before.id).await?;
+        self.set_paused(&account, before.paused).await
+    }
+
+    async fn set_paused(&self, account: &Account, paused: bool) -> Result<(), AccountError> {
+        let changes = AccountChanges {
+            alias: account.alias.clone(),
+            color: account.color.clone(),
+            paused,
+        };
+        Ok(self.records.update_account(account.id, &changes).await?)
     }
 
     /// Adds an account whose values the user types. It has no credential and no session.
@@ -314,6 +382,7 @@ mod tests {
         profiles: Mutex<HashSet<AccountId>>,
         failing: Mutex<Option<DeletionStep>>,
         unreadable: AtomicBool,
+        revoked: AtomicBool,
     }
 
     impl Fake {
@@ -353,6 +422,18 @@ mod tests {
                 .find(|a| a.id == id)
                 .ok_or(StoreError::NotFound)?
                 .paused = changes.paused;
+            Ok(())
+        }
+        async fn set_identity(&self, id: AccountId, hash: &str) -> Result<(), StoreError> {
+            let mut all = self.accounts.lock().unwrap();
+            if all
+                .iter()
+                .any(|a| a.id != id && a.identity_hash.as_deref() == Some(hash))
+            {
+                return Err(StoreError::Duplicate);
+            }
+            let found = all.iter_mut().find(|a| a.id == id);
+            found.ok_or(StoreError::NotFound)?.identity_hash = Some(hash.to_owned());
             Ok(())
         }
         async fn delete_account(&self, id: AccountId) -> Result<(), StoreError> {
@@ -417,6 +498,7 @@ mod tests {
             if self.fails(DeletionStep::Revoke) {
                 Err(RevokeError)
             } else {
+                self.revoked.store(true, SeqCst);
                 Ok(())
             }
         }
@@ -579,6 +661,78 @@ mod tests {
             [kept.secret_ref.unwrap()],
             "the credential of the account stays"
         );
+    }
+
+    #[tokio::test]
+    async fn an_account_with_a_profile_syncs_only_after_its_owner_signed_in() {
+        let fake = Fake::default();
+        let s = service(&fake);
+        let a = s.add_with_profile(new("a"), NOW).await.unwrap();
+        let b = s.add_with_profile(new("b"), NOW).await.unwrap();
+        assert!(a.paused);
+        s.finish_sign_in(a.id, "one").await.unwrap();
+        let state = |id| {
+            let all = fake.accounts.lock().unwrap();
+            let found = all.iter().find(|x| x.id == id).unwrap();
+            (found.paused, found.identity_hash.clone())
+        };
+        assert_eq!(state(a.id), (false, Some("one".into())));
+
+        let twice = s.finish_sign_in(b.id, "one").await;
+        assert!(matches!(
+            twice,
+            Err(AccountError::Store(StoreError::Duplicate))
+        ));
+        assert_eq!(state(b.id), (true, None));
+        let other = s.finish_sign_in(a.id, "two").await;
+        assert!(matches!(other, Err(AccountError::OtherIdentity)));
+
+        // Signing in again does not resume what the user paused.
+        let paused = AccountChanges {
+            alias: a.alias.clone(),
+            color: a.color.clone(),
+            paused: true,
+        };
+        (&fake).update_account(a.id, &paused).await.unwrap();
+        s.finish_sign_in(a.id, "one").await.unwrap();
+        assert_eq!(state(a.id), (true, Some("one".into())));
+    }
+
+    #[tokio::test]
+    async fn signing_in_again_never_leaves_the_session_of_someone_else() {
+        // Who has the session, whether it can be closed; whether it was closed, whether the account is paused.
+        for (current, closes, closed, paused) in [
+            (Some("owner"), true, false, false),
+            (Some("other"), true, true, false),
+            (None, true, true, false),
+            (None, false, false, true),
+        ] {
+            let fake = Fake::default();
+            let s = service(&fake);
+            let id = s.add_with_profile(new("a"), NOW).await.unwrap().id;
+            s.finish_sign_in(id, "owner").await.unwrap();
+            let is_paused = || fake.accounts.lock().unwrap()[0].paused;
+
+            let before = s.begin_sign_in_again(id).await.unwrap();
+            assert!(!before.paused && is_paused());
+            if !closes {
+                *fake.failing.lock().unwrap() = Some(DeletionStep::Revoke);
+            }
+            s.settle_sign_in(&before, current).await.unwrap();
+            assert_eq!(fake.revoked.load(SeqCst), closed, "{current:?}");
+            assert_eq!(is_paused(), paused, "{current:?}");
+        }
+    }
+
+    #[tokio::test]
+    async fn an_account_without_an_owner_never_keeps_an_unknown_session() {
+        let fake = Fake::default();
+        let s = service(&fake);
+        let id = s.add_with_profile(new("a"), NOW).await.unwrap().id;
+        let before = s.begin_sign_in_again(id).await.unwrap();
+        s.settle_sign_in(&before, None).await.unwrap();
+        assert!(fake.revoked.load(SeqCst));
+        assert!(fake.accounts.lock().unwrap()[0].paused);
     }
 
     #[tokio::test]

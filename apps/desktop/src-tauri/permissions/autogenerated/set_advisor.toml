@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-set-advisor"
+description = "Enables the set_advisor command without any pre-configured scope."
+commands.allow = ["set_advisor"]
+
+[[permission]]
+identifier = "deny-set-advisor"
+description = "Denies the set_advisor command without any pre-configured scope."
+commands.deny = ["set_advisor"]

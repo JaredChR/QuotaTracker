@@ -35,7 +35,7 @@ it.each([
   ];
   expect(text).toHaveLength(8);
   const failures: string[] = [];
-  for (const background of ["bg", "raised"]) {
+  for (const background of ["side", "bg", "card", "raised"]) {
     for (const name of text)
       if (contrast(color(name ?? ""), color(background)) < 4.5)
         failures.push(`${name ?? ""} on ${background}`);
@@ -43,5 +43,7 @@ it.each([
     if (contrast(color("line-strong"), color(background)) < 3)
       failures.push(`line-strong on ${background}`);
   }
+  for (const button of ["accent", "accent-strong"])
+    if (contrast(color("on-accent"), color(button)) < 4.5) failures.push(`text of ${button}`);
   expect(failures).toEqual([]);
 });

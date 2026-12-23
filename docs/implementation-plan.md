@@ -62,10 +62,11 @@ diff; en/es complete; keyboard accessible; docs and CHANGELOG updated; ADR for r
 - **Accept:** all states from the wireframes exist; add and delete work with the keyboard only.
 - From Phase 6: connect the sync engine to the windows, sync and pause in the popover, the Ctrl+R, Ctrl+N and Ctrl+K
   shortcuts, optional autostart, and restoring a backup from the damaged data message.
-- **Not included:** a colour for each account. The console design uses colour only for quota levels.
+- **Not included:** a colour for each account. The design uses colour only for quota levels.
 
 ## 8. Remaining adapters
-- **8a Codex:** two profiles; refuses plain-text credentials; windows classified by duration.
+- **8a Codex:** two profiles; refuses plain-text credentials; windows classified by duration. Deletion can continue when
+  the session cannot be closed.
 - **8b Claude:** settings round trip restores the original file byte for byte; existing status line kept.
 - **8c Antigravity:** built from the fixture captured with `agy` 1.6.1; unused windows show no countdown.
 - **8d Copilot:** `gh` fallback aborts; `resetDate` is ignored; reset on the first of the month UTC.
@@ -78,7 +79,8 @@ diff; en/es complete; keyboard accessible; docs and CHANGELOG updated; ADR for r
 ## 10. Audit, performance, packaging, updater
 - **Tasks:** threat model review, budgets, NSIS per-user installer, updater, licence report, user docs.
 - **Risks:** SmartScreen warning until signed; losing the updater key ends updates for installed users.
-- **Accept:** budgets met or changed by ADR; tampered update refused; clean uninstall.
+- **Accept:** budgets met or changed by ADR; clean uninstall.
+- **Later:** the updater was added after Phase 11, with the key of the owner (ADR-0017).
 
 ## 11. v1.x
 History and Analytics, Smart Account Advisor, reset calendar, subscription costs, CSV/JSON export.

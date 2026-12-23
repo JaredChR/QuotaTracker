@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
-const DAY = 24 * HOUR;
+export const DAY = 24 * HOUR;
 
 /** At most two units, such as "2 h 14 min". Never shorter than one minute. */
 export function formatDuration(milliseconds: number, locale: string): string {
@@ -21,16 +21,22 @@ export function formatDuration(milliseconds: number, locale: string): string {
   return parts.join(" ");
 }
 
-/** Local time with the day in words when it is near, such as "today 15:30". */
-export function formatMoment(at: number, now: number, locale: string): string {
+/** Local days from now, 0 for today. */
+export function daysUntil(at: number, now: number): number {
   const midnight = (time: number) => new Date(time).setHours(0, 0, 0, 0);
   // Rounded, because a day with a clock change does not have 24 hours.
-  const days = Math.round((midnight(at) - midnight(now)) / DAY);
+  return Math.round((midnight(at) - midnight(now)) / DAY);
+}
+
+/** Yesterday, today or tomorrow. */
+export const nearDay = (days: number, locale: string): string =>
+  new Intl.RelativeTimeFormat(locale, { numeric: "auto" }).format(days, "day");
+
+/** Local time with the day in words when it is near, such as "today 15:30". */
+export function formatMoment(at: number, now: number, locale: string): string {
+  const days = daysUntil(at, now);
   const time = new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit" }).format(at);
-  if (Math.abs(days) <= 1) {
-    const day = new Intl.RelativeTimeFormat(locale, { numeric: "auto" }).format(days, "day");
-    return `${day} ${time}`;
-  }
+  if (Math.abs(days) <= 1) return `${nearDay(days, locale)} ${time}`;
   const near = days > 0 && days < 7;
   const day = new Intl.DateTimeFormat(
     locale,

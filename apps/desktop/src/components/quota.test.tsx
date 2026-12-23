@@ -5,7 +5,8 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { SAMPLE } from "../../dev/sample";
 import { initI18n } from "../i18n";
 import { levelOf } from "../model";
-import { ProviderGroup, QuotaBar, QuotaText } from "./quota";
+import { AccountTable } from "./AccountTable";
+import { QuotaBar, QuotaText } from "./quota";
 
 const NOW = new Date(2026, 11, 21, 12, 0).getTime();
 
@@ -15,12 +16,11 @@ afterEach(cleanup);
 const renderAll = () =>
   render(
     <main>
-      {SAMPLE(NOW).map((group) => (
-        <ProviderGroup key={group.name} {...group} now={NOW} />
-      ))}
+      <AccountTable accounts={SAMPLE(NOW)} now={NOW} onOpen={() => undefined} />
     </main>,
   );
-const row = (name: string) => within(screen.getByRole("article", { name }));
+const row = (name: string) =>
+  within(screen.getByRole("button", { name }).closest("tr") ?? document.body);
 
 describe("quota", () => {
   it("has a level for every limit", () => {
@@ -52,10 +52,10 @@ describe("quota", () => {
     ]);
   });
 
-  it("fills the bar with the used share and leaves unknown without fill", () => {
+  it("fills the bar with what is left and leaves unknown without fill", () => {
     const { container, rerender } = render(<QuotaBar left={30} />);
     const fill = () => container.querySelector<HTMLElement>(".quota-fill");
-    expect(fill()?.style.width).toBe("70%");
+    expect(fill()?.style.width).toBe("30%");
     rerender(<QuotaBar left={null} />);
     expect(fill()).toBeNull();
     expect(container.querySelector(".quota-unknown-bar")).not.toBeNull();
@@ -66,14 +66,57 @@ describe("quota", () => {
     expect(row("Personal").getByText("resets in 2 hr 14 min")).toBeDefined();
     expect(row("Study").getByText("Used up")).toBeDefined();
     expect(row("Main").getByText("starts with next use")).toBeDefined();
-    expect(row("Main").getByText("just now")).toBeDefined();
-    expect(row("Claude Pro").getByText("stale, 3 hr ago")).toBeDefined();
-    expect(row("After a reset").getAllByText("reset, waiting for sync")).toHaveLength(2);
-    expect(row("Antigravity").getByText("never synced")).toBeDefined();
-    expect(row("Antigravity").queryByText(/%/)).toBeNull();
+    expect(row("Main").getAllByText("just now")).toBeDefined();
+    expect(row("Claude Pro").getAllByText("stale, 3 hr ago")).toBeDefined();
+    expect(row("After a reset").getAllByText("reset, waiting for sync")).toBeDefined();
+    expect(row("Google").getAllByText("never synced")).toBeDefined();
+    expect(row("Google").queryByText(/%/)).toBeNull();
     const manual = row("Gemini web, an account with a very long name to see how it wraps");
-    expect(manual.getByText("Manual")).toBeDefined();
+    expect(manual.getAllByText("Manual")).toBeDefined();
     expect(manual.getByText("resets in about 4 days")).toBeDefined();
+  });
+
+  it("says when a used up account comes back, soonest first", () => {
+    const [first, second] = SAMPLE(NOW);
+    if (first === undefined || second === undefined) throw new Error("two accounts expected");
+    const used = (account: typeof first, hours: number) => ({
+      ...account,
+      summary: { ...account.summary, left: 0, resetsAt: NOW + hours * 3_600_000 },
+    });
+    render(
+      <AccountTable
+        accounts={[used(first, 5), used(second, 2)]}
+        now={NOW}
+        onOpen={() => undefined}
+      />,
+    );
+    const backs = screen
+      .getAllByText(/^Back in/)
+      .map(({ parentElement }) => parentElement?.textContent);
+    expect(backs).toEqual([
+      expect.stringMatching(/^Back in 2 hr today 2:00/),
+      expect.stringMatching(/^Back in 5 hr today 5:00/),
+    ]);
+  });
+
+  it("groups the accounts and keeps equal limits in one column", () => {
+    renderAll();
+    const groups = screen.getAllByRole("rowgroup").slice(1);
+    expect(groups.map((g) => within(g).getAllByRole("row")[0]?.textContent)).toEqual([
+      "Available4",
+      "Running low2",
+      "Used up1",
+      "No data2",
+    ]);
+    const cells = (name: string) =>
+      [...(screen.getByRole("button", { name }).closest("tr")?.cells ?? [])].map(
+        ({ textContent }) => textContent,
+      );
+    expect(cells("University").slice(1, 3)).toEqual([
+      "\u2013does not have this limit",
+      "\u2013does not have this limit",
+    ]);
+    expect(cells("University")[3]).toContain("64% left");
   });
 
   it("has no detectable accessibility problems", async () => {

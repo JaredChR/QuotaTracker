@@ -1,10 +1,11 @@
 # Checks the tray, the windows and the single instance of a release build, and measures memory.
-# Usage: pwsh scripts/smoke-shell.ps1 <path to cupo-desktop.exe>
+# Usage: pwsh scripts/smoke-shell.ps1 <path to argos-desktop.exe>
 # It takes a little over a minute, because a hidden popover lives for 60 seconds.
 # Do not use other windows meanwhile: the popover hides when it loses the focus.
 param([Parameter(Mandatory)][string]$Exe)
 $ErrorActionPreference = 'Stop'
-if (Get-Process cupo-desktop -ErrorAction SilentlyContinue) { throw 'Quit Cupo first: only one instance can run.' }
+# A copy with another name and identifier can run next to the installed app.
+if (Get-Process ([IO.Path]::GetFileNameWithoutExtension($Exe)) -ErrorAction SilentlyContinue) { throw 'Quit Argos first: only one instance can run.' }
 Add-Type @'
 using System; using System.Collections.Generic; using System.Runtime.InteropServices; using System.Text;
 public static class Win {
@@ -24,13 +25,13 @@ public static class Win {
   }
 }
 '@
-$data = Join-Path ([IO.Path]::GetTempPath()) ("cupo-shell-" + [guid]::NewGuid())
-$env:CUPO_DATA_DIR = $data
+$data = Join-Path ([IO.Path]::GetTempPath()) ("argos-shell-" + [guid]::NewGuid())
+$env:ARGOS_DATA_DIR = $data
 $env:WEBVIEW2_USER_DATA_FOLDER = Join-Path $data 'webview'
 $results = [ordered]@{}
 $app = Start-Process $Exe '--tray' -PassThru
 function Webviews { @(Get-CimInstance Win32_Process -Filter "ParentProcessId=$($app.Id) AND Name='msedgewebview2.exe'").Count }
-function Shown { @([Win]::Of($app.Id) | Where-Object { $_ -match '\|Cupo\|True$' }) }
+function Shown { @([Win]::Of($app.Id) | Where-Object { $_ -match '\|Argos\|True$' }) }
 function Wait-Until([scriptblock]$Condition, [int]$Seconds = 15) {
   $end = (Get-Date).AddSeconds($Seconds)
   while ((Get-Date) -lt $end) { if (& $Condition) { return $true }; Start-Sleep -Milliseconds 100 }
@@ -63,7 +64,7 @@ try {
   $tree = @($app.Id); $all = Get-CimInstance Win32_Process
   for ($i = 0; $i -lt $tree.Count; $i++) { $tree += @($all | Where-Object ParentProcessId -eq $tree[$i] | ForEach-Object { [int]$_.ProcessId }) }
   $private = (Get-Process -Id $tree -ErrorAction SilentlyContinue | Measure-Object PrivateMemorySize64 -Sum).Sum
-  $results['main window open and popover hidden, private MB of the process tree'] = [math]::Round($private / 1MB, 1)
+  $results['main window open after the popover, private MB of the process tree'] = [math]::Round($private / 1MB, 1)
 
   $window = @(Shown)[0]
   [void][Win]::PostMessage([IntPtr][long]($window -split '\|')[0], 0x0010, [IntPtr]::Zero, [IntPtr]::Zero)

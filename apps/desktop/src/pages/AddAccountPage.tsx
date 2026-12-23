@@ -1,16 +1,40 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { Button, Field, FormError, INPUT, Section } from "../components/console";
+import { Button, FIELD, Field, FormError, PageTitle, Section } from "../components/ui";
 import { ManualForm } from "../components/ManualForm";
-import { SourceBadge } from "../components/quota";
+import { ProviderLogo } from "../components/ProviderLogo";
+import { SourceBadge, useProviderName } from "../components/quota";
+import { WaitingForBrowser } from "../components/SignIn";
+import { StatusLineChange } from "../components/StatusLineChange";
 import type { ManualLimit } from "../generated/ManualLimit";
-import { addManualAccount, connectWithKey } from "../ipc";
+import { addManualAccount, connectLocal, connectWithBrowser, connectWithKey } from "../ipc";
+import { type Automatic, connectionOf } from "../model";
 import { useCommand } from "../overview";
-import { useProviderName } from "./OverviewPage";
 
-const PROVIDERS = ["opencode-go", "gemini-web", "manual"] as const;
+const PROVIDERS = [
+  "anthropic-claude",
+  "openai-codex",
+  "github-copilot",
+  "google-antigravity",
+  "opencode-go",
+  "gemini-web",
+  "manual",
+] as const;
 type Provider = (typeof PROVIDERS)[number];
+
+/** Providers with something to know before connecting. */
+const WITH_NOTICE = ["openai-codex", "github-copilot", "google-antigravity"] as const;
+
+const CONNECT = {
+  key: connectWithKey,
+  browser: connectWithBrowser,
+  existing: connectLocal,
+  status_line: connectLocal,
+};
+
+const isAutomatic = (provider: Provider): provider is Automatic =>
+  connectionOf(provider) !== "manual";
 
 /** Limits to type for a manual provider. */
 export function limitsOf(provider: string): ManualLimit[] {
@@ -30,25 +54,30 @@ export function AddAccountPage({ onAdded, onCancel }: Props) {
   if (provider === undefined)
     return (
       <>
-        <div>
-          <Button onClick={onCancel}>{t("add.cancel")}</Button>
-        </div>
-        <Section title={t("add.chooseProvider")}>
-          <ul className="flex flex-col items-start gap-3">
+        <PageTitle title={t("nav.add")} back={{ label: t("add.cancel"), run: onCancel }} />
+        <Section title={t("add.chooseProvider")} wide>
+          <ul className="-mx-5 border-t border-line">
             {PROVIDERS.map((name) => (
-              <li key={name}>
-                <Button
-                  primary
-                  aria-describedby={`about-${name}`}
-                  onClick={() => {
-                    setProvider(name);
-                  }}
-                >
-                  {nameOf(name)}
-                </Button>
-                <p id={`about-${name}`} className="px-1.5 text-muted">
-                  {t(`add.about.${name}`)}
-                </p>
+              <li
+                key={name}
+                className="relative flex gap-3.5 border-b border-line px-5 py-3 focus-within:bg-card hover:bg-card"
+              >
+                <ProviderLogo provider={name} />
+                <div className="min-w-0">
+                  <button
+                    type="button"
+                    aria-describedby={`about-${name}`}
+                    className="cursor-pointer text-left font-semibold after:absolute after:inset-0"
+                    onClick={() => {
+                      setProvider(name);
+                    }}
+                  >
+                    {nameOf(name)}
+                  </button>
+                  <p id={`about-${name}`} className="max-w-prose text-muted">
+                    {t(`add.about.${name}`)}
+                  </p>
+                </div>
               </li>
             ))}
           </ul>
@@ -57,17 +86,18 @@ export function AddAccountPage({ onAdded, onCancel }: Props) {
     );
   return (
     <>
-      <div>
-        <Button
-          onClick={() => {
+      <PageTitle
+        title={nameOf(provider)}
+        logo={<ProviderLogo provider={provider} />}
+        note={<SourceBadge source={isAutomatic(provider) ? "official" : "manual"} />}
+        back={{
+          label: t("add.back"),
+          run: () => {
             setProvider(undefined);
-          }}
-        >
-          {t("add.back")}
-        </Button>
-      </div>
-      <Section title={nameOf(provider)}>
-        <SourceBadge source={provider === "opencode-go" ? "official" : "manual"} />
+          },
+        }}
+      />
+      <Section title={t("nav.add")}>
         <p className="max-w-prose">{t(`add.explain.${provider}`)}</p>
         <Connect key={provider} provider={provider} onAdded={onAdded} />
       </Section>
@@ -77,8 +107,12 @@ export function AddAccountPage({ onAdded, onCancel }: Props) {
 
 function Connect({ provider, onAdded }: { provider: Provider; onAdded: (id: string) => void }) {
   const { t } = useTranslation();
-  const { busy, error, run } = useCommand();
+  const { busy, error, run } = useCommand(provider);
   const [alias, setAlias] = useState("");
+  const [ready, setReady] = useState(connectionOf(provider) !== "status_line");
+  const onReady = useCallback(() => {
+    setReady(true);
+  }, []);
   const field = useRef<HTMLInputElement>(null);
   // The button that was pressed disappears.
   useEffect(() => {
@@ -88,7 +122,7 @@ function Connect({ provider, onAdded }: { provider: Provider; onAdded: (id: stri
     <Field label={t(provider === "manual" ? "add.nameOther" : "add.name")}>
       <input
         ref={field}
-        className={INPUT}
+        className={FIELD}
         maxLength={60}
         value={alias}
         onChange={(event) => {
@@ -97,7 +131,7 @@ function Connect({ provider, onAdded }: { provider: Provider; onAdded: (id: stri
       />
     </Field>
   );
-  if (provider !== "opencode-go")
+  if (!isAutomatic(provider))
     return (
       <>
         {name}
@@ -112,23 +146,39 @@ function Connect({ provider, onAdded }: { provider: Provider; onAdded: (id: stri
         />
       </>
     );
+  const connection = connectionOf(provider);
+  if (connection === "manual") return null;
+  const notice = WITH_NOTICE.find((name) => name === provider);
   return (
     <form
       className="flex flex-col items-start gap-3"
       onSubmit={(event) => {
         event.preventDefault();
-        run(() => connectWithKey(provider, alias), onAdded);
+        const connect = CONNECT[connection];
+        run(() => connect(provider, alias), onAdded);
       }}
     >
       {name}
-      <p className="max-w-prose text-muted">{t("add.keyHelp")}</p>
+      {notice !== undefined && (
+        <p className="max-w-prose rounded-md border border-line bg-card p-3">
+          {t(`add.notice.${notice}`)}
+        </p>
+      )}
+      {connection === "status_line" && <StatusLineChange onReady={onReady} />}
+      <p className="max-w-prose text-muted">{t(`add.help.${provider}`)}</p>
       <FormError text={error} />
-      <p role="status" className="text-muted empty:hidden">
-        {busy && t("add.waiting")}
-      </p>
-      <Button type="submit" primary disabled={busy}>
-        {t("add.enterKey")}
-      </Button>
+      {connection !== "browser" && (
+        <p role="status" className="text-muted empty:hidden">
+          {busy && t(connection === "key" ? "add.waiting" : "add.connecting")}
+        </p>
+      )}
+      {connection === "browser" && busy ? (
+        <WaitingForBrowser />
+      ) : (
+        <Button type="submit" look="primary" disabled={busy || !ready}>
+          {t(`add.connect.${connection}`)}
+        </Button>
+      )}
     </form>
   );
 }

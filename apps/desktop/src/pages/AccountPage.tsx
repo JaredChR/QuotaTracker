@@ -1,43 +1,60 @@
+import { RefreshCw } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { Button, Field, FormError, INPUT, Section } from "../components/console";
+import { Button, FIELD, Field, FormError, PageTitle, Section } from "../components/ui";
 import { ManualForm } from "../components/ManualForm";
-import { AccountRow, SourceBadge } from "../components/quota";
+import { PlanSections } from "../components/PlanForm";
+import { ProviderLogo } from "../components/ProviderLogo";
+import { AccountLimits, AccountNote, SourceBadge } from "../components/quota";
+import { WaitingForBrowser } from "../components/SignIn";
+import { StatusLineRepair } from "../components/StatusLineChange";
+import { Tool } from "../components/Tool";
 import type { AccountView } from "../generated/AccountView";
-import { deleteAccount, recordManual, replaceKey, updateAccount } from "../ipc";
+import { deleteAccount, recordManual, replaceKey, signInAgain, updateAccount } from "../ipc";
+import { automatic, connectionOf } from "../model";
 import { useCommand } from "../overview";
 import { limitsOf } from "./AddAccountPage";
-import { useProviderName } from "./OverviewPage";
 
 interface Props {
   account: AccountView;
   now: number;
   syncing: boolean;
   onSync: (id: string) => void;
+  onHistory: () => void;
   onBack: () => void;
 }
 
-export function AccountPage({ account, now, syncing, onSync, onBack }: Props) {
+export function AccountPage({ account, now, syncing, onSync, onHistory, onBack }: Props) {
   const { t } = useTranslation();
-  const nameOf = useProviderName();
   const command = useCommand();
+  const connection = useCommand(account.provider);
+  const kind = connectionOf(account.provider);
+  const browser = kind === "browser";
   const { id, alias, paused, manual } = account;
   return (
     <>
-      <div className="flex flex-wrap gap-2">
-        <Button onClick={onBack}>{t("account.back")}</Button>
+      <PageTitle
+        title={alias}
+        logo={<ProviderLogo provider={account.provider} />}
+        note={<AccountNote account={account} now={now} />}
+        back={{ label: t("account.back"), run: onBack }}
+      >
+        {account.windows.length > 0 && <Button onClick={onHistory}>{t("account.history")}</Button>}
         {!manual && (
           <>
-            <Button
-              primary
-              disabled={syncing || paused}
-              onClick={() => {
-                onSync(id);
-              }}
-            >
-              {t("sync.action")}
-            </Button>
+            {kind !== "status_line" && (
+              <Button
+                look="primary"
+                disabled={syncing || paused}
+                onClick={() => {
+                  onSync(id);
+                }}
+              >
+                <RefreshCw aria-hidden="true" size={15} />
+                {t("sync.action")}
+              </Button>
+            )}
             <Button
               disabled={command.busy}
               onClick={() => {
@@ -46,32 +63,36 @@ export function AccountPage({ account, now, syncing, onSync, onBack }: Props) {
             >
               {t(paused ? "account.resume" : "account.pause")}
             </Button>
-            <Button
-              disabled={command.busy}
-              onClick={() => {
-                command.run(() => replaceKey(id));
-              }}
-            >
-              {t("account.replaceKey")}
-            </Button>
+            {(browser || kind === "key") && (
+              <Button
+                disabled={connection.busy}
+                onClick={() => {
+                  connection.run(() => (browser ? signInAgain(id) : replaceKey(id)));
+                }}
+              >
+                {t(browser ? "account.signInAgain" : "account.replaceKey")}
+              </Button>
+            )}
           </>
         )}
-      </div>
-      <FormError text={command.error} />
-      <Section title={nameOf(account.provider)}>
-        <AccountRow account={account} now={now} />
-      </Section>
+      </PageTitle>
+      {browser && connection.busy && <WaitingForBrowser />}
+      <FormError text={command.error ?? connection.error} />
+      <AccountLimits account={account} now={now} />
       <Section title={t("account.source")}>
         <SourceBadge source={account.source} />
         <p className="max-w-prose text-muted">
-          {t(manual ? "account.sourceManual" : "account.sourceOpencode")}
+          {t(`account.sourceOf.${automatic(account.provider)}`)}
         </p>
+        {(browser || kind === "existing") && <Tool provider={account.provider} />}
+        {kind === "status_line" && <StatusLineRepair />}
       </Section>
       {manual && (
         <Section title={t("manual.title")}>
           <Readings account={account} />
         </Section>
       )}
+      <PlanSections id={id} />
       <Section title={t("account.name")}>
         <Rename key={alias} account={account} />
       </Section>
@@ -117,7 +138,7 @@ function Rename({ account }: { account: AccountView }) {
   const [alias, setAlias] = useState(account.alias);
   return (
     <form
-      className="flex flex-col items-start gap-2"
+      className="flex flex-col items-start gap-3.5"
       onSubmit={(event) => {
         event.preventDefault();
         run(() => updateAccount(account.id, alias, account.paused));
@@ -125,7 +146,7 @@ function Rename({ account }: { account: AccountView }) {
     >
       <Field label={t("account.newName")}>
         <input
-          className={INPUT}
+          className={FIELD}
           maxLength={60}
           value={alias}
           onChange={(event) => {
@@ -143,7 +164,7 @@ function Rename({ account }: { account: AccountView }) {
 
 function Delete({ account, onDeleted }: { account: AccountView; onDeleted: () => void }) {
   const { t } = useTranslation();
-  const { busy, error, run } = useCommand();
+  const { busy, code, error, run } = useCommand(account.provider);
   const [asking, setAsking] = useState(false);
   const question = useRef<HTMLDivElement>(null);
   const start = useRef<HTMLDivElement>(null);
@@ -158,7 +179,7 @@ function Delete({ account, onDeleted }: { account: AccountView; onDeleted: () =>
     asked.current = asking;
   }, [asking]);
 
-  const body = t(account.manual ? "delete.bodyManual" : "delete.body");
+  const body = t(`delete.about.${automatic(account.provider)}`);
   if (!asking)
     return (
       <div ref={start} className="flex flex-col items-start gap-2">
@@ -177,7 +198,7 @@ function Delete({ account, onDeleted }: { account: AccountView; onDeleted: () =>
       ref={question}
       role="group"
       aria-labelledby="delete-question"
-      className="flex flex-col items-start gap-2 border border-critical p-3"
+      className="flex flex-col items-start gap-2 rounded-md border border-critical p-3"
     >
       <p id="delete-question" className="font-semibold">
         {t("delete.question", { name: account.alias })}
@@ -197,10 +218,10 @@ function Delete({ account, onDeleted }: { account: AccountView; onDeleted: () =>
           className="text-critical"
           disabled={busy}
           onClick={() => {
-            run(() => deleteAccount(account.id), onDeleted);
+            run(() => deleteAccount(account.id, code === "session_open"), onDeleted);
           }}
         >
-          {t("delete.confirm")}
+          {t(code === "session_open" ? "delete.anyway" : "delete.confirm")}
         </Button>
       </div>
     </div>

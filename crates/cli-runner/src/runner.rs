@@ -13,6 +13,8 @@ use crate::{
 };
 
 const CREATE_SUSPENDED: u32 = 0x0000_0004;
+/// How much of standard error is kept. The rest is read and forgotten.
+const MAX_ERRORS: u64 = 64 * 1024;
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
 /// What to run. Arguments are constants of the adapter, never text from a user or a provider.
@@ -51,6 +53,8 @@ pub struct Output {
     pub code: Option<i32>,
     /// Standard output. It may hold personal data: parse it, never log it.
     pub stdout: Vec<u8>,
+    /// The start of standard error, only to tell one failure from another. Never log it.
+    pub stderr: Vec<u8>,
 }
 
 /// An execution failed. It never carries program output.
@@ -95,20 +99,35 @@ impl Runner {
     /// # Errors
     /// Fails when the program cannot start, takes too long or writes too much.
     pub async fn run(&self, command: Command<'_>) -> Result<Output, RunError> {
-        let mut started = self.start(command, Stdio::null()).await?;
+        let mut started = self.start(command, Stdio::null(), Stdio::piped()).await?;
         let mut stdout = started.child.stdout.take().ok_or(RunError::Closed)?;
+        let mut stderr = started.child.stderr.take().ok_or(RunError::Closed)?;
         let work = async {
             let read = read_all(&mut stdout, self.limits.max_output);
+            let read_errors = async {
+                let mut start = Vec::new();
+                let mut limited = (&mut stderr).take(MAX_ERRORS);
+                limited
+                    .read_to_end(&mut start)
+                    .await
+                    .map_err(|_| RunError::Closed)?;
+                // A full pipe would stop the program.
+                tokio::io::copy(&mut stderr, &mut tokio::io::sink())
+                    .await
+                    .map_err(|_| RunError::Closed)?;
+                Ok(start)
+            };
             let wait = async {
                 let status = started.child.wait().await.map_err(RunError::Start);
                 // A child left behind could keep the pipe open forever.
                 started.job.terminate();
                 status
             };
-            let (stdout, status) = tokio::try_join!(read, wait)?;
+            let (stdout, stderr, status) = tokio::try_join!(read, read_errors, wait)?;
             Ok(Output {
                 code: status.code(),
                 stdout,
+                stderr,
             })
         };
         timeout_at(started.deadline, work)
@@ -121,7 +140,7 @@ impl Runner {
     /// # Errors
     /// Fails when the program cannot start.
     pub async fn open(&self, command: Command<'_>) -> Result<Session, RunError> {
-        let mut started = self.start(command, Stdio::piped()).await?;
+        let mut started = self.start(command, Stdio::piped(), Stdio::null()).await?;
         let stdin = started.child.stdin.take().ok_or(RunError::Closed)?;
         let stdout = started.child.stdout.take().ok_or(RunError::Closed)?;
         Ok(Session {
@@ -132,7 +151,12 @@ impl Runner {
         })
     }
 
-    async fn start(&self, command: Command<'_>, stdin: Stdio) -> Result<Started, RunError> {
+    async fn start(
+        &self,
+        command: Command<'_>,
+        stdin: Stdio,
+        stderr: Stdio,
+    ) -> Result<Started, RunError> {
         let turn = Arc::clone(&self.turn)
             .acquire_owned()
             .await
@@ -147,7 +171,7 @@ impl Runner {
             .current_dir(&self.work_dir)
             .stdin(stdin)
             .stdout(Stdio::piped())
-            .stderr(Stdio::null())
+            .stderr(stderr)
             .kill_on_drop(true)
             .creation_flags(CREATE_SUSPENDED | CREATE_NO_WINDOW)
             .spawn()
@@ -193,9 +217,16 @@ impl Session {
     /// # Errors
     /// Fails when the program ended or the deadline passed.
     pub async fn send_line(&mut self, line: &str) -> Result<(), RunError> {
+        self.send(format!("{line}\n").as_bytes()).await
+    }
+
+    /// Sends bytes as they are.
+    ///
+    /// # Errors
+    /// Fails when the program ended or the deadline passed.
+    pub async fn send(&mut self, bytes: &[u8]) -> Result<(), RunError> {
         let work = async {
-            self.stdin.write_all(line.as_bytes()).await?;
-            self.stdin.write_all(b"\n").await?;
+            self.stdin.write_all(bytes).await?;
             self.stdin.flush().await
         };
         let result = timeout_at(self.started.deadline, work)
@@ -231,6 +262,23 @@ impl Session {
             line.pop();
         }
         Ok(line)
+    }
+
+    /// Receives exactly `length` bytes.
+    ///
+    /// # Errors
+    /// Fails when the program ended, the deadline passed or the output is too large.
+    pub async fn read_exact(&mut self, length: usize) -> Result<Vec<u8>, RunError> {
+        self.left = self
+            .left
+            .checked_sub(length)
+            .ok_or(RunError::TooMuchOutput)?;
+        let mut bytes = vec![0; length];
+        timeout_at(self.started.deadline, self.stdout.read_exact(&mut bytes))
+            .await
+            .map_err(|_| RunError::Timeout)?
+            .map_err(|_| RunError::Closed)?;
+        Ok(bytes)
     }
 
     /// Closes the input, gives the program a moment to end by itself and then ends what is left.
