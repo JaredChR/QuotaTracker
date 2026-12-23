@@ -31,6 +31,20 @@ export function connectionOf(provider: string): Connection {
   return known === "manual" ? known : CONNECTIONS[known];
 }
 
+/** Claude Code only sends its values from a terminal, so nothing that the app does can bring the first one. */
+export const isWaiting = ({ provider, observedAt }: AccountView) =>
+  connectionOf(provider) === "status_line" && observedAt === null;
+
+/** The limits of an account. The name of a group of models only helps when there are several. */
+export function shownWindows({ windows }: AccountView): QuotaView[] {
+  const several = new Set(windows.map(({ group }) => group)).size > 1;
+  return several ? windows : windows.map((quota) => ({ ...quota, group: null }));
+}
+
+/** The limit that stops an account first. */
+export const decidingWindow = (account: AccountView) =>
+  shownWindows(account).find(({ id }) => id === account.summary.window);
+
 /** Names of products, which are not translated. The last one is any other provider. */
 const PROVIDER_NAMES: Record<string, string> = {
   "anthropic-claude": "Claude",
@@ -88,7 +102,8 @@ interface LimitColumn {
 /** The kinds of limit that some account has, shortest first. */
 export function limitColumns(accounts: AccountView[]): LimitColumn[] {
   return (["rolling", "weekly", "monthly", "other"] as const).flatMap((kind) => {
-    const of = ({ windows }: AccountView) => windows.filter(({ name }) => name.kind === kind);
+    const of = (account: AccountView) =>
+      shownWindows(account).filter(({ name }) => name.kind === kind);
     const names = accounts.flatMap(of).map(({ name }) => name);
     if (names.length === 0) return [];
     const lengths = new Set(names.map((name) => (name.kind === "rolling" ? name.minutes : 0)));

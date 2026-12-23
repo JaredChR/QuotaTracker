@@ -145,6 +145,8 @@
   "account": {
     "paused": "En pausa",
     "noData": "Aún no hay datos",
+    "waiting": "Úsalo en una terminal",
+    "waitingHelp": "Aún no ha llegado ningún dato. Claude Code los entrega cuando lo usas en una terminal, no en la app de escritorio. Abre una terminal, escribe claude y envía un mensaje: el dato llega con la respuesta.",
     "back": "Volver a cuentas",
     "pause": "Pausar",
     "resume": "Reanudar",
@@ -160,7 +162,7 @@
       "opencode-go": "La dirección oficial de uso de OpenCode Go, con la clave de esta cuenta. La clave está en el Administrador de credenciales de Windows.",
       "manual": "Tú escribiste estos valores. Argos no los actualiza.",
       "openai-codex": "La CLI oficial de Codex, con una sesión solo para esta cuenta. La CLI la guarda en el Administrador de credenciales de Windows.",
-      "anthropic-claude": "Claude Code entrega estos valores a su barra de estado cada vez que te responde. Si solo usas Claude en la web o el teléfono, envejecen, y Argos muestra su antigüedad.",
+      "anthropic-claude": "Claude Code entrega estos valores a su barra de estado cada vez que te responde. Si solo usas Claude en la web, el teléfono o la app de escritorio, envejecen, y Argos muestra su antigüedad.",
       "github-copilot": "La CLI oficial de Copilot, con un perfil solo para esta cuenta. La CLI repite una respuesta durante un rato; Argos muestra su antigüedad real.",
       "google-antigravity": "El comando oficial agy usage, con la sesión que ya tienes en Antigravity. Cada grupo de modelos tiene su propio límite."
     },
@@ -212,7 +214,7 @@
       "gemini-web": "Manual. Google no ofrece una forma de leer estos límites.",
       "manual": "Manual. Para cualquier otra cuenta.",
       "openai-codex": "Automático. Límites de 5 horas y semana, con reset exacto. Necesita la CLI de Codex instalada con npm.",
-      "anthropic-claude": "Automático mientras usas Claude Code. Límites de 5 horas y semana, con reset exacto.",
+      "anthropic-claude": "Automático mientras usas Claude Code en una terminal. Límites de 5 horas y semana, con reset exacto.",
       "github-copilot": "Automático. Créditos del mes. Necesita la CLI de Copilot instalada con winget.",
       "google-antigravity": "Automático. Límites de cada grupo de modelos. Necesita la CLI de Antigravity, versión 1.6.1 o más reciente."
     },
@@ -221,7 +223,7 @@
       "gemini-web": "Google solo muestra estos límites dentro de Gemini, en Configuración, Límites de uso. Tú los escribes aquí y Argos muestra su antigüedad.",
       "manual": "Tú escribes los valores y Argos muestra su antigüedad. Úsalo con un proveedor que Argos aún no puede leer.",
       "openai-codex": "Argos pregunta los límites a la CLI oficial de Codex cada 15 minutos aproximadamente. Cada cuenta tiene su propia sesión separada, y tu sesión habitual de Codex no cambia.",
-      "anthropic-claude": "Claude Code entrega tus límites a su barra de estado. Argos agrega ahí un pequeño programa que guarda solo esos porcentajes. No gasta cuota y nunca ve tu sesión. El primer valor llega con la próxima respuesta de Claude Code.",
+      "anthropic-claude": "Claude Code entrega tus límites a su barra de estado. Argos agrega ahí un pequeño programa que guarda solo esos porcentajes. No gasta cuota y nunca ve tu sesión. El primer valor llega con la próxima respuesta de Claude Code en una terminal; la app de escritorio no los entrega.",
       "github-copilot": "Argos pregunta los créditos a la CLI oficial de Copilot cada 15 minutos aproximadamente. No envía ningún prompt. El reset es el primer día de cada mes a las 00:00 UTC, que es la regla de GitHub.",
       "google-antigravity": "Argos ejecuta el comando oficial agy usage cada 15 minutos aproximadamente, con la sesión que ya tienes. No envía ningún prompt."
     },

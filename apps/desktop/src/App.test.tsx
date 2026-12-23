@@ -286,6 +286,56 @@ describe("App", () => {
     }
   });
 
+  it("takes away the advice to wait when it is no longer true", async () => {
+    accounts = all();
+    vi.mocked(ipc.syncAccounts).mockResolvedValue(["too_soon"]);
+    await start();
+    vi.useFakeTimers();
+    try {
+      await act(async () => {
+        press("r");
+        await vi.advanceTimersByTimeAsync(1_000);
+      });
+      expect(screen.getByText(/Wait 30 seconds/)).toBeDefined();
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(7_000);
+      });
+      expect(screen.queryByText(/Wait 30 seconds/)).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("says how to get the first value of Claude", async () => {
+    accounts = all()
+      .filter(({ provider }) => provider === "anthropic-claude")
+      .slice(0, 1)
+      .map((a) => ({ ...a, windows: [], error: null, observedAt: null, freshness: "never" }));
+    await start();
+    expect(screen.getByText("Use it in a terminal")).toBeDefined();
+    fireEvent.click(button("Claude Pro"));
+    expect(screen.getByText(/Open a terminal, type claude and send a message/)).toBeDefined();
+  });
+
+  it("names the group of models only when an account has several", async () => {
+    const google = all().filter(({ provider }) => provider === "google-antigravity");
+    const windows = google[0]?.windows ?? [];
+    accounts = google;
+    const { unmount } = await start();
+    expect(screen.queryByText("Gemini Models")).toBeNull();
+    unmount();
+    accounts = google.map((a) => ({
+      ...a,
+      windows: [
+        ...windows,
+        ...windows.map((w) => ({ ...w, id: "other", group: "Claude and GPT" })),
+      ],
+    }));
+    await start();
+    expect(screen.getByText("Gemini Models")).toBeDefined();
+    expect(screen.getByText("Claude and GPT")).toBeDefined();
+  });
+
   it("says on the page of an account how its sync ended", async () => {
     accounts = all();
     vi.mocked(ipc.syncAccounts).mockResolvedValue(["failed"]);

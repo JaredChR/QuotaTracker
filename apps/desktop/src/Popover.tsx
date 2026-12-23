@@ -16,7 +16,7 @@ import {
 import { Button, EmptyState, ErrorState, Status, WHOLE_ROW } from "./components/ui";
 import type { AccountView } from "./generated/AccountView";
 import { hidePopover, openDashboard, setMonitoringPaused } from "./ipc";
-import { inOrder } from "./model";
+import { inOrder, isWaiting } from "./model";
 import { useOverview, useSync } from "./overview";
 import { DecidingWindow } from "./pages/OverviewPage";
 import { useNow } from "./time";
@@ -26,7 +26,7 @@ export function Popover() {
   const { t } = useTranslation();
   const now = useNow();
   const { overview, failed } = useOverview(now);
-  const { syncing, message, good, sync } = useSync();
+  const { syncing, message, good, stays, sync } = useSync();
   const advisor = useAdvisor(overview);
   const accounts = overview?.accounts ?? [];
   const answer = useAnswer(accounts, advisor, now);
@@ -96,6 +96,7 @@ export function Popover() {
         <Status
           text={message || (overview?.paused === true ? t("monitoring.paused") : "")}
           good={good}
+          stays={message === "" || stays}
         />
       </div>
       <footer className="flex min-h-13 items-center justify-between border-t border-line bg-side px-3.5">
@@ -143,7 +144,13 @@ function Line({ account, now }: { account: AccountView; now: number }) {
         <div className="flex flex-wrap justify-between gap-x-3 text-xs text-muted">
           {quota === undefined ? (
             <span className="inline-block first-letter:uppercase">
-              {t(freshness === "expired" ? "fresh.expired" : "account.noData")}
+              {t(
+                freshness === "expired"
+                  ? "fresh.expired"
+                  : isWaiting(account)
+                    ? "account.waiting"
+                    : "account.noData",
+              )}
             </span>
           ) : (
             <>

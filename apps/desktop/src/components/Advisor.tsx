@@ -8,7 +8,7 @@ import type { Overview } from "../generated/Overview";
 import type { Preference } from "../generated/Preference";
 import type { Task } from "../generated/Task";
 import { getAdvisor, recommend, setAdvisor } from "../ipc";
-import { PROVIDERS, nextBack, providerName, statusOf } from "../model";
+import { PROVIDERS, decidingWindow, nextBack, providerName, statusOf } from "../model";
 import { useCommand } from "../overview";
 import { formatDuration, formatMoment } from "../time";
 import { useLimitName } from "./quota";
@@ -99,8 +99,7 @@ export function useAnswer(
   const account = accounts.find(({ id }) => id === first?.account);
   if (first !== undefined && account !== undefined) {
     // With a model, the limit that decides is another one, and the advice does not name it.
-    const limit =
-      group === "" ? account.windows.find(({ id }) => id === account.summary.window) : undefined;
+    const limit = group === "" ? decidingWindow(account) : undefined;
     const facts = [limit && limitOf(limit), factsOf(first)].filter(Boolean).join(": ");
     const old =
       account.freshness === "stale" && account.observedAt !== null

@@ -38,7 +38,8 @@ For the second account of a provider, sign in with the other account in the brow
   back. A dash means that the account does not have that limit. "Unknown" means unknown, never 0% or 100%.
 - Each account shows the age of its values. "Stale" is old; "reset, waiting for sync" means that a limit started again
   and its new value has not arrived.
-- Claude has no schedule. Its values grow old when you do not use Claude Code.
+- Claude has no schedule and no sync button. Claude Code sends its values when you use it in a terminal, not in the
+  desktop app, so the first one arrives after your first message there. Later they grow old until you use it again.
 
 ## Which account to use
 

@@ -33,13 +33,21 @@ export function ActionRow({ children }: { children: ReactNode }) {
 const SHORT = 6_000;
 
 /**
- * How an action ended, inside the `ActionRow` of its button. Good news leaves by itself, the rest stays.
+ * How an action ended, inside the `ActionRow` of its button. It leaves by itself, unless it has to stay.
  * It goes on the side where the button does not have to move.
  */
-export function Status({ text, good = false }: { text: string; good?: boolean }) {
+export function Status({
+  text,
+  good = false,
+  stays = false,
+}: {
+  text: string;
+  good?: boolean;
+  stays?: boolean;
+}) {
   const [gone, setGone] = useState(false);
   useEffect(() => {
-    if (!good) return;
+    if (stays) return;
     const timer = setTimeout(() => {
       setGone(true);
     }, SHORT);
@@ -47,7 +55,7 @@ export function Status({ text, good = false }: { text: string; good?: boolean })
       clearTimeout(timer);
       setGone(false);
     };
-  }, [text, good]);
+  }, [text, stays]);
   return (
     <span role="status" className="flex items-center gap-1.5 text-muted empty:hidden">
       {!gone && text !== "" && (

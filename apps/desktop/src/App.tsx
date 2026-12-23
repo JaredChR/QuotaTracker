@@ -36,7 +36,7 @@ export function App({ initial }: { initial: Preferences }) {
   const info = useAppInfo();
   const updates = useUpdates();
   const { overview, failed } = useOverview(now);
-  const { syncing, message, good, sync } = useSync();
+  const { syncing, message, good, stays, sync } = useSync();
   const advisor = useAdvisor(overview);
   const accounts = overview?.accounts ?? [];
   const answer = useAnswer(accounts, advisor, now);
@@ -207,7 +207,7 @@ export function App({ initial }: { initial: Preferences }) {
                 )
               }
             >
-              <Status text={message} good={good} />
+              <Status text={message} good={good} stays={stays} />
               {(page.name === "overview" || page.name === "accounts") &&
                 overview?.accounts.some(({ manual }) => !manual) === true && (
                   <Button
@@ -276,7 +276,7 @@ export function App({ initial }: { initial: Preferences }) {
               account={account}
               now={now}
               syncing={syncing}
-              status={<Status text={message} good={good} />}
+              status={<Status text={message} good={good} stays={stays} />}
               onSync={sync}
               onHistory={() => {
                 go({ name: "insights", history: account.id });

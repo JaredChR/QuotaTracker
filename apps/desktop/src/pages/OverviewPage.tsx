@@ -7,6 +7,7 @@ import { useLimitName } from "../components/quota";
 import { Button, EmptyState, NOTICE } from "../components/ui";
 import type { AccountView } from "../generated/AccountView";
 import type { Overview } from "../generated/Overview";
+import { decidingWindow } from "../model";
 
 interface Props {
   overview: Overview;
@@ -58,7 +59,7 @@ export function OverviewPage({ overview, now, best, onOpen, onAdd }: Props) {
 export function DecidingWindow({ account }: { account: AccountView }) {
   const { t } = useTranslation();
   const nameOf = useLimitName();
-  const quota = account.windows.find(({ id }) => id === account.summary.window);
+  const quota = decidingWindow(account);
   if (quota === undefined) return null;
   const name = nameOf(quota);
   return account.summary.incomplete ? t("overview.incomplete", { name }) : name;

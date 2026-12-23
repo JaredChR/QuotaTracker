@@ -47,6 +47,8 @@ export function useSync(): {
   message: string;
   /** The message says that everything is up to date. */
   good: boolean;
+  /** Something went wrong, so the message stays until the next sync. Any other one is soon out of date. */
+  stays: boolean;
   sync: (id?: string) => void;
 } {
   const { t } = useTranslation();
@@ -73,8 +75,14 @@ export function useSync(): {
     [syncing],
   );
   const message = result === undefined ? "" : t(`sync.${result}`);
-  return { syncing, message, good: result === "updated", sync };
+  return { syncing, message, good: result === "updated", stays: STAYS.has(result), sync };
 }
+
+const STAYS = new Set<SyncResult | "nothing" | "running" | undefined>([
+  "running",
+  "failed",
+  "rate_limited",
+]);
 
 /** What the user most needs to know about several results. */
 export function worst(results: SyncResult[]): SyncResult | "nothing" {

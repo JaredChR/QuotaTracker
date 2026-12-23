@@ -7,6 +7,7 @@ import { mockIPC, mockWindows } from "@tauri-apps/api/mocks";
 import { createRoot } from "react-dom/client";
 
 import { App } from "../src/App";
+import type { AccountView } from "../src/generated/AccountView";
 import type { AdviceView } from "../src/generated/AdviceView";
 import type { AlertView } from "../src/generated/AlertView";
 import type { HistoryView } from "../src/generated/HistoryView";
@@ -19,7 +20,27 @@ import { SAMPLE } from "./sample";
 const DAY = 86_400_000;
 const now = Date.now();
 const query = new URLSearchParams(location.search);
-const all = SAMPLE(now);
+// &groups has Antigravity with one group of models, and Claude before its first value.
+const all = SAMPLE(now).map((account): AccountView => {
+  if (!query.has("groups")) return account;
+  const summary = { ...account.summary, left: 100, window: "weekly", incomplete: false };
+  if (account.provider === "google-antigravity")
+    return {
+      ...account,
+      windows: account.windows.map((w) => ({ ...w, left: 100, notStarted: true })),
+      summary,
+      freshness: "fresh",
+      observedAt: now - 840_000,
+    };
+  if (account.alias !== "After a reset") return account;
+  return {
+    ...account,
+    windows: [],
+    summary: { ...summary, left: null, window: null },
+    freshness: "never",
+    observedAt: null,
+  };
+});
 // Mostly used up accounts, which is when the user needs an answer.
 const tired = [0, 1, 4].flatMap((index) => {
   const account = all[index];

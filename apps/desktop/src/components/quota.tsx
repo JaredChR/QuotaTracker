@@ -14,7 +14,7 @@ import type { FreshnessView } from "../generated/FreshnessView";
 import type { QuotaView } from "../generated/QuotaView";
 import type { SourceView } from "../generated/SourceView";
 import type { WindowName } from "../generated/WindowName";
-import { type Level, levelOf, providerName } from "../model";
+import { isWaiting, type Level, levelOf, providerName } from "../model";
 import { formatDuration, formatMoment } from "../time";
 import { ProviderLogo } from "./ProviderLogo";
 
@@ -105,11 +105,11 @@ export function QuotaText({
       <span aria-hidden="true">
         {size === "large" ? (
           <>
-            <span className="font-display text-xl leading-7 font-semibold">{number}</span>
+            <span className="font-display text-base leading-7 font-semibold">{number}</span>
             <span className="text-xs">{` ${words.join(" ")}`}</span>
           </>
         ) : (
-          <span className={`text-sm leading-7 ${quiet || level === "ok" ? "text-muted" : ""}`}>
+          <span className={`leading-7 ${quiet || level === "ok" ? "text-muted" : ""}`}>
             {number}
           </span>
         )}
@@ -308,7 +308,11 @@ export function AccountLimits({ account, now }: { account: AccountView; now: num
           ))}
         </ul>
       ) : (
-        account.error === null && <p className="text-muted">{t("account.noData")}</p>
+        account.error === null && (
+          <p className="max-w-prose text-muted">
+            {t(isWaiting(account) ? "account.waitingHelp" : "account.noData")}
+          </p>
+        )
       )}
     </div>
   );

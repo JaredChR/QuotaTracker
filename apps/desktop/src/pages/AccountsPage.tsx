@@ -7,6 +7,7 @@ import { WHOLE_ROW } from "../components/ui";
 import type { AccountView } from "../generated/AccountView";
 import type { Overview } from "../generated/Overview";
 import { NoAccounts } from "./OverviewPage";
+import { isWaiting } from "../model";
 
 interface Props {
   overview: Overview;
@@ -72,5 +73,6 @@ function State({ account }: { account: AccountView }) {
     return <span className="text-critical">{t(`problem.${account.error}`)}</span>;
   if (account.paused) return t("account.paused");
   if (account.manual) return t("source.manual");
+  if (isWaiting(account)) return t("account.waiting");
   return account.observedAt === null ? t("fresh.never") : null;
 }

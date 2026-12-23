@@ -37,7 +37,8 @@ Para la segunda cuenta de un proveedor, entra con la otra cuenta en el navegador
   y un clic en una cuenta la abre. Junto al número está lo que falta para el reset; un límite agotado muestra cuándo
   vuelve. Un guion indica que la cuenta no tiene ese límite. "Desconocido" es desconocido, nunca 0% ni 100%.
 - Cada cuenta muestra la antigüedad de sus valores. Si un límite ya se restableció y su valor nuevo no ha llegado, lo dice.
-- Claude no tiene horario de consulta. Sus valores envejecen si no usas Claude Code.
+- Claude no tiene horario ni botón de sincronizar. Claude Code envía sus valores cuando lo usas en una terminal, no en
+  la app de escritorio, así que el primero llega tras tu primer mensaje ahí. Después envejecen hasta que lo vuelvas a usar.
 
 ## Qué cuenta usar
 

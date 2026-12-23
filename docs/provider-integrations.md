@@ -125,6 +125,12 @@ Setup: show the exact change to `settings.json`, ask, back up, and write. Only t
 Removal restores the previous value only if the current value is still ours; otherwise it leaves the file.
 `disableAllHooks` also turns the status line off, so the connection is refused with that reason.
 
+The first value needs an interactive session in a terminal: `rate_limits` "appears only after the first API response in
+the session", and the line stays blank until the workspace trust question is accepted
+(<https://code.claude.com/docs/en/statusline>, read on 2026-12-23). The Code tab of the desktop app did not run the
+status line in hours of use on the PC of the owner on that day; no page that was read says so, so the rule is
+`UNVERIFIED`. The app tells the user to open a terminal while no value has arrived.
+
 ## Manual (`manual`)
 
 The user enters the percent left of the 5-hour, weekly or monthly limit, plus an optional reset time. A reset must be

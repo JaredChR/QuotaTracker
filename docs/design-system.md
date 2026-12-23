@@ -61,7 +61,7 @@ from search summaries of 2026-12-22, not from the full texts. The rules of Googl
   No font downloads.
 - Every page has the same column, centred and at most 960 px wide. Its title, its lines and its tables share both edges.
 - Sizes, from the first thing to read to the last: 26 (what a chart says and the limits of one
-  account), 24 (title of the page), 20 (the number that decides), 16 (section), 14 (other numbers), 13 semibold (part of a section), 13 (body), 12 grey (headings of columns, notes). Weights 400, 500
+  account), 24 (title of the page), 16 (section, and the number that decides), 13 semibold (part of a section), 13 (body), 12 grey (headings of columns, notes). Weights 400, 500
   and 600. Nothing below 12 px.
 - Frame: one top bar of 44 px with the logo, the pages, the commands and the window buttons. The page touches the edges
   of the window. Below 640 px the pages have their own line.
@@ -86,10 +86,10 @@ the build.
 | `FreshnessBadge` | "4 min ago", "stale, 3 hr ago", "reset, waiting for sync", "never synced" |
 | `SourceBadge` | Icon and text: Official, Manual, Estimated. A row shows it only when the source is not official |
 | `ProviderLogo` | See "Provider logos" |
-| `AccountTable` | One row for each account and one column for each kind of limit. The recommended account goes first, then what has quota, what runs low, what is used up, soonest back first, and what nobody knows. A dash means that the account does not have that limit. The other limits of a used up account have no colour, because they cannot be used. The whole row opens the account. Below 768 px the age moves under the name |
+| `AccountTable` | One row for each account and one column for each kind of limit. The recommended account goes first, then what has quota, what runs low, what is used up, soonest back first, and what nobody knows. A dash means that the account does not have that limit. A group of models has its name only when the account has several; the page of the account always names it. The other limits of a used up account have no colour, because they cannot be used. The whole row opens the account. Below 768 px the age moves under the name |
 | `useAnswer` | The title of the overview and of the tray panel, with one line below: the account to use, the reserve that is left, or the next account that comes back. It says when the value is stale. It never adds or compares limits |
 | `Why` | Opens the reasons, the other options, and the choices of task and model. The task only appears when the user prefers some provider, because without one it changes nothing |
-| `ActionRow`, `Status` | A message about an action sits next to its button, on the same centre line, on the side where the button does not move. Good news has a check and leaves after 6 seconds; the rest stays. A saved setting says it only to screen readers, because the control already shows it |
+| `ActionRow`, `Status` | A message about an action sits next to its button, on the same centre line, on the side where the button does not move. It leaves after 6 seconds, with a check when all went well. Only a failure or a pause that the provider asked for stays until the next sync. A saved setting says it only to screen readers, because the control already shows it |
 | `Alerts` | The last alert in one line. The rest opens with a click |
 | `AccountLimits` | The limits of one account, with large numbers |
 | `Section` | A title on the left and its content on the right, with a line above. The title shares the baseline of the first line. `wide` puts the title above, for tables and charts |
