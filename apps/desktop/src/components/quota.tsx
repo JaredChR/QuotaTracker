@@ -105,11 +105,13 @@ export function QuotaText({
       <span aria-hidden="true">
         {size === "large" ? (
           <>
-            <span className="font-display text-xl leading-6.5 font-semibold">{number}</span>
+            <span className="font-display text-xl leading-7 font-semibold">{number}</span>
             <span className="text-xs">{` ${words.join(" ")}`}</span>
           </>
         ) : (
-          <span className={`text-sm ${quiet || level === "ok" ? "text-muted" : ""}`}>{number}</span>
+          <span className={`text-sm leading-7 ${quiet || level === "ok" ? "text-muted" : ""}`}>
+            {number}
+          </span>
         )}
       </span>
       <span className="sr-only">{text}</span>
@@ -127,7 +129,7 @@ export function useLimitName(): (limit: Pick<QuotaView, "name" | "group">) => st
         : name.kind === "other"
           ? name.label
           : t(`table.${name.kind}`);
-    return group === null ? limit : `${group}, ${limit}`;
+    return group === null ? limit : `${limit} (${group})`;
   };
 }
 

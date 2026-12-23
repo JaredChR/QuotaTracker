@@ -1,6 +1,6 @@
-import { ArrowLeft, CircleAlert } from "lucide-react";
+import { ArrowLeft, Check, CircleAlert } from "lucide-react";
 import type { ButtonHTMLAttributes, ReactNode } from "react";
-import { useId } from "react";
+import { useEffect, useId, useState } from "react";
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   /** The main action of the page, or one without a frame for actions that repeat. */
@@ -22,6 +22,41 @@ export function Button({ look, className = "", children, ...rest }: ButtonProps)
     >
       {children}
     </button>
+  );
+}
+
+/** Buttons and the message about them, on one centre line. */
+export function ActionRow({ children }: { children: ReactNode }) {
+  return <div className="flex flex-wrap items-center gap-3 empty:hidden">{children}</div>;
+}
+
+const SHORT = 6_000;
+
+/**
+ * How an action ended, inside the `ActionRow` of its button. Good news leaves by itself, the rest stays.
+ * It goes on the side where the button does not have to move.
+ */
+export function Status({ text, good = false }: { text: string; good?: boolean }) {
+  const [gone, setGone] = useState(false);
+  useEffect(() => {
+    if (!good) return;
+    const timer = setTimeout(() => {
+      setGone(true);
+    }, SHORT);
+    return () => {
+      clearTimeout(timer);
+      setGone(false);
+    };
+  }, [text, good]);
+  return (
+    <span role="status" className="flex items-center gap-1.5 text-muted empty:hidden">
+      {!gone && text !== "" && (
+        <>
+          {good && <Check aria-hidden="true" size={14} className="shrink-0" />}
+          {text}
+        </>
+      )}
+    </span>
   );
 }
 
@@ -59,7 +94,7 @@ export function PageTitle({
           </h1>
           {note}
         </div>
-        {children}
+        <ActionRow>{children}</ActionRow>
       </div>
     </header>
   );
@@ -80,9 +115,9 @@ export function Section({
 }) {
   return (
     <section
-      className={`grid gap-x-8 gap-y-4 border-line not-first:border-t not-first:pt-7 ${wide ? "" : "md:grid-cols-[208px_minmax(0,1fr)]"}`}
+      className={`grid gap-x-8 gap-y-4 border-line not-first:border-t not-first:pt-7 ${wide ? "" : "md:grid-cols-[208px_minmax(0,1fr)] md:items-baseline"}`}
     >
-      <div className="flex flex-wrap items-center justify-between gap-2 self-start">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-display text-base leading-snug font-semibold">{title}</h2>
         {action}
       </div>

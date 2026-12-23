@@ -1,8 +1,9 @@
 import { RefreshCw } from "lucide-react";
+import type { ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { Button, FIELD, Field, FormError, PageTitle, Section } from "../components/ui";
+import { Button, Field, FIELD, FormError, PageTitle, Section, Status } from "../components/ui";
 import { ManualForm } from "../components/ManualForm";
 import { PlanSections } from "../components/PlanForm";
 import { ProviderLogo } from "../components/ProviderLogo";
@@ -20,12 +21,14 @@ interface Props {
   account: AccountView;
   now: number;
   syncing: boolean;
+  /** How the last sync ended. */
+  status: ReactNode;
   onSync: (id: string) => void;
   onHistory: () => void;
   onBack: () => void;
 }
 
-export function AccountPage({ account, now, syncing, onSync, onHistory, onBack }: Props) {
+export function AccountPage({ account, now, syncing, status, onSync, onHistory, onBack }: Props) {
   const { t } = useTranslation();
   const command = useCommand();
   const connection = useCommand(account.provider);
@@ -57,6 +60,7 @@ export function AccountPage({ account, now, syncing, onSync, onHistory, onBack }
         note={<AccountNote account={account} now={now} />}
         back={{ label: t("account.back"), run: onBack }}
       >
+        {status}
         {account.windows.length > 0 && <Button onClick={onHistory}>{t("account.history")}</Button>}
         {!manual && kind !== "status_line" && (
           <Button
@@ -123,6 +127,7 @@ function Readings({ account }: { account: AccountView }) {
         busy={busy}
         error={error}
         submit={t("manual.save")}
+        status={<Status text={saved ? t("settings.saved") : ""} good />}
         onSubmit={(values) => {
           setSaved(false);
           run(
@@ -133,9 +138,6 @@ function Readings({ account }: { account: AccountView }) {
           );
         }}
       />
-      <p role="status" className="text-muted">
-        {saved && t("settings.saved")}
-      </p>
     </>
   );
 }

@@ -61,7 +61,8 @@ try {
   $results['a second start ends'] = $second.WaitForExit(10000)
   $results['and shows the main window'] = Wait-Until { (Shown).Count -eq 1 }
   Start-Sleep 4
-  $tree = @($app.Id); $all = Get-CimInstance Win32_Process
+  # Windows uses the ids of ended processes again, so an older process is not a child, whatever its parent id says.
+  $tree = @($app.Id); $all = Get-CimInstance Win32_Process | Where-Object CreationDate -ge $app.StartTime
   for ($i = 0; $i -lt $tree.Count; $i++) { $tree += @($all | Where-Object ParentProcessId -eq $tree[$i] | ForEach-Object { [int]$_.ProcessId }) }
   $private = (Get-Process -Id $tree -ErrorAction SilentlyContinue | Measure-Object PrivateMemorySize64 -Sum).Sum
   $results['main window open after the popover, private MB of the process tree'] = [math]::Round($private / 1MB, 1)

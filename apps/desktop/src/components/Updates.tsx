@@ -11,7 +11,7 @@ import {
 } from "../ipc";
 import { useCommand } from "../overview";
 import { formatMoment } from "../time";
-import { Button, FormError, NOTICE, Switch } from "./ui";
+import { ActionRow, Button, FormError, NOTICE, Switch } from "./ui";
 
 /** What is known about new versions, and how to change the daily check. */
 export function useUpdates() {
@@ -117,7 +117,7 @@ export function UpdateSettings({ updates, now }: { updates: Updates; now: number
       />
       <FormError text={automatic.error} />
       <p className="max-w-prose text-muted">{t("updates.privacy")}</p>
-      <div className="flex flex-wrap items-center gap-3">
+      <ActionRow>
         <Button
           disabled={check.busy}
           onClick={() => {
@@ -127,7 +127,7 @@ export function UpdateSettings({ updates, now }: { updates: Updates; now: number
           {t("updates.check")}
         </Button>
         {view.available !== null && <Install version={view.available} />}
-        <span role="status">
+        <span role="status" className="text-muted empty:hidden">
           {check.busy
             ? t("updates.checking")
             : check.error !== undefined
@@ -137,7 +137,7 @@ export function UpdateSettings({ updates, now }: { updates: Updates; now: number
                 : view.checkedAt !== null &&
                   t("updates.latest", { date: formatMoment(view.checkedAt, now, i18n.language) })}
         </span>
-      </div>
+      </ActionRow>
       <FormError text={check.error} />
     </>
   );

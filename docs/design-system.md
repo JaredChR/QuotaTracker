@@ -8,8 +8,8 @@ rules keep it apart from any generated dashboard:
    stands for anything else in the content.
 3. Accounts are rows of one table, not a grid of equal cards. The same limits share a column, so they can be compared.
 4. In each row one number is large: the limit that stops the account first.
-5. Greys only. Colour means "little left" or "a problem", or belongs to the logo of a provider. The one exception is the
-   green iris of an open eye.
+5. Greys only. Colour means "little left" or "a problem", or belongs to the logo of a provider. The exceptions are the
+   logo of Argos and the green iris of an open eye.
 
 Lines and space separate things. Only controls, messages and what floats have a frame.
 
@@ -89,9 +89,10 @@ the build.
 | `AccountTable` | One row for each account and one column for each kind of limit. The recommended account goes first, then what has quota, what runs low, what is used up, soonest back first, and what nobody knows. A dash means that the account does not have that limit. The other limits of a used up account have no colour, because they cannot be used. The whole row opens the account. Below 768 px the age moves under the name |
 | `useAnswer` | The title of the overview and of the tray panel, with one line below: the account to use, the reserve that is left, or the next account that comes back. It says when the value is stale. It never adds or compares limits |
 | `Why` | Opens the reasons, the other options, and the choices of task and model. The task only appears when the user prefers some provider, because without one it changes nothing |
+| `ActionRow`, `Status` | A message about an action sits next to its button, on the same centre line, on the side where the button does not move. Good news has a check and leaves after 6 seconds; the rest stays. A saved setting says it only to screen readers, because the control already shows it |
 | `Alerts` | The last alert in one line. The rest opens with a click |
 | `AccountLimits` | The limits of one account, with large numbers |
-| `Section` | A title on the left and its content on the right, with a line above. `wide` puts the title above, for tables and charts |
+| `Section` | A title on the left and its content on the right, with a line above. The title shares the baseline of the first line. `wide` puts the title above, for tables and charts |
 | `PageTitle` | The title of a page, one line about it and its actions at the right. A page always opens at its top |
 | `WindowButtons` | The three window buttons, drawn by the page. They touch the top right corner, 46 by 44 px each. The logo and the empty part of the top bar move the window, and a double click maximizes it. The snap menu of Windows opens with Win+Z, not from the button |
 | `Choice` | A native list with our look (`appearance: base-select`), so keyboard and screen readers work as in Windows. An older WebView2 shows its own look. `inline` makes it part of a sentence |
@@ -144,8 +145,8 @@ Strings live in locale files and use i18next plurals. CI fails on missing keys o
 
 ## Logo
 
-The green eye is the icon of the app in Windows and in the tray. Inside the window, `Mark` draws a simple eye in the
-colour of the text.
+The green eye is the icon of the app in Windows and in the tray. Inside the window, `Mark` shows the same file as the
+tray, `icon-small.svg`, so there is one logo.
 
 An eye, for Argos, the watchman of many eyes. Its iris is a quota gauge of eight parts and its pupil is a block
 cursor. Colours: `#5ee0a8`, `#1f4736`, `#d9fbea` and `#070a08`.

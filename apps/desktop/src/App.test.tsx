@@ -257,6 +257,44 @@ describe("App", () => {
     expect(ipc.syncAccounts).toHaveBeenCalledExactlyOnceWith(null);
   });
 
+  it("shows good news for a moment, and bad news until the next sync", async () => {
+    accounts = all();
+    vi.mocked(ipc.syncAccounts)
+      .mockResolvedValueOnce(["updated"])
+      .mockResolvedValueOnce(["failed"]);
+    await start();
+    vi.useFakeTimers();
+    const sync = () =>
+      act(async () => {
+        press("r");
+        await vi.advanceTimersByTimeAsync(1_000);
+      });
+    const later = () =>
+      act(async () => {
+        await vi.advanceTimersByTimeAsync(7_000);
+      });
+    try {
+      await sync();
+      expect(screen.getByText("Up to date")).toBeDefined();
+      await later();
+      expect(screen.queryByText("Up to date")).toBeNull();
+      await sync();
+      await later();
+      expect(screen.getByText("Some accounts could not sync")).toBeDefined();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("says on the page of an account how its sync ended", async () => {
+    accounts = all();
+    vi.mocked(ipc.syncAccounts).mockResolvedValue(["failed"]);
+    await start();
+    fireEvent.click(button("Personal"));
+    fireEvent.click(button("Sync"));
+    expect(await screen.findByText("Some accounts could not sync")).toBeDefined();
+  });
+
   it("finds an account by name in the commands", async () => {
     accounts = all();
     await start();

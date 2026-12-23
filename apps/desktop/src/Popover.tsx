@@ -13,7 +13,7 @@ import {
   ResetCountdown,
   useProviderName,
 } from "./components/quota";
-import { Button, EmptyState, ErrorState, WHOLE_ROW } from "./components/ui";
+import { Button, EmptyState, ErrorState, Status, WHOLE_ROW } from "./components/ui";
 import type { AccountView } from "./generated/AccountView";
 import { hidePopover, openDashboard, setMonitoringPaused } from "./ipc";
 import { inOrder } from "./model";
@@ -26,7 +26,7 @@ export function Popover() {
   const { t } = useTranslation();
   const now = useNow();
   const { overview, failed } = useOverview(now);
-  const { syncing, message, sync } = useSync();
+  const { syncing, message, good, sync } = useSync();
   const advisor = useAdvisor(overview);
   const accounts = overview?.accounts ?? [];
   const answer = useAnswer(accounts, advisor, now);
@@ -51,6 +51,7 @@ export function Popover() {
         {overview !== undefined && overview.accounts.some(({ manual }) => !manual) && (
           <Button
             look="plain"
+            className="-mr-3"
             disabled={syncing}
             onClick={() => {
               sync();
@@ -61,7 +62,7 @@ export function Popover() {
           </Button>
         )}
       </header>
-      <main className="relative min-h-0 flex-1 overflow-y-auto py-2">
+      <main className="relative min-h-0 flex-1 overflow-y-auto py-2 [scrollbar-gutter:stable]">
         {failed && (
           <div className="p-3.5">
             <ErrorState title={t("load.failedTitle")} body={t("load.openForMore")} />
@@ -91,14 +92,18 @@ export function Popover() {
           ))}
         </ul>
       </main>
-      <p role="status" className="px-3.5 py-1 text-xs text-muted empty:hidden">
-        {message || (overview?.paused === true && t("monitoring.paused"))}
-      </p>
-      <footer className="flex min-h-13 items-center justify-between border-t border-line bg-side px-3">
+      <div className="border-t border-line px-3.5 py-2 has-[span:empty]:hidden">
+        <Status
+          text={message || (overview?.paused === true ? t("monitoring.paused") : "")}
+          good={good}
+        />
+      </div>
+      <footer className="flex min-h-13 items-center justify-between border-t border-line bg-side px-3.5">
         <Button onClick={() => void openDashboard(null)}>{t("tray.open")}</Button>
         {overview !== undefined && (
           <Button
             look="plain"
+            className="-mr-3"
             onClick={() => void setMonitoringPaused(!overview.paused).catch(() => undefined)}
           >
             {t(overview.paused ? "monitoring.resumeShort" : "monitoring.pauseShort")}
@@ -116,7 +121,7 @@ function Line({ account, now }: { account: AccountView; now: number }) {
   const quota = account.windows.find(({ id }) => id === summary.window);
   const old = freshness === "stale" || freshness === "expired";
   return (
-    <li className="relative flex items-center gap-3 px-3.5 py-2.5 leading-snug focus-within:bg-card hover:bg-card">
+    <li className="relative flex items-center gap-3 py-2.5 pr-0.5 pl-3.5 leading-snug focus-within:bg-card hover:bg-card">
       <Eye left={summary.left} />
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <div className="flex items-center justify-between gap-3">

@@ -45,32 +45,35 @@ export function useOverview(now: number): { overview: Overview | undefined; fail
 export function useSync(): {
   syncing: boolean;
   message: string;
+  /** The message says that everything is up to date. */
+  good: boolean;
   sync: (id?: string) => void;
 } {
   const { t } = useTranslation();
   const [syncing, setSyncing] = useState(false);
-  const [message, setMessage] = useState("");
+  const [result, setResult] = useState<ReturnType<typeof worst> | "running">();
   const sync = useCallback(
     (id?: string) => {
       if (syncing) return;
       setSyncing(true);
-      setMessage(t("sync.running"));
+      setResult("running");
       syncAccounts(id ?? null)
         .then(
           (results) => {
-            setMessage(t(`sync.${worst(results)}`));
+            setResult(worst(results));
           },
           () => {
-            setMessage(t("sync.failed"));
+            setResult("failed");
           },
         )
         .finally(() => {
           setSyncing(false);
         });
     },
-    [syncing, t],
+    [syncing],
   );
-  return { syncing, message, sync };
+  const message = result === undefined ? "" : t(`sync.${result}`);
+  return { syncing, message, good: result === "updated", sync };
 }
 
 /** What the user most needs to know about several results. */

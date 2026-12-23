@@ -55,7 +55,7 @@ export function AccountsPage({ overview: { accounts }, onOpen, onAdd }: Props) {
                 <span className="inline-block text-right first-letter:uppercase">
                   <State account={account} />
                 </span>
-                <ChevronRight aria-hidden="true" size={15} className="shrink-0" />
+                <ChevronRight aria-hidden="true" size={15} className="-mr-1 shrink-0" />
               </span>
             </td>
           </tr>

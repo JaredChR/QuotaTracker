@@ -186,7 +186,7 @@ function Meter({
   return (
     <div className="flex flex-col gap-1">
       {label !== "" && <span className="truncate text-xs text-muted">{label}</span>}
-      <div className="flex flex-wrap items-baseline justify-between gap-x-2">
+      <div className="flex min-h-7.5 flex-wrap items-baseline justify-between gap-x-2">
         <QuotaText left={quota.left} size={decides ? "large" : "small"} quiet={quiet} />
         {/* Without a value, the age already says why. */}
         {quota.left !== null && (

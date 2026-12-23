@@ -52,10 +52,7 @@ export function Settings({ preferences, updates, version, now, onChange }: Props
           options={LANGUAGES.map((language) => [language, t(`settings.languages.${language}`)])}
           onChange={(language) => void save({ language })}
         />
-        <p
-          role="status"
-          className={`empty:hidden ${result === "failed" ? "text-critical" : "text-muted"}`}
-        >
+        <p role="status" className={result === "failed" ? "text-critical" : "sr-only"}>
           {result !== undefined && t(`settings.${result}`)}
         </p>
       </Section>

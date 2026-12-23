@@ -32,14 +32,14 @@ export function Alerts({ overview: { alerts, accounts }, now, onOpen }: Props) {
   if (alerts.length === 0) return null;
   return (
     <section aria-label={t("alerts.title")} className={NOTICE}>
-      <ul className="flex min-w-0 flex-1 basis-72 flex-col gap-2.5">
+      <ul className="flex min-w-0 flex-1 basis-72 flex-col gap-1">
         {alerts.slice(0, all ? SHOWN : 1).map((alert) => {
           const account = accounts.find(({ id }) => id === alert.account);
           if (account === undefined) return null;
           return (
             <li
               key={`${alert.account} ${alert.kind} ${String(alert.at)} ${sentence(alert)}`}
-              className="flex flex-wrap items-center gap-x-3 gap-y-0.5"
+              className="flex min-h-7.5 flex-wrap items-center gap-x-3 gap-y-0.5"
             >
               <button
                 type="button"

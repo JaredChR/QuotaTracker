@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -5,7 +6,7 @@ import type { ManualLimit } from "../generated/ManualLimit";
 import type { ManualValue } from "../generated/ManualValue";
 import type { QuotaView } from "../generated/QuotaView";
 import { toLocalInput } from "../time";
-import { Button, FormError, INPUT } from "./ui";
+import { ActionRow, Button, FormError, INPUT } from "./ui";
 import { useWindowName } from "./quota";
 
 const LIMITS = {
@@ -44,10 +45,12 @@ interface Props {
   busy: boolean;
   error: string | undefined;
   submit: string;
+  /** How saving ended. */
+  status?: ReactNode;
   onSubmit: (values: ManualValue[]) => void;
 }
 
-export function ManualForm({ limits, windows = [], busy, error, submit, onSubmit }: Props) {
+export function ManualForm({ limits, windows = [], busy, error, submit, status, onSubmit }: Props) {
   const { t } = useTranslation();
   const nameOf = useWindowName();
   const [invalid, setInvalid] = useState<string>();
@@ -106,9 +109,12 @@ export function ManualForm({ limits, windows = [], busy, error, submit, onSubmit
         </fieldset>
       ))}
       <FormError text={invalid ?? error} />
-      <Button type="submit" look="primary" disabled={busy}>
-        {submit}
-      </Button>
+      <ActionRow>
+        <Button type="submit" look="primary" disabled={busy}>
+          {submit}
+        </Button>
+        {status}
+      </ActionRow>
     </form>
   );
 }

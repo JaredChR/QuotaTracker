@@ -6,7 +6,7 @@ import type { SubscriptionView } from "../generated/SubscriptionView";
 import { formatMoney, parsePrice, priceText } from "../insights";
 import { listPlans, setAccountRule, setSubscription } from "../ipc";
 import { useCommand } from "../overview";
-import { Button, Choice, FIELD, Field, FormError, Section } from "./ui";
+import { ActionRow, Button, Choice, Field, FIELD, FormError, Section, Status } from "./ui";
 
 const KINDS = ["paid", "free", "student"] as const;
 const BILLINGS = ["monthly", "yearly"] as const;
@@ -88,10 +88,14 @@ function Plan({ id, subscription }: { id: string; subscription: SubscriptionView
               ? t("plan.none")
               : [stored.plan, t(`plan.kinds.${stored.kind}`), price].filter(Boolean).join(", ")}
           </p>
-          <span role="status" className="text-muted">
-            {message === "saved" && t("settings.saved")}
-            {message === "removed" && t("plan.removed")}
-          </span>
+          <Status
+            text={
+              message === undefined
+                ? ""
+                : t(message === "saved" ? "settings.saved" : "plan.removed")
+            }
+            good
+          />
           <Button
             onClick={() => {
               setMessage(undefined);
@@ -146,14 +150,12 @@ function RuleForm({ plan }: { plan: PlanView }) {
         onChange={setPriority}
       />
       <FormError text={valid ? error : t("error.invalid_percent")} />
-      <div className="flex items-center gap-3">
+      <ActionRow>
         <Button type="submit" disabled={busy || !valid}>
           {t("plan.save")}
         </Button>
-        <span role="status" className="text-muted">
-          {saved && t("settings.saved")}
-        </span>
-      </div>
+        <Status text={saved ? t("settings.saved") : ""} good />
+      </ActionRow>
     </form>
   );
 }

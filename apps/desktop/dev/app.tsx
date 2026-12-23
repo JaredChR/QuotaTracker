@@ -98,7 +98,7 @@ const answers: Record<string, unknown> = {
   list_overview: {
     accounts: query.has("empty") ? [] : accounts,
     paused: false,
-    alerts: query.has("alerts") ? [alert] : [],
+    alerts: query.has("alerts") ? [alert, { ...alert, at: alert.at - 60_000, percent: 75 }] : [],
   },
   recommend: query.has("tired")
     ? {
@@ -126,7 +126,7 @@ const answers: Record<string, unknown> = {
   get_updates: { automatic: true, available: null, checkedAt: now - 3_600_000 },
   get_tool: { path: "C:/tools/official.exe", before: null },
   status_line_change: null,
-  sync_accounts: ["updated"],
+  sync_accounts: query.has("offline") ? ["failed"] : ["updated"],
 };
 
 mockWindows("main");

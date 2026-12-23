@@ -6,7 +6,7 @@ import { Why, useAdvisor, useAnswer } from "./components/Advisor";
 import { type Action, Palette } from "./components/Palette";
 import { Mark } from "./components/Mark";
 import { useProviderName } from "./components/quota";
-import { Button, ErrorState, FormError, NOTICE, PageTitle } from "./components/ui";
+import { Button, ErrorState, FormError, NOTICE, PageTitle, Status } from "./components/ui";
 import { UpdateNotice, useUpdates } from "./components/Updates";
 import { WindowButtons } from "./components/WindowButtons";
 import type { AppInfo } from "./generated/AppInfo";
@@ -36,7 +36,7 @@ export function App({ initial }: { initial: Preferences }) {
   const info = useAppInfo();
   const updates = useUpdates();
   const { overview, failed } = useOverview(now);
-  const { syncing, message, sync } = useSync();
+  const { syncing, message, good, sync } = useSync();
   const advisor = useAdvisor(overview);
   const accounts = overview?.accounts ?? [];
   const answer = useAnswer(accounts, advisor, now);
@@ -143,7 +143,7 @@ export function App({ initial }: { initial: Preferences }) {
 
   return (
     <div className="relative flex h-screen flex-col overflow-hidden bg-bg">
-      <header className="flex shrink-0 flex-wrap items-stretch border-b border-line bg-side px-3 sm:h-11 sm:pr-34.5">
+      <header className="flex shrink-0 flex-wrap items-stretch border-b border-line bg-side px-3 sm:h-11 sm:pr-34.5 sm:pl-6">
         <div
           data-tauri-drag-region="deep"
           className="flex h-11 items-center gap-2.5 px-2 text-sm font-semibold select-none max-sm:basis-full"
@@ -207,9 +207,7 @@ export function App({ initial }: { initial: Preferences }) {
                 )
               }
             >
-              <span role="status" className="ml-auto self-center text-xs text-muted empty:hidden">
-                {message}
-              </span>
+              <Status text={message} good={good} />
               {(page.name === "overview" || page.name === "accounts") &&
                 overview?.accounts.some(({ manual }) => !manual) === true && (
                   <Button
@@ -278,6 +276,7 @@ export function App({ initial }: { initial: Preferences }) {
               account={account}
               now={now}
               syncing={syncing}
+              status={<Status text={message} good={good} />}
               onSync={sync}
               onHistory={() => {
                 go({ name: "insights", history: account.id });
