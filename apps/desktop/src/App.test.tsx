@@ -57,7 +57,6 @@ beforeEach(async () => {
   vi.mocked(ipc.isMaximized).mockResolvedValue(false);
   vi.mocked(ipc.onWindowResized).mockResolvedValue(() => undefined);
   vi.mocked(ipc.onSignInCode).mockResolvedValue(() => undefined);
-  vi.mocked(ipc.statusLineChange).mockResolvedValue(null);
   vi.mocked(ipc.getTool).mockResolvedValue({ path: "C:/tool.exe", before: null });
   vi.mocked(ipc.getAppInfo).mockResolvedValue(info);
   vi.mocked(ipc.recommend).mockResolvedValue({ best: [], reasons: [], skipped: [], groups: [] });
@@ -306,17 +305,6 @@ describe("App", () => {
     }
   });
 
-  it("says how to get the first value of Claude", async () => {
-    accounts = all()
-      .filter(({ provider }) => provider === "anthropic-claude")
-      .slice(0, 1)
-      .map((a) => ({ ...a, windows: [], error: null, observedAt: null, freshness: "never" }));
-    await start();
-    expect(screen.getByText("Use it in a terminal")).toBeDefined();
-    fireEvent.click(button("Claude Pro"));
-    expect(screen.getByText(/Open a terminal, type claude and send a message/)).toBeDefined();
-  });
-
   it("names the group of models only when an account has several", async () => {
     const google = all().filter(({ provider }) => provider === "google-antigravity");
     const windows = google[0]?.windows ?? [];
@@ -467,27 +455,14 @@ describe("adding an account", () => {
     await expectAccessible();
   });
 
-  it("changes the settings of Claude Code only after showing the change", async () => {
-    vi.mocked(ipc.statusLineChange).mockRejectedValueOnce("status_line_off");
+  it("adds the account that Claude Code already has", async () => {
+    vi.mocked(ipc.connectLocal).mockRejectedValueOnce("account_in_use");
     await start();
     press("n");
     fireEvent.click(button("Claude"));
-    expect(await screen.findByText(/turn off every status line/)).toBeDefined();
-    const accept = () => button("Change the settings and add");
-    expect(accept().disabled).toBe(true);
-
-    vi.mocked(ipc.statusLineChange).mockResolvedValue({
-      file: "C:/x/settings.json",
-      before: "mine",
-      after: "{}",
-    });
-    fireEvent.click(button("Other provider"));
-    fireEvent.click(button("Claude"));
-    expect(await screen.findByText("C:/x/settings.json")).toBeDefined();
-    expect(screen.getByText(/stays visible: mine/)).toBeDefined();
+    expect(screen.getByText(/About the terms: Anthropic/)).toBeDefined();
     await expectAccessible();
-    vi.mocked(ipc.connectLocal).mockRejectedValueOnce("account_in_use");
-    fireEvent.click(accept());
+    fireEvent.click(button("Add account"));
     expect(await screen.findByText("You already added this Claude account.")).toBeDefined();
   });
 
@@ -503,9 +478,9 @@ describe("adding an account", () => {
     await start();
     expect(screen.queryByRole("button", { name: /Sign in again|Replace key/ })).toBeNull();
     fireEvent.click(button("anthropic-claude"));
-    expect(screen.queryByRole("button", { name: "Sync" })).toBeNull();
+    expect(button("Sync")).toBeDefined();
     expect(screen.queryByRole("button", { name: /Sign in again|Replace key/ })).toBeNull();
-    expect(screen.getByText(/its status line each time/)).toBeDefined();
+    expect(screen.getByText(/has no session. Sign in there/)).toBeDefined();
   });
 
   it("recommends an account and says why", async () => {
@@ -703,7 +678,7 @@ describe("adding an account", () => {
     await expectAccessible();
   });
 
-  it("says when the program or the settings of a provider changed", async () => {
+  it("says when the program of a provider changed", async () => {
     const [first] = all();
     const account = (provider: string) => ({
       ...(first ?? expect.fail()),
@@ -711,7 +686,7 @@ describe("adding an account", () => {
       alias: provider,
       provider,
     });
-    accounts = [account("openai-codex"), account("anthropic-claude")];
+    accounts = [account("openai-codex")];
     vi.mocked(ipc.getTool).mockResolvedValue({ path: "C:/b.exe", before: "C:/a.exe" });
     vi.mocked(ipc.acceptTool).mockResolvedValue(undefined);
     await start();
@@ -723,17 +698,6 @@ describe("adding an account", () => {
       expect(screen.queryByText(/another program/)).toBeNull();
     });
     expect(screen.getByText("Program: C:/b.exe")).toBeDefined();
-
-    const change = { file: "C:/settings.json", before: null, after: "{}" };
-    vi.mocked(ipc.statusLineChange).mockResolvedValue(change);
-    vi.mocked(ipc.reconnectStatusLine).mockResolvedValue(undefined);
-    press("1");
-    fireEvent.click(button("anthropic-claude"));
-    expect(await screen.findByText(/no longer runs Argos/)).toBeDefined();
-    fireEvent.click(button("Change the settings again"));
-    await waitFor(() => {
-      expect(screen.queryByText(/no longer runs Argos/)).toBeNull();
-    });
   });
 
   it("asks once about the daily check, and only with accounts", async () => {

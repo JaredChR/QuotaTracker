@@ -145,8 +145,6 @@
   "account": {
     "paused": "En pausa",
     "noData": "Aún no hay datos",
-    "waiting": "Úsalo en una terminal",
-    "waitingHelp": "Aún no ha llegado ningún dato. Claude Code los entrega cuando lo usas en una terminal, no en la app de escritorio. Abre una terminal, escribe claude y envía un mensaje: el dato llega con la respuesta.",
     "back": "Volver a cuentas",
     "pause": "Pausar",
     "resume": "Reanudar",
@@ -162,7 +160,7 @@
       "opencode-go": "La dirección oficial de uso de OpenCode Go, con la clave de esta cuenta. La clave está en el Administrador de credenciales de Windows.",
       "manual": "Tú escribiste estos valores. Argos no los actualiza.",
       "openai-codex": "La CLI oficial de Codex, con una sesión solo para esta cuenta. La CLI la guarda en el Administrador de credenciales de Windows.",
-      "anthropic-claude": "Claude Code entrega estos valores a su barra de estado cada vez que te responde. Si solo usas Claude en la web, el teléfono o la app de escritorio, envejecen, y Argos muestra su antigüedad.",
+      "anthropic-claude": "El comando oficial /usage de Claude Code, con la sesión que ya tienes en ese programa. Cuenta todo tu uso de Claude: web, teléfono, app de escritorio y Claude Code.",
       "github-copilot": "La CLI oficial de Copilot, con un perfil solo para esta cuenta. La CLI repite una respuesta durante un rato; Argos muestra su antigüedad real.",
       "google-antigravity": "El comando oficial agy usage, con la sesión que ya tienes en Antigravity. Cada grupo de modelos tiene su propio límite."
     },
@@ -188,6 +186,7 @@
   },
   "problem": {
     "auth_expired": "El proveedor ya no acepta esta conexión. Renuévala.",
+    "tool_signed_out": "La herramienta oficial no tiene una sesión iniciada. Inicia sesión en ella y sincroniza.",
     "not_entitled": "Este plan no incluye datos de uso.",
     "rate_limited": "El proveedor pidió esperar.",
     "cli_missing": "La herramienta oficial no está instalada.",
@@ -214,7 +213,7 @@
       "gemini-web": "Manual. Google no ofrece una forma de leer estos límites.",
       "manual": "Manual. Para cualquier otra cuenta.",
       "openai-codex": "Automático. Límites de 5 horas y semana, con reset exacto. Necesita la CLI de Codex instalada con npm.",
-      "anthropic-claude": "Automático mientras usas Claude Code en una terminal. Límites de 5 horas y semana, con reset exacto.",
+      "anthropic-claude": "Automático. Límites de 5 horas y semana, con reset exacto. Necesita Claude Code, versión 2.1.354 o más reciente.",
       "github-copilot": "Automático. Créditos del mes. Necesita la CLI de Copilot instalada con winget.",
       "google-antigravity": "Automático. Límites de cada grupo de modelos. Necesita la CLI de Antigravity, versión 1.6.1 o más reciente."
     },
@@ -223,7 +222,7 @@
       "gemini-web": "Google solo muestra estos límites dentro de Gemini, en Configuración, Límites de uso. Tú los escribes aquí y Argos muestra su antigüedad.",
       "manual": "Tú escribes los valores y Argos muestra su antigüedad. Úsalo con un proveedor que Argos aún no puede leer.",
       "openai-codex": "Argos pregunta los límites a la CLI oficial de Codex cada 15 minutos aproximadamente. Cada cuenta tiene su propia sesión separada, y tu sesión habitual de Codex no cambia.",
-      "anthropic-claude": "Claude Code entrega tus límites a su barra de estado. Argos agrega ahí un pequeño programa que guarda solo esos porcentajes. No gasta cuota y nunca ve tu sesión. El primer valor llega con la próxima respuesta de Claude Code en una terminal; la app de escritorio no los entrega.",
+      "anthropic-claude": "Argos ejecuta el comando oficial /usage de Claude Code cada 15 minutos aproximadamente, con la sesión que ya tienes. No envía ningún prompt, no gasta cuota y nunca ve tu sesión.",
       "github-copilot": "Argos pregunta los créditos a la CLI oficial de Copilot cada 15 minutos aproximadamente. No envía ningún prompt. El reset es el primer día de cada mes a las 00:00 UTC, que es la regla de GitHub.",
       "google-antigravity": "Argos ejecuta el comando oficial agy usage cada 15 minutos aproximadamente, con la sesión que ya tienes. No envía ningún prompt."
     },
@@ -232,6 +231,7 @@
     "waiting": "Esperando la ventana de Windows…",
     "save": "Agregar cuenta",
     "notice": {
+      "anthropic-claude": "Sobre los términos: Anthropic restringe el acceso automatizado a sus servicios y no menciona este comando. Argos solo ejecuta Claude Code, sin cambios y con tu sesión, pero Anthropic podría interpretarlo de otra forma. Puedes pausar la cuenta cuando quieras.",
       "openai-codex": "Sobre los términos: OpenAI permite que sigan las apps locales o de código abierto que ya usan este acceso, y no lo permite en servicios comerciales. No menciona con claridad apps nuevas como Argos. Argos solo lee tus límites.",
       "github-copilot": "La CLI de Copilot pide a GitHub permisos amplios, que incluyen tus repositorios y gists. Argos no puede reducirlos. La CLI guarda la sesión en el Administrador de credenciales de Windows y Argos nunca la ve.",
       "google-antigravity": "Sobre los términos: Google permite que otros programas ejecuten su CLI sin cambios, y prohíbe usar su sesión fuera de ella. Argos solo ejecuta la CLI. Los términos no mencionan este comando, así que Google podría interpretarlo de otra forma."
@@ -239,15 +239,14 @@
     "help": {
       "opencode-go": "Windows pedirá la clave en su propia ventana. Argos la comprueba con OpenCode antes de guardarla, y nunca pasa por esta pantalla.",
       "openai-codex": "Se abre la página de OpenAI en tu navegador. La CLI de Codex guarda la sesión en el Administrador de credenciales de Windows; Argos nunca ve tu contraseña ni tus tokens.",
-      "anthropic-claude": "Argos deja una copia del archivo junto a él y deshace el cambio cuando eliminas la cuenta. Funciona con la cuenta que Claude Code usa en este PC.",
+      "anthropic-claude": "Debes tener la sesión iniciada en Claude Code. Si solo usas la app de escritorio, instala Claude Code, abre una terminal, escribe claude e inicia sesión una vez.",
       "github-copilot": "Se abre la página de GitHub en tu navegador y pide un código que Argos muestra aquí. Comprueba que el navegador tenga la cuenta que quieres.",
       "google-antigravity": "Debes tener la sesión iniciada en Antigravity. Argos no inicia ni cierra sesión."
     },
     "connect": {
       "key": "Escribir clave",
       "browser": "Iniciar sesión en el navegador",
-      "existing": "Agregar cuenta",
-      "status_line": "Cambiar la configuración y agregar"
+      "existing": "Agregar cuenta"
     },
     "connecting": "Conectando…"
   },
@@ -262,7 +261,7 @@
       "opencode-go": "Borra de este PC su clave, su historial y su carpeta local. No cancela tu suscripción ni revoca la clave en el proveedor.",
       "manual": "Borra de este PC sus valores y su historial. No cancela tu suscripción.",
       "openai-codex": "Cierra su sesión de Codex y borra de este PC su historial y su carpeta local. No cancela tu suscripción.",
-      "anthropic-claude": "Quita Argos de la configuración de Claude Code, repone la barra de estado que tenías y borra el historial de este PC. No cierra tu sesión ni cancela tu suscripción.",
+      "anthropic-claude": "Borra su historial de este PC. Tu sesión de Claude Code no cambia.",
       "github-copilot": "Borra de este PC su historial y su carpeta local. La sesión de GitHub puede quedar en el Administrador de credenciales de Windows, porque tu Copilot habitual podría usar la misma. No cancela tu plan.",
       "google-antigravity": "Borra su historial de este PC. Tu sesión de Antigravity no cambia."
     }
@@ -302,8 +301,6 @@
     "other_account": "Iniciaste sesión con otra cuenta. Usa la de esta entrada o agrega una nueva.",
     "session_open": "No se pudo cerrar la conexión con {{provider}}. Si eliminas la cuenta de todos modos, su sesión o su configuración pueden quedar en este PC.",
     "theProvider": "El proveedor",
-    "claude_settings": "No se pudo leer o cambiar la configuración de Claude Code. Comprueba que settings.json sea válido y que no tenga ya a Argos.",
-    "status_line_off": "Tu configuración de Claude Code desactiva todas las barras de estado (disableAllHooks).",
     "invalid_time": "Esa hora no es válida.",
     "invalid_plan": "Revisa el nombre, el precio y la fecha del plan.",
     "export": "No se pudo escribir el archivo en tu carpeta Descargas.",
@@ -314,13 +311,6 @@
     "waiting": "Completa el inicio de sesión en tu navegador.",
     "cancel": "Cancelar",
     "code": "Si {{page}} pide un código, escribe este:"
-  },
-  "statusLine": {
-    "change": "Esta línea quedará en la configuración de Claude Code:",
-    "none": "Ahora no tienes barra de estado. Esta no muestra nada.",
-    "kept": "Tu barra de estado actual sigue visible: {{command}}",
-    "lost": "Claude Code ya no ejecuta Argos, así que sus valores envejecen. Alguien cambió su configuración.",
-    "reconnect": "Cambiar la configuración de nuevo"
   },
   "alerts": {
     "title": "Alertas",

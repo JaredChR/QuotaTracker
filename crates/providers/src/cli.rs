@@ -3,17 +3,92 @@
 use std::{
     fs, io,
     path::{Path, PathBuf},
+    sync::{Mutex, PoisonError},
     thread::sleep,
-    time::Duration,
+    time::{Duration, SystemTime},
 };
 
 use app_core::{ProfileStore, ProviderError, SyncErrorKind};
-use cli_runner::{Program, RunError, UntrustedProgram};
+use cli_runner::{Command, Limits, Program, RunError, Runner, UntrustedProgram};
 use core_domain::AccountId;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
 
 pub(crate) type Find = dyn Fn() -> Result<Program, UntrustedProgram> + Send + Sync;
+
+/// `--version` answers at once, or never when the version is too old.
+const VERSION_TIME: Duration = Duration::from_secs(15);
+
+type Version = (u32, u32, u32);
+
+/// A program whose version is checked before its first use, because an older one could take the arguments for
+/// something else.
+pub(crate) struct Tool {
+    find: Box<Find>,
+    runner: Runner,
+    oldest: Version,
+    /// The executable whose version was accepted.
+    accepted: Mutex<Option<(PathBuf, SystemTime)>>,
+}
+
+impl Tool {
+    pub(crate) fn new(
+        work_dir: PathBuf,
+        oldest: Version,
+        find: impl Fn() -> Result<Program, UntrustedProgram> + Send + Sync + 'static,
+    ) -> Self {
+        let limits = Limits {
+            deadline: VERSION_TIME,
+            ..Limits::default()
+        };
+        Self {
+            find: Box::new(find),
+            runner: Runner::new(work_dir, limits),
+            oldest,
+            accepted: Mutex::new(None),
+        }
+    }
+
+    pub(crate) fn path(&self) -> Option<PathBuf> {
+        (self.find)().ok().map(|program| program.path().to_owned())
+    }
+
+    /// The program, after its version was checked once for each change of the file.
+    pub(crate) async fn program(&self) -> Result<Program, ProviderError> {
+        let program = (self.find)().map_err(|_| SyncErrorKind::CliMissing)?;
+        let changed = fs::metadata(program.path())
+            .and_then(|meta| meta.modified())
+            .map_err(|_| SyncErrorKind::CliMissing)?;
+        let current = Some((program.path().to_owned(), changed));
+        if *self.accepted.lock().unwrap_or_else(PoisonError::into_inner) == current {
+            return Ok(program);
+        }
+        let command = Command {
+            program: &program,
+            args: &["--version"],
+            env: &[],
+        };
+        let output = match self.runner.run(command).await {
+            Err(RunError::Timeout) => return Err(SyncErrorKind::CliOutdated.into()),
+            other => other.map_err(run_error)?,
+        };
+        if version(&output.stdout).is_none_or(|v| v < self.oldest) {
+            return Err(SyncErrorKind::CliOutdated.into());
+        }
+        *self.accepted.lock().unwrap_or_else(PoisonError::into_inner) = current;
+        Ok(program)
+    }
+}
+
+/// The version at the start of a text. A name can follow it.
+fn version(output: &[u8]) -> Option<Version> {
+    let text = std::str::from_utf8(output)
+        .ok()?
+        .split_whitespace()
+        .next()?;
+    let mut parts = text.splitn(3, '.').map(|part| part.parse().ok());
+    Some((parts.next()??, parts.next()??, parts.next()??))
+}
 
 /// Time to sign in with the browser, with a second factor if there is one.
 pub(crate) const SIGN_IN_TIME: Duration = Duration::from_secs(600);
@@ -102,4 +177,26 @@ pub(crate) fn run_error(error: RunError) -> ProviderError {
         RunError::Closed => SyncErrorKind::Upstream,
     }
     .into()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn versions_are_compared_as_numbers() {
+        for (text, new_enough) in [
+            ("1.6.1\n", true),
+            ("1.6.1 (A name)\r\n", true),
+            ("1.10.0", true),
+            ("2.0.0", true),
+            ("1.6.0", false),
+            ("1.5.22", false),
+            ("agy 1.6.1", false),
+            ("", false),
+        ] {
+            let found = version(text.as_bytes()).is_some_and(|v| v >= (1, 6, 1));
+            assert_eq!(found, new_enough, "{text}");
+        }
+    }
 }

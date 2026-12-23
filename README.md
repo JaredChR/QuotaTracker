@@ -15,7 +15,7 @@ resets.
 |---|---|---|
 | OpenCode Go | Official usage endpoint | Several accounts |
 | ChatGPT Plus / Codex | Official Codex CLI | Several accounts |
-| Claude Pro / Claude Code | Claude Code status line | Updates only while Claude Code is in use |
+| Claude Pro / Claude Code | Official `/usage` command of Claude Code | Uses the session that Claude Code already has |
 | GitHub Copilot | Official Copilot CLI | |
 | Google Antigravity | Official `agy` CLI | Opt-in |
 | Others, such as Gemini web | Manual entry | |

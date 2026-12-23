@@ -20,6 +20,12 @@ test = false
 doc = false
 
 [[bin]]
+name = "fake-claude"
+path = "fake-claude/main.rs"
+test = false
+doc = false
+
+[[bin]]
 name = "fake-copilot"
 path = "fake-copilot/main.rs"
 test = false

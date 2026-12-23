@@ -1,5 +1,6 @@
 import type { AccountView } from "./generated/AccountView";
 import type { QuotaView } from "./generated/QuotaView";
+import type { SyncProblem } from "./generated/SyncProblem";
 import type { WindowName } from "./generated/WindowName";
 
 export type Level = "ok" | "warn" | "critical" | "exhausted" | "unknown";
@@ -14,7 +15,7 @@ export function levelOf(left: number | null): Level {
 
 /** Providers that update alone, with the way in which each one connects. */
 const CONNECTIONS = {
-  "anthropic-claude": "status_line",
+  "anthropic-claude": "existing",
   "openai-codex": "browser",
   "github-copilot": "browser",
   "google-antigravity": "existing",
@@ -31,9 +32,9 @@ export function connectionOf(provider: string): Connection {
   return known === "manual" ? known : CONNECTIONS[known];
 }
 
-/** Claude Code only sends its values from a terminal, so nothing that the app does can bring the first one. */
-export const isWaiting = ({ provider, observedAt }: AccountView) =>
-  connectionOf(provider) === "status_line" && observedAt === null;
+/** The text of a failed sync. Argos cannot renew the session of a tool that the user already had. */
+export const problemOf = (error: SyncProblem, provider: string) =>
+  error === "auth_expired" && connectionOf(provider) === "existing" ? "tool_signed_out" : error;
 
 /** The limits of an account. The name of a group of models only helps when there are several. */
 export function shownWindows({ windows }: AccountView): QuotaView[] {

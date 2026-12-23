@@ -12,8 +12,6 @@ fn main() {
         "replace_key",
         "connect_with_browser",
         "connect_local",
-        "status_line_change",
-        "reconnect_status_line",
         "get_tool",
         "accept_tool",
         "sign_in_again",

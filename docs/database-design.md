@@ -70,7 +70,7 @@ compared in memory, because not even a hash of them is stored.
 Deletion runs in this order, and each step can be repeated:
 
 1. Pause the account.
-2. Provider `revoke`: stop the running sync, official logout, bridge removal. If it fails, the user can retry or
+2. Provider `revoke`: stop the running sync, official logout. If it fails, the user can retry or
    delete anyway, knowing that the session may stay open at the provider.
 3. Delete the OS store entry.
 4. Delete the profile directory. Links and junctions in its path are refused; links inside it are removed

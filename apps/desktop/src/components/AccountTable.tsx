@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 
 import type { AccountView } from "../generated/AccountView";
 import type { QuotaView } from "../generated/QuotaView";
-import { connectionOf, inOrder, isWaiting, limitColumns, statusOf } from "../model";
+import { connectionOf, inOrder, limitColumns, statusOf } from "../model";
 import { formatDuration } from "../time";
 import { Eye } from "./Eye";
 import { ProviderLogo } from "./ProviderLogo";
@@ -117,9 +117,7 @@ function Row({
             <p className="text-xs text-muted">{providerOf(account.provider)}</p>
             <div className="text-xs text-muted md:hidden">{age}</div>
             {account.windows.length === 0 && account.error === null && (
-              <p className="text-xs text-muted">
-                {t(isWaiting(account) ? "account.waiting" : "account.noData")}
-              </p>
+              <p className="text-xs text-muted">{t("account.noData")}</p>
             )}
             <div className="text-xs">
               <SyncProblemText account={account} />

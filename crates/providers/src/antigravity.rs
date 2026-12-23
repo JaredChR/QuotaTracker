@@ -6,10 +6,9 @@
 
 use std::{
     collections::HashSet,
-    env, fs,
+    env,
     path::{Path, PathBuf},
-    sync::{Arc, Mutex, PoisonError},
-    time::SystemTime,
+    sync::Arc,
 };
 
 use app_core::{
@@ -24,26 +23,21 @@ use core_domain::{
 use serde::Deserialize;
 use time::{Duration, OffsetDateTime, UtcDateTime, format_description::well_known::Rfc3339};
 
-use crate::cli::{Find, run_error};
+use crate::cli::{Tool, run_error};
 
 /// Identifier of `Antigravity`.
 pub const ANTIGRAVITY: &str = "google-antigravity";
 /// The oldest version that was tested. 1.5.7 does not have the command and hangs.
 const OLDEST: (u32, u32, u32) = (1, 6, 1);
-/// `--version` answers at once, or never when the version is too old.
-const VERSION_TIME: std::time::Duration = std::time::Duration::from_secs(15);
 /// Three times the default interval, so that one failed sync does not mark the value as old.
 const STALE_AFTER: Duration = Duration::minutes(45);
 
 /// Adapter of `Antigravity`. There is one account, the one of `agy` on this computer.
 pub struct Antigravity {
     id: ProviderId,
-    find: Box<Find>,
+    tool: Tool,
     runner: Runner,
-    version_runner: Runner,
     clock: Arc<dyn Clock>,
-    /// The executable whose version was accepted.
-    accepted: Mutex<Option<(PathBuf, SystemTime)>>,
 }
 
 #[derive(Deserialize)]
@@ -97,24 +91,16 @@ impl Antigravity {
     ) -> Result<Self, ProviderError> {
         Ok(Self {
             id: ProviderId::new(ANTIGRAVITY).map_err(|_| SyncErrorKind::Internal)?,
-            find: Box::new(find),
-            runner: Runner::new(work_dir.clone(), Limits::default()),
-            version_runner: Runner::new(
-                work_dir,
-                Limits {
-                    deadline: VERSION_TIME,
-                    ..Limits::default()
-                },
-            ),
+            tool: Tool::new(work_dir.clone(), OLDEST, find),
+            runner: Runner::new(work_dir, Limits::default()),
             clock,
-            accepted: Mutex::new(None),
         })
     }
 
     /// The program that this module runs, to show it to the user.
     #[must_use]
     pub fn tool(&self) -> Option<PathBuf> {
-        (self.find)().ok().map(|program| program.path().to_owned())
+        self.tool.path()
     }
 
     /// Whether the CLI is installed and has the command.
@@ -122,33 +108,11 @@ impl Antigravity {
     /// # Errors
     /// Fails with [`SyncErrorKind::CliMissing`] or [`SyncErrorKind::CliOutdated`].
     pub async fn check_installed(&self) -> Result<(), ProviderError> {
-        self.program().await.map(drop)
-    }
-
-    /// The program, after its version was checked once for each change of the file. An older version could
-    /// take `usage` for something else.
-    async fn program(&self) -> Result<Program, ProviderError> {
-        let program = (self.find)().map_err(|_| SyncErrorKind::CliMissing)?;
-        let changed = fs::metadata(program.path())
-            .and_then(|meta| meta.modified())
-            .map_err(|_| SyncErrorKind::CliMissing)?;
-        let current = Some((program.path().to_owned(), changed));
-        if *self.accepted.lock().unwrap_or_else(PoisonError::into_inner) == current {
-            return Ok(program);
-        }
-        let output = match run(&self.version_runner, &program, &["--version"]).await {
-            Err(RunError::Timeout) => return Err(SyncErrorKind::CliOutdated.into()),
-            other => other.map_err(run_error)?,
-        };
-        if version(&output.stdout).is_none_or(|v| v < OLDEST) {
-            return Err(SyncErrorKind::CliOutdated.into());
-        }
-        *self.accepted.lock().unwrap_or_else(PoisonError::into_inner) = current;
-        Ok(program)
+        self.tool.program().await.map(drop)
     }
 
     async fn read(&self, account: AccountId) -> Result<Vec<QuotaMeasurement>, ProviderError> {
-        let program = self.program().await?;
+        let program = self.tool.program().await?;
         let output = run(&self.runner, &program, &["usage", "--json"])
             .await
             .map_err(run_error)?;
@@ -198,12 +162,6 @@ fn installed() -> Result<Program, UntrustedProgram> {
     let data = env::var_os("LOCALAPPDATA").ok_or(UntrustedProgram::Missing)?;
     let folder = Path::new(&data).join("agy");
     Program::verify(&folder.join(r"bin\agy.exe"), &[folder])
-}
-
-fn version(output: &[u8]) -> Option<(u32, u32, u32)> {
-    let text = std::str::from_utf8(output).ok()?.trim();
-    let mut parts = text.splitn(3, '.').map(|part| part.parse().ok());
-    Some((parts.next()??, parts.next()??, parts.next()??))
 }
 
 /// The texts are not documented. They were seen with 1.6.1 on 2026-12-22, without a connection. How a missing
@@ -375,21 +333,5 @@ mod tests {
             read(r#"{"status":"SUCCESS","command":{"name":"usage","data":{"groups":[]}}}"#),
             Err(SyncErrorKind::NotEntitled)
         );
-    }
-
-    #[test]
-    fn versions_are_compared_as_numbers() {
-        for (text, new_enough) in [
-            ("1.6.1\n", true),
-            ("1.10.0", true),
-            ("2.0.0", true),
-            ("1.6.0", false),
-            ("1.5.22", false),
-            ("agy 1.6.1", false),
-            ("", false),
-        ] {
-            let found = version(text.as_bytes()).is_some_and(|v| v >= OLDEST);
-            assert_eq!(found, new_enough, "{text}");
-        }
     }
 }

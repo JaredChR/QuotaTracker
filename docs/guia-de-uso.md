@@ -17,7 +17,7 @@ Pulsa Ctrl+N y elige el proveedor.
 
 | Proveedor | Antes | Qué ocurre |
 |---|---|---|
-| Claude | Usa Claude Code en este PC | Ves la línea que Argos agrega a la configuración de Claude Code y la aceptas. Los valores llegan cuando Claude Code responde |
+| Claude | Claude Code 2.1.354 o posterior, con la sesión iniciada: abre una terminal y escribe `claude` | No hay que iniciar sesión. Cuenta todo tu uso de Claude, también el de la app de escritorio |
 | Codex | `npm install -g @openai/codex` | Se abre la página de OpenAI. Una sesión por cuenta |
 | GitHub Copilot | `winget install GitHub.Copilot` | Se abre la página de GitHub y pide el código que muestra Argos |
 | Antigravity | `agy` 1.6.1 o posterior, con la sesión iniciada | No hay que iniciar sesión |
@@ -37,8 +37,6 @@ Para la segunda cuenta de un proveedor, entra con la otra cuenta en el navegador
   y un clic en una cuenta la abre. Junto al número está lo que falta para el reset; un límite agotado muestra cuándo
   vuelve. Un guion indica que la cuenta no tiene ese límite. "Desconocido" es desconocido, nunca 0% ni 100%.
 - Cada cuenta muestra la antigüedad de sus valores. Si un límite ya se restableció y su valor nuevo no ha llegado, lo dice.
-- Claude no tiene horario ni botón de sincronizar. Claude Code envía sus valores cuando lo usas en una terminal, no en
-  la app de escritorio, así que el primero llega tras tu primer mensaje ahí. Después envejecen hasta que lo vuelvas a usar.
 
 ## Qué cuenta usar
 
@@ -69,7 +67,7 @@ Windows. Argos no tiene servidor ni telemetría. Los programas oficiales hablan 
 
 ## Desinstalar
 
-Usa la Configuración de Windows. Argos restaura la configuración de Claude Code. Si además borras los datos, cierra las
+Usa la Configuración de Windows. Si además borras los datos, Argos cierra las
 sesiones que abrió. Una sesión de Copilot puede quedar en Windows, porque tu Copilot habitual podría usar la misma.
 
 ## Teclas

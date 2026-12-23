@@ -6,7 +6,7 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 const TARGET = "x86_64-pc-windows-msvc";
-const PROGRAMS = ["argos-desktop", "statusline-bridge"];
+const PROGRAMS = ["argos-desktop"];
 const run = (command, args, options = {}) =>
   execFileSync(command, args, { encoding: "utf8", maxBuffer: 256 * 1024 * 1024, ...options });
 

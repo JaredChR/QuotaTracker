@@ -9,7 +9,7 @@ aliases · A4 updater signing key · A5 integrity of the displayed numbers · A6
 ## Trust boundaries
 
 B1 webview ↔ Rust · B2 app ↔ network · B3 app ↔ child CLIs · B4 app ↔ file system and OS store ·
-B5 Claude Code ↔ bridge ↔ drop file · B6 build and release pipeline.
+B5 app ↔ settings of Claude Code, only to undo an old change · B6 build and release pipeline.
 
 ## Threats
 
@@ -27,8 +27,7 @@ B5 Claude Code ↔ bridge ↔ drop file · B6 build and release pipeline.
 | T10 | T E | Argument or environment injection | B3 | Fixed arguments, no shell, allowlisted environment | Runner tests |
 | T11 | D | CLI hangs or floods output | B3 | 45 s deadline, Job Object, 1 MiB cap | Fake CLI tests |
 | T12 | S T | Network interception | B2 | rustls verification always on, redirects disabled, host allowlist | Tests with a bad certificate and a redirect |
-| T13 | T | Forged or malformed drop file | B5 | Folder of the user, size limit, strict schema, plausible time range | Contract tests with bad files |
-| T14 | T | Damage to Claude Code settings | B5 | Preview, consent, backup, atomic write, conditional restore | Round-trip tests |
+| T14 | T | Damage to Claude Code settings | B5 | The app only restores its own old change: conditional, atomic write | Tests that compare every byte |
 | T15 | T | Malicious dependency | B6 | Lockfiles, `cargo deny`, `cargo audit`, `pnpm audit`, install scripts off by default, pinned actions | CI |
 | T16 | T E | Malicious update | B6 | Signature of the owner that includes the version; HTTPS; only releases of this repository; installs only after a click; the key is in a protected environment that the build job cannot read (ADR-0017) | Tests with a changed installer, another key, an old version and another address |
 | T17 | T E | Path traversal or link attack on delete | B4 | Canonicalise, require parent, refuse reparse points | Tests with junctions |

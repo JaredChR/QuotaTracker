@@ -3,7 +3,7 @@
 use std::path::PathBuf;
 
 use app_core::SettingsRepository;
-use providers::{ANTIGRAVITY, CODEX, COPILOT};
+use providers::{ANTIGRAVITY, CLAUDE, CODEX, COPILOT};
 use serde::Serialize;
 use tauri::State;
 
@@ -29,6 +29,7 @@ fn find(core: &Core, provider: &str) -> Result<String, CommandError> {
     let path: Option<PathBuf> = match provider {
         CODEX => core.codex.as_ref().and_then(|cli| cli.tool()),
         COPILOT => core.copilot.as_ref().and_then(|cli| cli.tool()),
+        CLAUDE => core.claude.as_ref().and_then(|cli| cli.tool()),
         ANTIGRAVITY => core.antigravity.as_ref().and_then(|cli| cli.tool()),
         _ => return Err(CommandError::NotFound),
     };

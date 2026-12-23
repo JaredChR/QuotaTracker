@@ -22,15 +22,13 @@ pub enum Transport {
     Http,
     /// An official CLI, slow to start.
     Cli,
-    /// The provider's tool brings the data. Nothing is scheduled.
-    Push,
 }
 
 impl Transport {
     const fn default_interval(self) -> Duration {
         match self {
             Self::Http => Duration::minutes(5),
-            Self::Cli | Self::Push => Duration::minutes(15),
+            Self::Cli => Duration::minutes(15),
         }
     }
 }
@@ -45,9 +43,6 @@ pub fn next_after_success(
     measurements: &[QuotaMeasurement],
     random: f64,
 ) -> Option<UtcDateTime> {
-    if transport == Transport::Push {
-        return None;
-    }
     let default = transport.default_interval();
     let interval = chosen.map_or(default, |c| c.max(default)).max(MIN_INTERVAL);
     let regular = now.saturating_add(interval * (0.9 + 0.2 * random));
@@ -100,7 +95,8 @@ pub fn is_due(status: &SyncStatus, now: UtcDateTime) -> bool {
         return true;
     };
     let Some(next) = status.next_attempt_at else {
-        return false;
+        // Every success has a next time, except those of old versions for an account that is now read alone.
+        return status.error.is_none();
     };
     // After the clock moves back, the stored times are in a future that may take long to arrive.
     next <= now || last > now.saturating_add(CLOCK_TOLERANCE)
@@ -157,10 +153,6 @@ mod tests {
         close(
             next(Transport::Http, Some(Duration::minutes(60)), 0.5),
             60.0,
-        );
-        assert_eq!(
-            next_after_success(NOW, Transport::Push, None, &[], 0.5),
-            None
         );
     }
 
@@ -236,7 +228,13 @@ mod tests {
         assert!(is_due(&SyncStatus::default(), NOW));
         assert!(is_due(&status(-15, Some(0)), NOW));
         assert!(!is_due(&status(-1, Some(1)), NOW));
-        assert!(!is_due(&status(-60, None), NOW));
+        // Old versions left this after a success, and only the user can fix the second one.
+        assert!(is_due(&status(-60, None), NOW));
+        let failed = SyncStatus {
+            error: Some(SyncErrorKind::AuthExpired),
+            ..status(-60, None)
+        };
+        assert!(!is_due(&failed, NOW));
         assert!(
             is_due(&status(120, Some(135)), NOW),
             "the clock moved back two hours"

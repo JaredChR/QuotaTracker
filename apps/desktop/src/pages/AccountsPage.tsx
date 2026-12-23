@@ -7,7 +7,7 @@ import { WHOLE_ROW } from "../components/ui";
 import type { AccountView } from "../generated/AccountView";
 import type { Overview } from "../generated/Overview";
 import { NoAccounts } from "./OverviewPage";
-import { isWaiting } from "../model";
+import { problemOf } from "../model";
 
 interface Props {
   overview: Overview;
@@ -70,9 +70,12 @@ export function AccountsPage({ overview: { accounts }, onOpen, onAdd }: Props) {
 function State({ account }: { account: AccountView }) {
   const { t } = useTranslation();
   if (account.error !== null)
-    return <span className="text-critical">{t(`problem.${account.error}`)}</span>;
+    return (
+      <span className="text-critical">
+        {t(`problem.${problemOf(account.error, account.provider)}`)}
+      </span>
+    );
   if (account.paused) return t("account.paused");
   if (account.manual) return t("source.manual");
-  if (isWaiting(account)) return t("account.waiting");
   return account.observedAt === null ? t("fresh.never") : null;
 }

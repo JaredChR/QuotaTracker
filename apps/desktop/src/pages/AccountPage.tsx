@@ -9,7 +9,6 @@ import { PlanSections } from "../components/PlanForm";
 import { ProviderLogo } from "../components/ProviderLogo";
 import { AccountLimits, AccountNote, SourceBadge } from "../components/quota";
 import { WaitingForBrowser } from "../components/SignIn";
-import { StatusLineRepair } from "../components/StatusLineChange";
 import { Tool } from "../components/Tool";
 import type { AccountView } from "../generated/AccountView";
 import { deleteAccount, recordManual, replaceKey, signInAgain, updateAccount } from "../ipc";
@@ -62,7 +61,7 @@ export function AccountPage({ account, now, syncing, status, onSync, onHistory, 
       >
         {status}
         {account.windows.length > 0 && <Button onClick={onHistory}>{t("account.history")}</Button>}
-        {!manual && kind !== "status_line" && (
+        {!manual && (
           <Button
             look={ended ? undefined : "primary"}
             disabled={syncing || paused}
@@ -83,7 +82,6 @@ export function AccountPage({ account, now, syncing, status, onSync, onHistory, 
           {t(`account.sourceOf.${automatic(account.provider)}`)}
         </p>
         {(browser || kind === "existing") && <Tool provider={account.provider} />}
-        {kind === "status_line" && <StatusLineRepair />}
         <div className="flex flex-wrap items-start gap-3 empty:hidden">
           {!manual && (
             <Button

@@ -110,26 +110,30 @@ second `Upstream`. Deleting the account does not touch the `agy` session.
 
 | Item | Value |
 |---|---|
-| Transport | `statusLine` command → `statusline-bridge` → `usage.json` |
-| Files | `<data>/bridge/`: a copy of the program, `binding.json` with the previous command, `usage.json` with two limits and their observed time |
-| Mapping | `five_hour` → `Rolling{300}`, `seven_day` → `Weekly`; `used_percentage` → used |
-| Freshness | Stale after 30 min without an event |
-| Sync | The app looks at the date of `usage.json` every 10 s. Nothing is scheduled |
+| Transport | CLI: `claude -p /usage --output-format stream-json --verbose` and the arguments that turn everything else off |
+| Executable | `%USERPROFILE%\.local\bin\claude.exe`, version ≥ 2.1.354. Installations with npm or WinGet are not found |
+| Session | The existing one of Claude Code, also when `CLAUDE_CONFIG_DIR` moves it. The app never signs in or out |
+| Mapping | `usage_report.rate_limits.limits[]`: `session` → `Rolling{300}`, `weekly_all` → `Weekly`; `percent` → used |
+| Reset | `resets_at`, exact |
+| Consent | The terms are explained before adding the account (ADR-0019) |
 
-Bridge rules: read at most 256 KiB of JSON from stdin; keep only `rate_limits`; write to a temporary file and
-rename; always exit 0; no network. Several sessions run it, and an idle one repeats old values, so within ten minutes a
-lower value of the same period is ignored. If a previous status line command existed, it receives the same input and its
-output is passed through.
+The report is documented and experimental; that the CLI prints it was seen with 2.1.354 (ADR-0019). The text of the same
+answer says "of 5h" for `session`. A reset further away than the length of its limit is an error. Any other kind of
+limit keeps the name of its model, or its own name, and is `Weekly` only if its `group` is `weekly`.
 
-Setup: show the exact change to `settings.json`, ask, back up, and write. Only the bytes of the `statusLine` key change.
-Removal restores the previous value only if the current value is still ours; otherwise it leaves the file.
-`disableAllHooks` also turns the status line off, so the connection is refused with that reason.
+| Answer | Result |
+|---|---|
+| No `usage_report`, and `claude auth status --json` says `loggedIn: false` | `AuthExpired` |
+| No `usage_report`, with a session | `NotEntitled`, for example an API key |
+| `rate_limits` or `limits` is null | `Upstream`. Seen without a connection |
+| `limits` is empty | `NotEntitled` |
 
-The first value needs an interactive session in a terminal: `rate_limits` "appears only after the first API response in
-the session", and the line stays blank until the workspace trust question is accepted
-(<https://code.claude.com/docs/en/statusline>, read on 2026-12-23). The Code tab of the desktop app did not run the
-status line in hours of use on the PC of the owner on that day; no page that was read says so, so the rule is
-`UNVERIFIED`. The app tells the user to open a terminal while no value has arrived.
+Without a connection the text of the answer still has old percentages. The app never reads that text.
+`--safe-mode`, `disableAllHooks` and `--no-session-persistence` keep the hooks of the user from running and leave no
+session behind; this was checked with a separate configuration directory.
+
+Versions before 0.1.0 changed the status line of Claude Code. The first start restores it, only if it is still ours, and
+tries again at the next start if the file cannot be read. Uninstalling does the same.
 
 ## Manual (`manual`)
 

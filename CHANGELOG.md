@@ -22,14 +22,14 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - Accounts can be added, renamed, paused, synced and deleted, also with the keyboard only.
 - Manual accounts for Gemini on the web and any other provider, with the age of each value.
 - Codex: reads the 5-hour and weekly limits through the official CLI, with a separate session for each account.
-- Claude: reads the 5-hour and weekly limits that Claude Code gives to its status line. The change to its settings is
-  shown first, keeps the current status line, and is undone when the account is deleted.
+- Claude: reads the 5-hour and weekly limits with the `/usage` command of Claude Code, with the session that already
+  exists. It works however Claude is used, and changes no settings.
 - Antigravity: reads the limit of each group of models through the official CLI, with the session that already exists.
 - GitHub Copilot: reads the monthly credits through the official CLI, with a separate profile for each account.
 - Alerts when 50, 25 or 10% of a limit is left and when it is used up, when a limit that was almost used up starts again, when a session ends and when
   an account keeps failing. They appear in the overview and as grouped Windows notifications, with quiet hours.
-- Windows installer for the current user, with the licences of every library. Uninstalling restores the settings of
-  Claude Code and, if the user deletes the data, closes every session.
+- Windows installer for the current user, with the licences of every library. If the user deletes the data,
+  uninstalling closes every session.
 - Each account shows the official program that Argos runs, and warns when it changes.
 - Insights: highest use by day, week and month, peak hours, times used up, an estimate with its range, a calendar of
   resets and renewals, spending by currency, and export to CSV and JSON without account names.

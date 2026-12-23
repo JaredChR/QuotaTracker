@@ -69,8 +69,6 @@ fn main() -> tauri::Result<()> {
             accounts::replace_key,
             accounts::connect_with_browser,
             accounts::connect_local,
-            accounts::status_line_change,
-            accounts::reconnect_status_line,
             tools::get_tool,
             tools::accept_tool,
             accounts::sign_in_again,

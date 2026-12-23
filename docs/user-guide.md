@@ -17,7 +17,7 @@ Press Ctrl+N and choose the provider.
 
 | Provider | Before | What happens |
 |---|---|---|
-| Claude | Use Claude Code on this PC | You see the line that Argos adds to the settings of Claude Code and accept it. Values arrive when Claude Code answers |
+| Claude | Claude Code 2.1.354 or newer, already signed in: open a terminal and type `claude` | Nothing to sign in. It counts all your use of Claude, also in the desktop app |
 | Codex | `npm install -g @openai/codex` | The page of OpenAI opens. One session for each account |
 | GitHub Copilot | `winget install GitHub.Copilot` | The page of GitHub opens and asks for the code that Argos shows |
 | Antigravity | `agy` 1.6.1 or newer, already signed in | Nothing to sign in |
@@ -38,8 +38,6 @@ For the second account of a provider, sign in with the other account in the brow
   back. A dash means that the account does not have that limit. "Unknown" means unknown, never 0% or 100%.
 - Each account shows the age of its values. "Stale" is old; "reset, waiting for sync" means that a limit started again
   and its new value has not arrived.
-- Claude has no schedule and no sync button. Claude Code sends its values when you use it in a terminal, not in the
-  desktop app, so the first one arrives after your first message there. Later they grow old until you use it again.
 
 ## Which account to use
 
@@ -70,7 +68,7 @@ server and no telemetry. The official programs talk to their own providers.
 
 ## Uninstall
 
-Use Windows Settings. Argos restores the settings of Claude Code. If you also delete the data, it closes the sessions
+Use Windows Settings. If you also delete the data, Argos closes the sessions
 that it opened. A Copilot session can stay in Windows, because your normal Copilot could be using the same one.
 
 ## Keys

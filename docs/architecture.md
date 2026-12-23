@@ -20,8 +20,7 @@ flowchart LR
   PROV --> HTTP[allowlisted HTTP client]
   PROV --> RUN[cli-runner]
   HTTP --> OC[opencode.ai]
-  RUN --> CLI[codex / copilot / agy]
-  CC[Claude Code] --> BR[statusline-bridge] --> DROP[(drop file)] --> PROV
+  RUN --> CLI[codex / copilot / agy / claude]
 ```
 
 | Crate | Responsibility | May depend on |
@@ -32,7 +31,6 @@ flowchart LR
 | `secrets` | OS credential store and native prompt. Uses `unsafe` (ADR-0011) | `app-core` ports |
 | `cli-runner` | Safe execution of official CLIs, over pipes. Uses `unsafe` for Job Objects (ADR-0011) | nothing internal |
 | `providers` | One module per provider and the registry | `core-domain`, `app-core` ports, `cli-runner` |
-| `statusline-bridge` | Small binary invoked by Claude Code | `core-domain` |
 | `apps/desktop` | Composition root, Tauri commands, tray, windows, React UI | all |
 
 `providers` is one crate (ADR-0002). Dependencies point inwards only; CI checks this with
@@ -95,7 +93,7 @@ reset since), `Unknown`.
 ```rust
 pub trait ProviderAdapter: Send + Sync {
     fn provider_id(&self) -> &ProviderId;
-    fn transport(&self) -> Transport;                 // Http | Cli | Push
+    fn transport(&self) -> Transport;                 // Http | Cli
     fn fetch<'a>(&'a self, account: &'a Account) -> BoxFuture<'a, Result<Vec<QuotaMeasurement>, ProviderError>>;
     fn revoke<'a>(&'a self, account: &'a Account) -> BoxFuture<'a, Result<(), ProviderError>>;
 }
@@ -147,14 +145,13 @@ for `codex` 0.175.0 (0.8 s), `copilot` 1.0.103 (2.4 s) and `agy` 1.6.1 (8.2 s), 
 - A panic or a hang in one adapter becomes a failure of that account and does not affect the others.
 - Deleting an account stops its running sync before closing the session.
 - Offline: keep the last measurement with its age.
-- Claude is push-based: the app watches the drop directory and has no polling.
 
 ## IPC
 
 | Area | Commands |
 |---|---|
 | Overview | `list_overview`, `sync_accounts` (one or all), `set_monitoring_paused` |
-| Accounts | `connect_with_key`, `replace_key`, `connect_with_browser`, `connect_local`, `status_line_change`, `reconnect_status_line`, `get_tool`, `accept_tool`, `sign_in_again`, `cancel_sign_in`, `add_manual_account`, `record_manual`, `update_account`, `delete_account` |
+| Accounts | `connect_with_key`, `replace_key`, `connect_with_browser`, `connect_local`, `get_tool`, `accept_tool`, `sign_in_again`, `cancel_sign_in`, `add_manual_account`, `record_manual`, `update_account`, `delete_account` |
 | Alerts | `get_alert_settings`, `set_alert_settings`, `dismiss_alerts` |
 | Insights | `list_limits`, `limit_history`, `recommend`, `get_advisor`, `set_advisor`, `list_plans`, `set_subscription`, `set_account_rule`, `export_history` |
 | App | `app_info`, `get_preferences`, `set_preferences`, `get_autostart`, `set_autostart`, `repair_storage`, `open_dashboard`, `take_account`, `hide_popover` |
@@ -169,7 +166,7 @@ Events: `update_changed` and `overview_changed`, without data. After the second,
 `connect_with_key` and `replace_key` do not receive a key: Rust opens the Windows prompt. `connect_with_browser` and
 `sign_in_again` open the page of the provider and wait until the official CLI has a session; the event `sign_in_code`
 gives the page the code that GitHub asks for. `connect_local` uses a tool that already has its account, Claude Code or
-`agy`, and `status_line_change` shows first what it would change for Claude. Commands fail with a code,
+`agy`. Commands fail with a code,
 never with a message or a detail, and the page translates it.
 
 Inputs are validated for type, length and existing IDs before reaching `app-core`. Outputs are
@@ -192,9 +189,9 @@ true and not dismissed. Rules and reasons: ADR-0016.
 
 ## Installer
 
-`node scripts/build-installer.mjs` builds the app, the status line program and the list of licences, and joins them in an
-NSIS installer for the current user. The uninstaller first runs the app with `--uninstall`, which takes it out of the
-settings of Claude Code. If the user also deletes the data, `--delete-data` closes each session and deletes each
+`node scripts/build-installer.mjs` builds the app and the list of licences, and joins them in an
+NSIS installer for the current user. The uninstaller first runs the app with `--uninstall`, which undoes what
+versions before 0.1.0 changed in the settings of Claude Code. If the user also deletes the data, `--delete-data` closes each session and deletes each
 credential. An update does neither.
 
 ## Updates

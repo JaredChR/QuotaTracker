@@ -1,291 +1,195 @@
-//! `Claude` through the status line of Claude Code (ADR-0004). Contract:
-//! <https://code.claude.com/docs/en/statusline>, read on 2026-12-22.
+//! `Claude` through `claude -p /usage`, the official command of Claude Code (ADR-0019). The report is documented
+//! at <https://code.claude.com/docs/en/agent-sdk/typescript> (`SDKUsageReport`, experimental), read on
+//! 2026-12-23. That the CLI prints it too was seen with 2.1.354.
 //!
-//! Claude Code gives the usage to a small program of this app, `statusline-bridge`, which leaves it in a file.
-//! This module reads that file, and puts the program into the settings of Claude Code or takes it out.
+//! It uses the session that the user already has in Claude Code. This app never signs in or out, and never
+//! sees the session. The command sends no prompt to a model and spends no quota.
 
 use std::{
-    env, fs, io,
+    env,
+    ffi::OsString,
     path::{Path, PathBuf},
     sync::Arc,
-    time::SystemTime,
 };
 
 use app_core::{
     Account, BoxFuture, Clock, ProviderAdapter, ProviderError, SyncErrorKind, Transport,
 };
+use cli_runner::{Command, Limits, Output, Program, Runner, UntrustedProgram};
 use core_domain::{
     AccountId, Amount, Amounts, DomainError, Known, ProviderId, QuotaMeasurement, QuotaWindow,
     Reading, Reset, ResetPrecision, Scope, SourceClass, Unit, UnknownReason, Validity, WindowKey,
     WindowKind,
 };
-use serde::{Deserialize, Serialize};
-use serde_json::{Value, json};
-use time::{Duration, UtcDateTime};
+use serde::Deserialize;
+use serde_json::Value;
+use time::{Duration, OffsetDateTime, UtcDateTime, format_description::well_known::Rfc3339};
 
-use crate::claude_settings::Settings;
+use crate::cli::{Tool, run_error};
 
 /// Identifier of `Claude`.
 pub const CLAUDE: &str = "anthropic-claude";
-const STALE_AFTER: Duration = Duration::minutes(30);
+/// The oldest version that was tested.
+const OLDEST: (u32, u32, u32) = (2, 1, 354);
+/// The first run after an update of Claude Code took 11 seconds.
+const TIME: std::time::Duration = std::time::Duration::from_secs(60);
+/// Three times the default interval, so that one failed sync does not mark the value as old.
+const STALE_AFTER: Duration = Duration::minutes(45);
 /// Clock differences up to this size are normal.
 const TOLERANCE: Duration = Duration::minutes(5);
-const MAX_USAGE: u64 = 64 * 1024;
 
-const PROGRAM: &str = "statusline-bridge.exe";
-const USAGE: &str = "usage.json";
-const BINDING: &str = "binding.json";
-/// Next to the settings and not in the data of this app: it can hold keys of the user, as the settings can.
-const BACKUP: &str = "settings.json.argos-backup";
+/// Nothing of the user runs: no hooks, plugins, tools or MCP servers. No session is saved.
+const USAGE: &[&str] = &[
+    "-p",
+    "/usage",
+    "--output-format",
+    "stream-json",
+    "--verbose",
+    "--no-session-persistence",
+    "--safe-mode",
+    "--strict-mcp-config",
+    "--tools",
+    "",
+    "--settings",
+    r#"{"disableAllHooks":true,"remoteControlAtStartup":false}"#,
+];
+const SESSION: &[&str] = &["auth", "status", "--json"];
 
 /// Adapter of `Claude`. There is one account, the one of Claude Code on this computer.
 pub struct Claude {
     id: ProviderId,
-    /// Directory of this app where the program works.
-    dir: PathBuf,
-    /// The program as it was installed with the app.
-    source: PathBuf,
-    /// Directory of the settings of Claude Code.
-    config: Option<PathBuf>,
+    tool: Tool,
+    runner: Runner,
     clock: Arc<dyn Clock>,
 }
 
-/// Why the status line could not be changed. Nothing was changed.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
-pub enum StatusLineError {
-    /// Claude Code was never used on this computer.
-    #[error("Claude Code was not found")]
-    Missing,
-    /// The settings turn every status line off.
-    #[error("the settings turn the status line off")]
-    TurnedOff,
-    /// The settings are not a JSON object, or they cannot be read or written.
-    #[error("the settings cannot be changed")]
-    Settings,
-    /// The program could not be put in its place.
-    #[error("the status line program could not be installed")]
-    Program,
-}
-
-/// What connecting changes, to show it before.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct StatusLineChange {
-    /// The settings file.
-    pub file: PathBuf,
-    /// The current status line of the user, which stays visible.
-    pub before: Option<String>,
-    /// The new value.
-    pub after: String,
-}
-
-/// What is needed to undo the change. `statusline-bridge` reads `command`.
-#[derive(Serialize, Deserialize)]
-struct Binding {
-    command: Option<String>,
-    settings: PathBuf,
-    /// The text of the previous value.
-    before: Option<String>,
-    after: String,
-    /// There was no settings file.
-    created: bool,
+/// One line of the answer. Only the reply to the command has a report.
+#[derive(Deserialize)]
+struct Line {
+    #[serde(rename = "type")]
+    kind: String,
+    usage_report: Option<Value>,
 }
 
 #[derive(Deserialize)]
-struct Usage {
-    v: u8,
-    five_hour: Option<Window>,
-    seven_day: Option<Window>,
+struct Report {
+    rate_limits: Option<RateLimits>,
 }
 
 #[derive(Deserialize)]
-struct Window {
-    used_percentage: f64,
-    resets_at: Option<i64>,
-    observed_at: i64,
+struct RateLimits {
+    limits: Option<Vec<Limit>>,
+}
+
+#[derive(Deserialize)]
+struct Limit {
+    kind: String,
+    group: String,
+    /// The part that was used.
+    percent: f64,
+    resets_at: Option<String>,
+    scope: Option<LimitScope>,
+}
+
+#[derive(Deserialize)]
+struct LimitScope {
+    model: Option<Named>,
+    surface: Option<Named>,
+}
+
+#[derive(Deserialize)]
+struct Named {
+    display_name: String,
+}
+
+/// The rest of this answer has personal data and is not read.
+#[derive(Deserialize)]
+struct Session {
+    #[serde(rename = "loggedIn")]
+    logged_in: bool,
 }
 
 impl Claude {
-    /// Creates the adapter. `data` is the directory of this app and `source` the program that came with it.
+    /// Creates the adapter. `work_dir` is an empty directory of this app.
     ///
     /// # Errors
     /// Fails only if a constant of this module is wrong.
-    pub fn new(data: &Path, source: PathBuf, clock: Arc<dyn Clock>) -> Result<Self, ProviderError> {
-        let home = || Some(PathBuf::from(env::var_os("USERPROFILE")?).join(".claude"));
-        let config = env::var_os("CLAUDE_CONFIG_DIR")
-            .filter(|dir| !dir.is_empty())
-            .map(PathBuf::from);
-        Self::with_config(data, source, config.or_else(home), clock)
+    pub fn new(work_dir: PathBuf, clock: Arc<dyn Clock>) -> Result<Self, ProviderError> {
+        Self::with_program(work_dir, clock, installed)
     }
 
-    fn with_config(
-        data: &Path,
-        source: PathBuf,
-        config: Option<PathBuf>,
+    /// Creates the adapter with another way to find the program. For tests.
+    ///
+    /// # Errors
+    /// Fails only if a constant of this module is wrong.
+    pub fn with_program(
+        work_dir: PathBuf,
         clock: Arc<dyn Clock>,
+        find: impl Fn() -> Result<Program, UntrustedProgram> + Send + Sync + 'static,
     ) -> Result<Self, ProviderError> {
+        let limits = Limits {
+            deadline: TIME,
+            ..Limits::default()
+        };
         Ok(Self {
             id: ProviderId::new(CLAUDE).map_err(|_| SyncErrorKind::Internal)?,
-            dir: data.join("bridge"),
-            source,
-            config: config.filter(|dir| dir.is_absolute()),
+            tool: Tool::new(work_dir.clone(), OLDEST, find),
+            runner: Runner::new(work_dir, limits),
             clock,
         })
     }
 
-    /// What [`Self::connect`] would change.
-    ///
-    /// # Errors
-    /// Fails when it could not be changed.
-    pub fn preview(&self) -> Result<StatusLineChange, StatusLineError> {
-        self.plan().map(|(change, _)| change)
-    }
-
-    /// Puts the program into the settings of Claude Code.
-    ///
-    /// # Errors
-    /// Fails when the settings are not understood or cannot be written.
-    pub fn connect(&self) -> Result<(), StatusLineError> {
-        let (change, text) = self.plan()?;
-        self.install()?;
-        let settings = text.as_deref().unwrap_or("{}");
-        let parsed = Settings::parse(settings).ok_or(StatusLineError::Settings)?;
-        let binding = Binding {
-            command: parsed.status_line().and_then(command_of),
-            settings: change.file.clone(),
-            before: parsed.status_line().map(str::to_owned),
-            after: change.after.clone(),
-            created: text.is_none(),
-        };
-        // First what undoes the change, and then the change.
-        let failed = |_| StatusLineError::Settings;
-        let binding = serde_json::to_vec(&binding).map_err(|_| StatusLineError::Settings)?;
-        if let Some(text) = &text {
-            write(&backup_of(&change.file), text.as_bytes()).map_err(failed)?;
-        }
-        write(&self.dir.join(BINDING), &binding).map_err(failed)?;
-        let new = parsed.with_status_line(&change.after);
-        let written = write(&change.file, new.as_bytes()).and_then(|()| fs::read(&change.file));
-        if written.is_ok_and(|bytes| bytes == new.as_bytes()) {
-            return Ok(());
-        }
-        let _ = self.disconnect();
-        Err(StatusLineError::Settings)
-    }
-
-    /// Takes the program out of the settings of Claude Code and deletes its files. A status line that the
-    /// user changed meanwhile stays.
-    ///
-    /// # Errors
-    /// Fails when the settings cannot be changed.
-    pub fn disconnect(&self) -> Result<(), StatusLineError> {
-        let failed = |_: io::Error| StatusLineError::Settings;
-        if let Some(bytes) = read(&self.dir.join(BINDING)).map_err(failed)? {
-            let binding: Binding =
-                serde_json::from_slice(&bytes).map_err(|_| StatusLineError::Settings)?;
-            restore(&binding)?;
-        }
-        for name in [BINDING, USAGE] {
-            remove(&self.dir.join(name)).map_err(failed)?;
-        }
-        // A session that is still open can be running it.
-        let _ = remove(&self.dir.join(PROGRAM));
-        Ok(())
-    }
-
-    /// Whether Claude Code still runs the program. The user can change its settings at any time.
+    /// The program that this module runs, to show it to the user.
     #[must_use]
-    pub fn is_connected(&self) -> bool {
-        let connected = || {
-            let binding = read(&self.dir.join(BINDING)).ok()??;
-            let binding: Binding = serde_json::from_slice(&binding).ok()?;
-            let text = String::from_utf8(read(&binding.settings).ok()??).ok()?;
-            let settings = Settings::parse(&text)?;
-            Some(same(settings.status_line()?, &binding.after))
+    pub fn tool(&self) -> Option<PathBuf> {
+        self.tool.path()
+    }
+
+    /// Whether the CLI is installed and has the command.
+    ///
+    /// # Errors
+    /// Fails with [`SyncErrorKind::CliMissing`] or [`SyncErrorKind::CliOutdated`].
+    pub async fn check_installed(&self) -> Result<(), ProviderError> {
+        self.tool.program().await.map(drop)
+    }
+
+    async fn run(
+        &self,
+        program: &Program,
+        args: &'static [&'static str],
+    ) -> Result<Output, ProviderError> {
+        let mut env: Vec<(&'static str, OsString)> = vec![("DISABLE_AUTOUPDATER", "1".into())];
+        // Where the user moved the settings and the session of Claude Code.
+        if let Some(dir) = env::var_os("CLAUDE_CONFIG_DIR").filter(|dir| !dir.is_empty()) {
+            env.push(("CLAUDE_CONFIG_DIR", dir));
+        }
+        let command = Command {
+            program,
+            args,
+            env: &env,
         };
-        connected().unwrap_or(false)
+        self.runner.run(command).await.map_err(run_error)
     }
 
-    /// Replaces the installed program after an update of the app. Without an account it does nothing.
-    pub fn refresh(&self) {
-        if self.dir.join(BINDING).exists() {
-            // The old one still works, so this is tried again the next time.
-            let _ = self.install();
+    async fn read(&self, account: AccountId) -> Result<Vec<QuotaMeasurement>, ProviderError> {
+        let program = self.tool.program().await?;
+        let output = self.run(&program, USAGE).await?;
+        if output.code != Some(0) {
+            return Err(SyncErrorKind::Upstream.into());
         }
-    }
-
-    /// When Claude Code last gave a value. It changes with each new one.
-    #[must_use]
-    pub fn last_change(&self) -> Option<SystemTime> {
-        fs::metadata(self.dir.join(USAGE)).ok()?.modified().ok()
-    }
-
-    fn plan(&self) -> Result<(StatusLineChange, Option<String>), StatusLineError> {
-        let config = self.config.as_ref().ok_or(StatusLineError::Missing)?;
-        if !config.is_dir() {
-            return Err(StatusLineError::Missing);
+        if let Some(report) = report(&output.stdout)? {
+            return measurements(report, account, self.clock.now());
         }
-        let file = config.join("settings.json");
-        // The real file: replacing a link would separate it from the settings of the user.
-        let file = file.canonicalize().unwrap_or(file);
-        let text = read(&file)
-            .ok()
-            .and_then(|bytes| bytes.map(String::from_utf8).transpose().ok())
-            .ok_or(StatusLineError::Settings)?;
-        let settings = Settings::parse(text.as_deref().unwrap_or("{}"));
-        let settings = settings.ok_or(StatusLineError::Settings)?;
-        if settings.get("disableAllHooks") == Some("true") {
-            return Err(StatusLineError::TurnedOff);
+        // Without a claude.ai session the command answers with its costs, and does not say why.
+        let output = self.run(&program, SESSION).await?;
+        let session: Session =
+            serde_json::from_slice(&output.stdout).map_err(|_| SyncErrorKind::UnexpectedFormat)?;
+        Err(if session.logged_in {
+            SyncErrorKind::NotEntitled
+        } else {
+            SyncErrorKind::AuthExpired
         }
-        let command = command(&self.dir.join(PROGRAM)).ok_or(StatusLineError::Program)?;
-        let before = settings.status_line();
-        if before.is_some_and(|value| value.contains(PROGRAM)) {
-            // Another copy of this app is connected. Chaining both would hide what belongs to the user.
-            return Err(StatusLineError::Settings);
-        }
-        // Other options, such as the padding, stay.
-        let mut value = before
-            .and_then(|text| serde_json::from_str::<Value>(text).ok())
-            .filter(Value::is_object)
-            .unwrap_or_else(|| json!({}));
-        value["type"] = "command".into();
-        value["command"] = command.into();
-        let change = StatusLineChange {
-            before: before.and_then(command_of),
-            after: value.to_string(),
-            file,
-        };
-        Ok((change, text))
-    }
-
-    fn install(&self) -> Result<(), StatusLineError> {
-        let program = self.dir.join(PROGRAM);
-        let copy = || {
-            let new = fs::read(&self.source)?;
-            if fs::read(&program).is_ok_and(|old| old == new) {
-                return Ok(());
-            }
-            fs::create_dir_all(&self.dir)?;
-            // A running program cannot be replaced, but it can be renamed.
-            let old = self.dir.join("statusline-bridge.old");
-            let _ = fs::remove_file(&old);
-            let _ = fs::rename(&program, &old);
-            fs::write(&program, new)
-        };
-        copy().map_err(|_: io::Error| StatusLineError::Program)
-    }
-
-    fn read(&self, account: AccountId) -> Result<Vec<QuotaMeasurement>, ProviderError> {
-        let file = self.dir.join(USAGE);
-        let size = fs::metadata(&file).map_or(0, |meta| meta.len());
-        if size > MAX_USAGE {
-            return Err(SyncErrorKind::UnexpectedFormat.into());
-        }
-        let bytes = read(&file).map_err(|_| SyncErrorKind::Internal)?;
-        // Claude Code has not answered since the account was added.
-        let Some(bytes) = bytes else {
-            return Ok(Vec::new());
-        };
-        measurements(&bytes, account, self.clock.now())
+        .into())
     }
 }
 
@@ -295,398 +199,229 @@ impl ProviderAdapter for Claude {
     }
 
     fn transport(&self) -> Transport {
-        Transport::Push
+        Transport::Cli
     }
 
     fn fetch<'a>(
         &'a self,
         account: &'a Account,
     ) -> BoxFuture<'a, Result<Vec<QuotaMeasurement>, ProviderError>> {
-        Box::pin(async move { self.read(account.id) })
+        Box::pin(self.read(account.id))
     }
 
+    /// The session belongs to Claude Code, which the user keeps using.
     fn revoke<'a>(&'a self, _: &'a Account) -> BoxFuture<'a, Result<(), ProviderError>> {
-        Box::pin(async move {
-            self.disconnect()
-                .map_err(|_| SyncErrorKind::Internal.into())
-        })
+        Box::pin(async { Ok(()) })
     }
 }
 
-/// Puts the previous status line back, if the current one is still of this app.
-fn restore(binding: &Binding) -> Result<(), StatusLineError> {
-    let failed = |_: io::Error| StatusLineError::Settings;
-    let backup_file = backup_of(&binding.settings);
-    let Some(bytes) = read(&binding.settings).map_err(failed)? else {
-        return remove(&backup_file).map_err(failed);
-    };
-    let text = String::from_utf8(bytes).map_err(|_| StatusLineError::Settings)?;
-    let current = Settings::parse(&text).ok_or(StatusLineError::Settings)?;
-    if current
-        .status_line()
-        .is_some_and(|value| same(value, &binding.after))
-    {
-        let backup = read(&backup_file).map_err(failed)?;
-        let untouched = backup.filter(|bytes| {
-            std::str::from_utf8(bytes)
-                .ok()
-                .and_then(Settings::parse)
-                .is_some_and(|old| old.with_status_line(&binding.after) == text)
-        });
-        let created = binding.created
-            && Settings::parse("{}")
-                .is_some_and(|new| new.with_status_line(&binding.after) == text);
-        if created {
-            fs::remove_file(&binding.settings).map_err(failed)?;
-        } else {
-            let new = untouched.unwrap_or_else(|| {
-                match &binding.before {
-                    Some(before) => current.with_status_line(before),
-                    None => current.without_status_line(),
-                }
-                .into_bytes()
-            });
-            write(&binding.settings, &new).map_err(failed)?;
+/// Where the native installer puts it: <https://code.claude.com/docs/en/setup>.
+fn installed() -> Result<Program, UntrustedProgram> {
+    let home = env::var_os("USERPROFILE").ok_or(UntrustedProgram::Missing)?;
+    let local = Path::new(&home).join(".local");
+    let locations = [local.join("bin"), local.join(r"share\claude")];
+    Program::verify(&local.join(r"bin\claude.exe"), &locations)
+}
+
+/// `None` when Claude Code answered without the limits of a plan.
+fn report(output: &[u8]) -> Result<Option<Report>, ProviderError> {
+    let changed = || ProviderError::from(SyncErrorKind::UnexpectedFormat);
+    let mut answered = false;
+    for line in output.split(|byte| *byte == b'\n') {
+        if line.trim_ascii().is_empty() {
+            continue;
         }
+        let line: Line = serde_json::from_slice(line).map_err(|_| changed())?;
+        if let Some(report) = line.usage_report {
+            return serde_json::from_value(report)
+                .map(Some)
+                .map_err(|_| changed());
+        }
+        answered |= line.kind == "result";
     }
-    remove(&backup_file).map_err(failed)
-}
-
-/// Claude Code may write its settings again with another layout.
-fn same(a: &str, b: &str) -> bool {
-    let value = |text| serde_json::from_str::<Value>(text).ok();
-    value(a).is_some() && value(a) == value(b)
-}
-
-fn command_of(status_line: &str) -> Option<String> {
-    let value: Value = serde_json::from_str(status_line).ok()?;
-    Some(value.get("command")?.as_str()?.to_owned())
-}
-
-/// Claude Code uses Git Bash when it is installed, and otherwise `PowerShell`, so it must work in both.
-fn command(program: &Path) -> Option<String> {
-    let path = program.to_str()?.replace('\\', "/");
-    if path
-        .chars()
-        .all(|c| c.is_alphanumeric() || "/:._-".contains(c))
-    {
-        return Some(path);
-    }
-    if path.chars().any(|c| "$`\"!".contains(c) || c.is_control()) {
-        return None;
-    }
-    let path = path.replace('\'', "''");
-    Some(format!("powershell -NoProfile -Command \"& '{path}'\""))
-}
-
-fn backup_of(settings: &Path) -> PathBuf {
-    settings.with_file_name(BACKUP)
-}
-
-/// `None` when there is no file.
-fn read(path: &Path) -> io::Result<Option<Vec<u8>>> {
-    match fs::read(path) {
-        Ok(bytes) => Ok(Some(bytes)),
-        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(None),
-        Err(error) => Err(error),
-    }
-}
-
-/// Replaces a file at once, so that nobody reads half of it.
-fn write(path: &Path, bytes: &[u8]) -> io::Result<()> {
-    let mut temporary = path.as_os_str().to_owned();
-    temporary.push(".argos-tmp");
-    let temporary = PathBuf::from(temporary);
-    let result = fs::write(&temporary, bytes).and_then(|()| fs::rename(&temporary, path));
-    if result.is_err() {
-        let _ = fs::remove_file(&temporary);
-    }
-    result
-}
-
-fn remove(path: &Path) -> io::Result<()> {
-    match fs::remove_file(path) {
-        Err(error) if error.kind() != io::ErrorKind::NotFound => Err(error),
-        _ => Ok(()),
-    }
+    if answered { Ok(None) } else { Err(changed()) }
 }
 
 fn measurements(
-    bytes: &[u8],
+    report: Report,
     account: AccountId,
     now: UtcDateTime,
 ) -> Result<Vec<QuotaMeasurement>, ProviderError> {
-    let usage: Usage =
-        serde_json::from_slice(bytes).map_err(|_| SyncErrorKind::UnexpectedFormat)?;
-    if usage.v != 1 {
-        return Err(SyncErrorKind::UnexpectedFormat.into());
+    // Without a connection the text still has the last values, with no hint that they are old. This has none.
+    let limits = report
+        .rate_limits
+        .and_then(|limits| limits.limits)
+        .ok_or(SyncErrorKind::Upstream)?;
+    if limits.is_empty() {
+        return Err(SyncErrorKind::NotEntitled.into());
     }
-    [
-        (300, WindowKind::Rolling { minutes: 300 }, usage.five_hour),
-        (10080, WindowKind::Weekly, usage.seven_day),
-    ]
-    .into_iter()
-    .filter_map(|(minutes, kind, window)| Some((minutes, kind, window?)))
-    .map(|(minutes, kind, window)| measurement(minutes, kind, &window, account, now))
-    .collect::<Result<_, _>>()
-    .map_err(|_| SyncErrorKind::UnexpectedFormat.into())
+    let mut list: Vec<QuotaMeasurement> = Vec::new();
+    for limit in limits {
+        let new = measurement(limit, account, now).map_err(|_| SyncErrorKind::UnexpectedFormat)?;
+        if list.iter().any(|old| old.window().key == new.window().key) {
+            return Err(SyncErrorKind::UnexpectedFormat.into());
+        }
+        list.push(new);
+    }
+    Ok(list)
 }
 
 fn measurement(
-    minutes: i64,
-    kind: WindowKind,
-    window: &Window,
+    limit: Limit,
     account: AccountId,
     now: UtcDateTime,
 ) -> Result<QuotaMeasurement, DomainError> {
-    let time = |seconds| {
-        UtcDateTime::from_unix_timestamp(seconds).map_err(|_| DomainError::InvalidValidity)
+    let five_hours = WindowKind::Rolling { minutes: 300 };
+    let (key, kind, scope) = match limit.kind.as_str() {
+        // Claude Code itself calls it "of 5h" in the text of the same answer.
+        "session" => ("claude/300".into(), five_hours, Scope::Product),
+        "weekly_all" => ("claude/10080".into(), WindowKind::Weekly, Scope::Product),
+        // It applies to a part of the use, or its meaning is not known. Its name says which one.
+        other => {
+            let named = limit.scope.and_then(|scope| scope.model.or(scope.surface));
+            let name = named.map_or_else(|| other.to_owned(), |named| named.display_name);
+            let kind = if limit.group == "weekly" {
+                WindowKind::Weekly
+            } else {
+                WindowKind::Other
+            };
+            let key = format!("claude/{}/{}", slug(other), slug(&name));
+            (key, kind, Scope::ModelGroup(name))
+        }
     };
-    let observed = time(window.observed_at)?;
-    let resets = window.resets_at.map(time).transpose()?;
-    // Another program could have written the file, and a value from the future would never look old.
-    let too_far = resets.is_some_and(|at| at > observed + Duration::minutes(minutes) + TOLERANCE);
-    if observed > now + TOLERANCE || too_far {
+    let reset = match &limit.resets_at {
+        None => Known::Unknown(UnknownReason::NotReported),
+        Some(text) => OffsetDateTime::parse(text, &Rfc3339).map_or(
+            Known::Unknown(UnknownReason::ParseFailed),
+            |at| {
+                Known::Known(Reset {
+                    at: at.to_utc(),
+                    precision: ResetPrecision::Exact,
+                })
+            },
+        ),
+    };
+    let longest = match kind {
+        WindowKind::Rolling { minutes } => Some(Duration::minutes(minutes.into())),
+        WindowKind::Weekly => Some(Duration::WEEK),
+        _ => None,
+    };
+    // A limit that ends later than it can last is not the one that this module takes it for.
+    if let (Some(longest), Some(reset)) = (longest, reset.known())
+        && reset.at > now + longest + TOLERANCE
+    {
         return Err(DomainError::InvalidValidity);
     }
     let reading = Reading::new(
         Unit::Percent,
         Amounts {
-            used: Some(Amount::from_f64(window.used_percentage)?),
+            used: Some(Amount::from_f64(limit.percent)?),
             ..Amounts::default()
         },
     )?;
     QuotaMeasurement::new(
         account,
         QuotaWindow {
-            key: WindowKey::new(format!("claude/{minutes}"))?,
+            key: WindowKey::new(key)?,
             kind,
-            scope: Scope::Product,
+            scope,
             unit: Unit::Percent,
             pool: None,
         },
         Known::Known(reading),
-        resets.map_or(Known::Unknown(UnknownReason::NotReported), |at| {
-            Known::Known(Reset {
-                at,
-                precision: ResetPrecision::Exact,
-            })
-        }),
+        reset,
         SourceClass::Official,
-        Validity::new(observed, observed.saturating_add(STALE_AFTER))?,
+        Validity::new(now, now.saturating_add(STALE_AFTER))?,
     )
+}
+
+/// A name in the characters that a key accepts.
+fn slug(name: &str) -> String {
+    name.to_ascii_lowercase()
+        .replace(|c: char| !c.is_ascii_alphanumeric(), "-")
 }
 
 #[cfg(test)]
 mod tests {
-    use tempfile::TempDir;
     use time::macros::utc_datetime;
 
     use super::*;
 
-    const NOW: UtcDateTime = utc_datetime!(2025-02-01 12:00);
-
-    struct FixedClock;
-
-    impl Clock for FixedClock {
-        fn now(&self) -> UtcDateTime {
-            NOW
-        }
-    }
-
-    struct Fixture {
-        dir: TempDir,
-        claude: Claude,
-    }
-
-    fn fixture(settings: Option<&str>) -> Fixture {
-        let dir = TempDir::new().unwrap();
-        let config = dir.path().join("config");
-        fs::create_dir(&config).unwrap();
-        if let Some(settings) = settings {
-            fs::write(config.join("settings.json"), settings).unwrap();
-        }
-        let source = dir.path().join("source.exe");
-        fs::write(&source, "program").unwrap();
-        let claude =
-            Claude::with_config(dir.path(), source, Some(config), Arc::new(FixedClock)).unwrap();
-        Fixture { dir, claude }
-    }
-
-    impl Fixture {
-        fn settings(&self) -> Option<String> {
-            fs::read_to_string(self.dir.path().join("config/settings.json")).ok()
-        }
-
-        fn change(&self, edit: impl Fn(String) -> String) {
-            let text = edit(self.settings().unwrap());
-            fs::write(self.dir.path().join("config/settings.json"), text).unwrap();
-        }
-
-        fn clean(&self) -> bool {
-            let count = |dir| fs::read_dir(self.dir.path().join(dir)).unwrap().count();
-            count("config") == usize::from(self.settings().is_some())
-                && !self.dir.path().join("bridge").join(BINDING).exists()
-        }
-    }
-
-    #[test]
-    fn disconnecting_restores_the_file_byte_for_byte() {
-        for settings in [
-            None,
-            Some("{}"),
-            Some(" { } \r\n"),
-            Some("{\r\n    \"theme\" : \"dark\"\r\n}"),
-            Some(
-                r#"{"statusLine":{ "command":"echo \"$x\"", "type":"command","padding":0},"a":1}"#,
-            ),
-        ] {
-            let f = fixture(settings);
-            let change = f.claude.preview().unwrap();
-            assert_eq!(
-                f.settings().as_deref(),
-                settings,
-                "a preview changes nothing"
-            );
-            assert!(!f.claude.is_connected());
-            f.claude.connect().unwrap();
-            assert!(f.claude.is_connected());
-            let text = f.settings().unwrap();
-            let value: Value = serde_json::from_str(&text).unwrap();
-            assert_eq!(value["statusLine"].to_string(), change.after);
-            assert!(f.dir.path().join("bridge").join(PROGRAM).exists());
-            f.claude.disconnect().unwrap();
-            assert_eq!(f.settings().as_deref(), settings);
-            assert!(f.clean());
-            assert!(!f.claude.is_connected());
-            // Also when there is nothing to do.
-            f.claude.disconnect().unwrap();
-        }
-    }
-
-    #[test]
-    fn the_previous_status_line_and_its_options_stay() {
-        let f = fixture(Some(
-            r#"{"statusLine":{"type":"command","command":"mine","padding":2}}"#,
-        ));
-        assert_eq!(f.claude.preview().unwrap().before.as_deref(), Some("mine"));
-        f.claude.connect().unwrap();
-        let value: Value = serde_json::from_str(&f.settings().unwrap()).unwrap();
-        assert_eq!(value["statusLine"]["padding"], 2);
-        let binding = fs::read(f.dir.path().join("bridge").join(BINDING)).unwrap();
-        let binding: Value = serde_json::from_slice(&binding).unwrap();
-        assert_eq!(binding["command"], "mine");
-        // A second connection would lose it.
-        assert_eq!(f.claude.connect(), Err(StatusLineError::Settings));
-    }
-
-    #[test]
-    fn what_the_user_changed_meanwhile_stays() {
-        // Another setting.
-        let f = fixture(Some("{\n  \"a\": 1\n}"));
-        f.claude.connect().unwrap();
-        f.change(|text| text.replace("\"a\": 1", "\"a\": 2"));
-        f.claude.disconnect().unwrap();
-        assert_eq!(f.settings().as_deref(), Some("{\n  \"a\": 2\n}"));
-        // The status line itself.
-        f.claude.connect().unwrap();
-        let mine = r#"{"statusLine":{"type":"command","command":"new"}}"#;
-        f.change(|_| mine.into());
-        f.claude.disconnect().unwrap();
-        assert_eq!(f.settings().as_deref(), Some(mine));
-        assert!(f.clean());
-        // A file that is not understood is not touched, and the account can be deleted later.
-        let g = fixture(Some("{}"));
-        g.claude.connect().unwrap();
-        g.change(|text| format!("{text}broken"));
-        assert_eq!(g.claude.disconnect(), Err(StatusLineError::Settings));
-        assert!(g.settings().unwrap().ends_with("broken"));
-        g.change(|text| text.replace("broken", ""));
-        g.claude.disconnect().unwrap();
-        assert_eq!(g.settings().as_deref(), Some("{}"));
-    }
-
-    #[test]
-    fn it_refuses_what_it_cannot_change_safely() {
-        let refused = |settings| fixture(Some(settings)).claude.connect().unwrap_err();
-        assert_eq!(refused("// mine\n{}"), StatusLineError::Settings);
-        assert_eq!(
-            refused(r#"{"disableAllHooks":true}"#),
-            StatusLineError::TurnedOff
-        );
-        let mut f = fixture(Some("{}"));
-        f.claude.source = f.dir.path().join("none.exe");
-        assert_eq!(f.claude.connect(), Err(StatusLineError::Program));
-        assert_eq!(f.settings().as_deref(), Some("{}"));
-        f.claude.config = Some(f.dir.path().join("none"));
-        assert_eq!(f.claude.connect(), Err(StatusLineError::Missing));
-    }
-
-    #[test]
-    fn the_command_works_in_both_shells() {
-        let command = |path| command(Path::new(path));
-        assert_eq!(command(r"C:\a\ñ\x.exe").as_deref(), Some("C:/a/ñ/x.exe"));
-        assert_eq!(
-            command(r"C:\a b\o'x.exe").as_deref(),
-            Some("powershell -NoProfile -Command \"& 'C:/a b/o''x.exe'\"")
-        );
-        assert_eq!(command(r"C:\a $b\x.exe"), None);
-    }
-
-    #[test]
-    fn an_update_replaces_the_program_only_for_a_connected_account() {
-        let f = fixture(Some("{}"));
-        let program = f.dir.path().join("bridge").join(PROGRAM);
-        f.claude.refresh();
-        assert!(!program.exists());
-        f.claude.connect().unwrap();
-        fs::write(&f.claude.source, "newer").unwrap();
-        f.claude.refresh();
-        assert_eq!(fs::read_to_string(&program).unwrap(), "newer");
-    }
+    const NOW: UtcDateTime = utc_datetime!(2026-12-22 12:00);
+    const REAL: &str = include_str!("../fixtures/claude/usage-2.1.354.jsonl");
 
     fn read(text: &str) -> Result<Vec<QuotaMeasurement>, SyncErrorKind> {
-        measurements(text.as_bytes(), AccountId::new(uuid::Uuid::nil()), NOW).map_err(|e| e.kind)
+        let read = || {
+            let report = report(text.as_bytes())?.ok_or(SyncErrorKind::NotEntitled)?;
+            measurements(report, AccountId::new(uuid::Uuid::nil()), NOW)
+        };
+        read().map_err(|error: ProviderError| error.kind)
     }
 
     #[test]
-    fn values_keep_the_time_at_which_claude_code_gave_them() {
-        let list = read(include_str!("../fixtures/claude/usage.json")).unwrap();
+    fn the_two_limits_of_a_plan_are_read() {
+        let list = read(REAL).unwrap();
         let kinds: Vec<_> = list.iter().map(|m| m.window().kind).collect();
         assert_eq!(
             kinds,
             [WindowKind::Rolling { minutes: 300 }, WindowKind::Weekly]
         );
-        let used = list[0].last_reading().known().unwrap().amounts().used;
-        assert_eq!(used, Amount::from_f64(23.5).ok());
+        let left = list[0].last_reading().known().unwrap().percent_left();
+        assert_eq!(left, Amount::from_f64(28.0).ok());
         assert_eq!(
-            list[0].validity().observed_at().unix_timestamp(),
-            1_738_410_000
-        );
-        assert_eq!(
-            list[1].reset().known().unwrap().at.unix_timestamp(),
-            1_738_857_600
+            list[0].reset().known().unwrap().at,
+            utc_datetime!(2026-12-22 16:50)
         );
     }
 
     #[test]
-    fn a_strange_file_is_an_error() {
-        let window = |used: f64, resets: i64, observed: i64| {
-            format!(
-                r#"{{"v":1,"five_hour":{{"used_percentage":{used},"resets_at":{resets},"observed_at":{observed}}}}}"#
-            )
+    fn a_limit_of_one_model_keeps_its_name() {
+        let limit = r#"{"kind":"weekly_scoped","group":"weekly","percent":5,"resets_at":null,"scope":{"model":{"display_name":"Model 5.x"},"surface":null}},"#;
+        let list = read(&REAL.replace("\"limits\":[", &format!("\"limits\":[{limit}"))).unwrap();
+        assert_eq!(list.len(), 3);
+        let window = list[0].window();
+        assert_eq!(window.key.as_str(), "claude/weekly-scoped/model-5-x");
+        assert_eq!(window.scope, Scope::ModelGroup("Model 5.x".into()));
+        assert_eq!(window.kind, WindowKind::Weekly);
+        assert_eq!(
+            list[0].reset().unknown_reason(),
+            Some(UnknownReason::NotReported)
+        );
+
+        let list = read(
+            &REAL
+                .replace("weekly_all", "new_kind")
+                .replace("\"group\":\"weekly\"", "\"group\":\"new\""),
+        );
+        let window = list.unwrap()[1].window().clone();
+        assert_eq!(window.kind, WindowKind::Other);
+        assert_eq!(window.scope, Scope::ModelGroup("new_kind".into()));
+    }
+
+    #[test]
+    fn values_that_cannot_be_trusted_are_errors() {
+        use SyncErrorKind::{NotEntitled, UnexpectedFormat, Upstream};
+        let limits = REAL.find("[{\"kind\"").unwrap()..REAL.find("],\"extra").unwrap() + 1;
+        let with = |new: &str| {
+            let mut text = REAL.to_owned();
+            text.replace_range(limits.clone(), new);
+            read(&text)
         };
-        let now = NOW.unix_timestamp();
-        assert_eq!(read(&window(1.0, now + 60, now)).unwrap().len(), 1);
-        for text in [
-            String::new(),
-            r#"{"v":2}"#.into(),
-            window(101.0, now + 60, now),
-            window(1.0, now + 60, now + 3600),
-            window(1.0, now + 6 * 3600, now),
-            window(1.0, i64::MAX, now),
+        // The text of the answer still has a percentage in both cases.
+        assert_eq!(with("null"), Err(Upstream));
+        assert_eq!(with("[]"), Err(NotEntitled));
+        for (from, to) in [
+            ("\"percent\":72", "\"percent\":101"),
+            ("\"percent\":72", "\"used\":72"),
+            ("weekly_all", "session"),
+            // More than five hours away.
+            ("2026-12-22T16:50", "2026-12-22T18:50"),
+            ("{\"type\":\"system\"", "text"),
         ] {
-            assert_eq!(read(&text), Err(SyncErrorKind::UnexpectedFormat), "{text}");
+            let text = REAL.replace(from, to);
+            assert_ne!(text, REAL, "{from}");
+            assert_eq!(read(&text), Err(UnexpectedFormat), "{to}");
         }
+        assert_eq!(read(""), Err(UnexpectedFormat));
     }
 }

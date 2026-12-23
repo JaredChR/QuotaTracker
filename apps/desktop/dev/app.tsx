@@ -146,7 +146,6 @@ const answers: Record<string, unknown> = {
   get_autostart: true,
   get_updates: { automatic: true, available: null, checkedAt: now - 3_600_000 },
   get_tool: { path: "C:/tools/official.exe", before: null },
-  status_line_change: null,
   sync_accounts: query.has("offline") ? ["failed"] : ["updated"],
 };
 

@@ -8,7 +8,7 @@ use app_core::{
     manual_measurements,
 };
 use core_domain::{AccountId, Alias, ProviderId};
-use providers::{ANTIGRAVITY, CLAUDE, CODEX, COPILOT, OPENCODE_GO, SignInError, StatusLineError};
+use providers::{ANTIGRAVITY, CLAUDE, CODEX, COPILOT, OPENCODE_GO, SignInError};
 use secrets::{PromptError, PromptText, ask_for_secret};
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, State, WebviewWindow};
@@ -67,20 +67,6 @@ pub(crate) struct ManualValue {
 pub(crate) struct SignInCode {
     page: String,
     code: String,
-}
-
-/// What connecting Claude changes in the settings of Claude Code.
-#[derive(Debug, Serialize)]
-#[cfg_attr(
-    test,
-    derive(ts_rs::TS),
-    ts(export, export_to = "../../src/generated/")
-)]
-pub(crate) struct StatusLineView {
-    file: String,
-    /// The current command of the user, which keeps working.
-    before: Option<String>,
-    after: String,
 }
 
 /// How a sync that the user asked for ended.
@@ -164,16 +150,6 @@ impl From<SignInError> for CommandError {
             SignInError::UnknownAddress | SignInError::Browser | SignInError::NotCompleted => {
                 Self::SignInFailed
             }
-        }
-    }
-}
-
-impl From<StatusLineError> for CommandError {
-    fn from(error: StatusLineError) -> Self {
-        match error {
-            StatusLineError::Missing => Self::CliMissing,
-            StatusLineError::TurnedOff => Self::StatusLineOff,
-            StatusLineError::Settings | StatusLineError::Program => Self::ClaudeSettings,
         }
     }
 }
@@ -422,7 +398,10 @@ pub(crate) async fn connect_local(
         return Err(CommandError::NotFound);
     }
     let _one_connection = core.prompt.try_lock().map_err(|_| CommandError::Busy)?;
-    if provider == ANTIGRAVITY {
+    if provider == CLAUDE {
+        let claude = core.claude.as_ref().ok_or(CommandError::Provider)?;
+        claude.check_installed().await?;
+    } else {
         let agy = core.antigravity.as_ref().ok_or(CommandError::Provider)?;
         agy.check_installed().await?;
     }
@@ -441,46 +420,7 @@ pub(crate) async fn connect_local(
         let _ = core.accounts.profiles.remove(account.id);
         return Err(identity_error(error));
     }
-    let connected = if provider == CLAUDE {
-        let claude = core.claude.as_ref().ok_or(CommandError::Provider)?;
-        claude.connect().map_err(Into::into)
-    } else {
-        Ok(())
-    };
-    finish_adding(&app, core, account.id, connected).await
-}
-
-/// Shows what connecting Claude would change, without changing it. `None` when it is already connected.
-#[tauri::command]
-#[allow(clippy::needless_pass_by_value)] // Tauri gives the state by value.
-pub(crate) fn status_line_change(
-    storage: State<'_, Storage>,
-) -> Result<Option<StatusLineView>, CommandError> {
-    let core = core(&storage)?;
-    let claude = core.claude.as_ref().ok_or(CommandError::Provider)?;
-    if claude.is_connected() {
-        return Ok(None);
-    }
-    let change = claude.preview()?;
-    let file = change.file.to_string_lossy();
-    Ok(Some(StatusLineView {
-        // Windows writes long paths with a prefix that nobody types.
-        file: file.strip_prefix(r"\\?\").unwrap_or(&file).to_owned(),
-        before: change.before,
-        after: change.after,
-    }))
-}
-
-/// Puts Argos again into the settings of Claude Code, for example after the user changed them.
-#[tauri::command]
-#[allow(clippy::needless_pass_by_value)] // Tauri gives the state by value.
-pub(crate) fn reconnect_status_line(storage: State<'_, Storage>) -> Result<(), CommandError> {
-    let core = core(&storage)?;
-    let claude = core.claude.as_ref().ok_or(CommandError::Provider)?;
-    if !claude.is_connected() {
-        claude.connect()?;
-    }
-    Ok(())
+    finish_adding(&app, core, account.id, Ok(())).await
 }
 
 /// Undoes a new account whose connection failed, or reads its limits.

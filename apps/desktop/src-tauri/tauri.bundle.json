@@ -1,7 +1,6 @@
 {
   "bundle": {
     "resources": {
-      "bundle/statusline-bridge.exe": "statusline-bridge.exe",
       "bundle/THIRD-PARTY-LICENSES.txt": "THIRD-PARTY-LICENSES.txt"
     },
     "windows": {

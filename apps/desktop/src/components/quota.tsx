@@ -14,7 +14,7 @@ import type { FreshnessView } from "../generated/FreshnessView";
 import type { QuotaView } from "../generated/QuotaView";
 import type { SourceView } from "../generated/SourceView";
 import type { WindowName } from "../generated/WindowName";
-import { isWaiting, type Level, levelOf, providerName } from "../model";
+import { type Level, levelOf, problemOf, providerName } from "../model";
 import { formatDuration, formatMoment } from "../time";
 import { ProviderLogo } from "./ProviderLogo";
 
@@ -253,7 +253,7 @@ export function SyncProblemText({ account }: { account: AccountView }) {
   return (
     <p className="flex items-start gap-1.5 text-critical">
       <TriangleAlert aria-hidden="true" size={14} className="mt-0.75 shrink-0" />
-      {t(`problem.${account.error}`)}
+      {t(`problem.${problemOf(account.error, account.provider)}`)}
     </p>
   );
 }
@@ -308,11 +308,7 @@ export function AccountLimits({ account, now }: { account: AccountView; now: num
           ))}
         </ul>
       ) : (
-        account.error === null && (
-          <p className="max-w-prose text-muted">
-            {t(isWaiting(account) ? "account.waitingHelp" : "account.noData")}
-          </p>
-        )
+        account.error === null && <p className="max-w-prose text-muted">{t("account.noData")}</p>
       )}
     </div>
   );

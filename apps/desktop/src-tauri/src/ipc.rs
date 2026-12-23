@@ -95,10 +95,6 @@ pub(crate) enum CommandError {
     InvalidPercent,
     InvalidReset,
     InvalidTime,
-    /// The settings of Claude Code could not be read or changed.
-    ClaudeSettings,
-    /// The settings of Claude Code turn the status line off.
-    StatusLineOff,
     /// The official CLI is not installed.
     CliMissing,
     CliOutdated,

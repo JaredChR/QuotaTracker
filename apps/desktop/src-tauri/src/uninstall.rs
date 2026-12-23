@@ -1,9 +1,9 @@
 //! What the uninstaller cannot do by itself, because it is outside the folders of the app.
 
-use std::{path::Path, sync::Arc};
+use std::path::Path;
 
-use app_core::{AccountRepository, Revocation, SystemClock};
-use providers::Claude;
+use app_core::{AccountRepository, Revocation};
+use providers::restore_status_line;
 use secrets::CredentialManager;
 
 use crate::state::Core;
@@ -13,13 +13,11 @@ pub(crate) const UNINSTALL: &str = "--uninstall";
 /// The user also wants to delete the accounts.
 pub(crate) const DELETE_DATA: &str = "--delete-data";
 
-/// Takes the app out of Claude Code and, if asked, closes every session and deletes every credential. The
+/// Takes an old version of the app out of Claude Code and, if asked, closes every session and deletes every credential. The
 /// uninstaller deletes the files.
 pub(crate) async fn run(data: &Path, credentials: CredentialManager, delete_data: bool) {
     // Nobody can read an error here. Each step is independent, so that one failure does not stop the rest.
-    if let Ok(claude) = Claude::new(data, Path::new("").into(), Arc::new(SystemClock)) {
-        let _ = claude.disconnect();
-    }
+    let _ = restore_status_line(data);
     // Opening it would create an empty database.
     if !delete_data || !data.is_dir() {
         return;

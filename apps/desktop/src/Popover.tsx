@@ -16,7 +16,7 @@ import {
 import { Button, EmptyState, ErrorState, Status, WHOLE_ROW } from "./components/ui";
 import type { AccountView } from "./generated/AccountView";
 import { hidePopover, openDashboard, setMonitoringPaused } from "./ipc";
-import { inOrder, isWaiting } from "./model";
+import { inOrder, problemOf } from "./model";
 import { useOverview, useSync } from "./overview";
 import { DecidingWindow } from "./pages/OverviewPage";
 import { useNow } from "./time";
@@ -144,13 +144,7 @@ function Line({ account, now }: { account: AccountView; now: number }) {
         <div className="flex flex-wrap justify-between gap-x-3 text-xs text-muted">
           {quota === undefined ? (
             <span className="inline-block first-letter:uppercase">
-              {t(
-                freshness === "expired"
-                  ? "fresh.expired"
-                  : isWaiting(account)
-                    ? "account.waiting"
-                    : "account.noData",
-              )}
+              {t(freshness === "expired" ? "fresh.expired" : "account.noData")}
             </span>
           ) : (
             <>
@@ -167,7 +161,9 @@ function Line({ account, now }: { account: AccountView; now: number }) {
         {(account.error !== null || old) && (
           <div className="flex flex-wrap justify-between gap-x-3 text-xs">
             {account.error !== null && (
-              <span className="text-critical">{t(`problem.${account.error}`)}</span>
+              <span className="text-critical">
+                {t(`problem.${problemOf(account.error, account.provider)}`)}
+              </span>
             )}
             {quota !== undefined && (
               <FreshnessBadge freshness={freshness} observedAt={account.observedAt} now={now} />

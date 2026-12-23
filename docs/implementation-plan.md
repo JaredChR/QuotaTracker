@@ -15,7 +15,7 @@ diff; en/es complete; keyboard accessible; docs and CHANGELOG updated; ADR for r
 | 6 | Design system, tray and window shell | 1 | Must | L |
 | 7 | Overview, Accounts, wizard, manual entry | 5, 6 | Must | L |
 | 8a | Codex | 7 | Must | M |
-| 8b | Claude bridge | 7 | Must | M |
+| 8b | Claude bridge (later replaced, ADR-0019) | 7 | Must | M |
 | 8c | Antigravity | 7 | Must | M |
 | 8d | Copilot | 7 | Must | M |
 | 9 | Notifications | 7 | Must | M |

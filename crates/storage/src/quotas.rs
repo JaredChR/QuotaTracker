@@ -301,7 +301,7 @@ async fn record(
         .as_ref()
         .is_some_and(|(_, _, old)| old.remaining == Some(0));
     match previous {
-        // The same observation was read again, for example an unchanged status line file.
+        // The same observation was read again.
         Some((_, at, old)) if at == observed_at && old == new => return Ok(()),
         Some((id, at, old))
             if (0..=MAX_GAP_SECONDS).contains(&(observed_at - at)) && old == new =>
