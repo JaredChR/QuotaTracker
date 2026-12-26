@@ -5,7 +5,7 @@
 use std::time::Duration;
 
 use app_core::SettingsRepository;
-use reqwest::redirect::Policy;
+use reqwest::{Client, ClientBuilder, StatusCode, redirect::Policy};
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, Runtime, State, Url};
 use tauri_plugin_updater::{Error, Update, UpdaterExt};
@@ -104,24 +104,39 @@ fn cause(error: Error) -> CommandError {
     }
 }
 
-/// Asks for the newest version. `None` when it is this one.
+/// The rules of every request about new versions.
+fn configure(client: ClientBuilder, endpoint: &Url) -> ClientBuilder {
+    client
+        .https_only(endpoint.scheme() == "https")
+        .redirect(redirects(endpoint))
+        .referer(false)
+        .user_agent(concat!("argos/", env!("CARGO_PKG_VERSION")))
+}
+
+/// Whether GitHub says that there is no list of versions. The plugin gives the same error for every answer that is
+/// not a success, and a server that fails must not pass as "nothing new".
+async fn nothing_published(endpoint: &Url) -> bool {
+    let client = configure(Client::builder().timeout(CHECK_TIMEOUT), endpoint).build();
+    let Ok(client) = client else { return false };
+    let answer = client.get(endpoint.clone()).send().await;
+    answer.is_ok_and(|answer| answer.status() == StatusCode::NOT_FOUND)
+}
+
+/// Asks for the newest version. `None` when it is this one, or when none was published yet.
 async fn find<R: Runtime>(app: &AppHandle<R>) -> Result<Option<Update>, CommandError> {
     let endpoint = endpoint(app).ok_or(CommandError::UpdateFailed)?;
     let from = endpoint.clone();
     let updater = app
         .updater_builder()
         .timeout(CHECK_TIMEOUT)
-        .configure_client(move |client| {
-            client
-                .https_only(from.scheme() == "https")
-                .redirect(redirects(&from))
-                .referer(false)
-                .user_agent(concat!("argos/", env!("CARGO_PKG_VERSION")))
-        })
+        .configure_client(move |client| configure(client, &from))
         .build()
         .map_err(cause)?;
-    let Some(mut update) = updater.check().await.map_err(cause)? else {
-        return Ok(None);
+    let mut update = match updater.check().await {
+        Ok(Some(update)) => update,
+        Ok(None) => return Ok(None),
+        Err(Error::ReleaseNotFound) if nothing_published(&endpoint).await => return Ok(None),
+        Err(error) => return Err(cause(error)),
     };
     if !is_release_of(&endpoint, &update.download_url) {
         return Err(CommandError::UpdateRefused);
@@ -297,9 +312,14 @@ mod tests {
     impl Site {
         /// `list` gets the address of the server. `file` is a complete HTTP answer.
         fn new(list: impl Fn(&str) -> serde_json::Value, file: String) -> Self {
+            Self::serve(|base| answer(&list(base).to_string()), file)
+        }
+
+        /// Both are complete HTTP answers.
+        fn serve(list: impl Fn(&str) -> String, file: String) -> Self {
             let server = TcpListener::bind("127.0.0.1:0").unwrap();
             let base = format!("http://{}", server.local_addr().unwrap());
-            let list = answer(&list(&base).to_string());
+            let list = list(&base);
             let asked = Arc::new(SyncMutex::new(Vec::new()));
             let log = Arc::clone(&asked);
             std::thread::spawn(move || {
@@ -445,6 +465,24 @@ mod tests {
             asked: Arc::default(),
         };
         assert!(matches!(site.installer().await, Err(CommandError::Offline)));
+    }
+
+    #[tokio::test]
+    async fn nothing_published_is_no_update_but_a_failing_server_is_an_error() {
+        let status = |status: &str| {
+            let text =
+                format!("HTTP/1.1 {status}\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
+            Site::serve(move |_| text.clone(), answer(""))
+        };
+        let result = status("404 Not Found").installer().await;
+        assert!(matches!(result, Ok(None)));
+        for failure in ["500 Internal Server Error", "429 Too Many Requests"] {
+            let result = status(failure).installer().await;
+            assert!(
+                matches!(result, Err(CommandError::UpdateFailed)),
+                "{failure}"
+            );
+        }
     }
 
     #[test]

@@ -68,4 +68,4 @@ that it opened. A Copilot session can stay in Windows, because your normal Copil
 
 ## Keys
 
-Ctrl+1 and 2 change the page · Esc closes the account · Ctrl+R syncs · Ctrl+N adds an account · Ctrl+K lists every command.
+Ctrl+1 and 2 change the page · Esc closes the account · Ctrl+R syncs · Ctrl+N adds an account · Ctrl+K searches for an account or an action.

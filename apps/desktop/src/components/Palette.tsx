@@ -1,12 +1,22 @@
 import { Search } from "lucide-react";
+import type { ReactNode } from "react";
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 export interface Action {
   id: string;
   label: string;
+  /** An account or something to do. They are listed apart. */
+  group: "accounts" | "actions";
+  icon: ReactNode;
+  /** A second line, which can be searched too. */
+  note?: string;
+  /** What is at the right: what is left of an account, or a shortcut. */
+  end?: ReactNode;
   run: () => void;
 }
+
+const GROUPS = ["accounts", "actions"] as const;
 
 const simplify = (text: string) =>
   text
@@ -22,7 +32,13 @@ export function Palette({ actions, onClose }: { actions: Action[]; onClose: () =
   const list = useId();
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState(0);
-  const found = actions.filter(({ label }) => simplify(label).includes(simplify(query.trim())));
+  const words = simplify(query).split(/\s+/);
+  const matches = actions.filter(({ label, note = "" }) => {
+    const text = simplify(`${label} ${note}`);
+    return words.every((word) => text.includes(word));
+  });
+  // In the order in which they are shown, which is the one of the arrows.
+  const found = GROUPS.flatMap((group) => matches.filter((action) => action.group === group));
   const current = found[Math.min(selected, found.length - 1)];
 
   useEffect(() => {
@@ -85,28 +101,52 @@ export function Palette({ actions, onClose }: { actions: Action[]; onClose: () =
         id={list}
         role="listbox"
         aria-label={t("palette.title")}
-        className="flex max-h-80 flex-col overflow-y-auto p-1.5"
+        className="flex max-h-[min(26rem,60vh)] flex-col gap-2 overflow-y-auto p-2"
       >
-        {found.map((action) => (
-          <button
-            key={action.id}
-            type="button"
-            id={`${list}-${action.id}`}
-            role="option"
-            // The keyboard works through the text field, which keeps the focus.
-            tabIndex={-1}
-            aria-selected={action === current}
-            ref={(element) => {
-              if (action === current) element?.scrollIntoView({ block: "nearest" });
-            }}
-            className={`cursor-pointer rounded-md px-3 py-1.5 text-left hover:bg-raised ${action === current ? "bg-raised" : ""}`}
-            onClick={() => {
-              start(action);
-            }}
-          >
-            {action.label}
-          </button>
-        ))}
+        {GROUPS.map((group) => {
+          const own = found.filter((action) => action.group === group);
+          if (own.length === 0) return null;
+          return (
+            <div key={group} role="group" aria-labelledby={`${list}-${group}`}>
+              <p id={`${list}-${group}`} className="px-3 py-1 text-xs text-muted">
+                {t(`palette.${group}`)}
+              </p>
+              {own.map((action) => (
+                <button
+                  key={action.id}
+                  type="button"
+                  id={`${list}-${action.id}`}
+                  role="option"
+                  // The keyboard works through the text field, which keeps the focus.
+                  tabIndex={-1}
+                  aria-selected={action === current}
+                  ref={(element) => {
+                    if (action === current) element?.scrollIntoView({ block: "nearest" });
+                  }}
+                  className={`flex min-h-10 w-full cursor-pointer items-center gap-3 rounded-md px-3 py-1.5 text-left hover:bg-raised ${action === current ? "bg-raised" : ""}`}
+                  onClick={() => {
+                    start(action);
+                  }}
+                >
+                  <span className="grid w-5.5 shrink-0 place-items-center text-muted">
+                    {action.icon}
+                  </span>
+                  <span className="min-w-0 flex-1 leading-snug">
+                    <span
+                      className={`block truncate ${group === "accounts" ? "font-semibold" : ""}`}
+                    >
+                      {action.label}
+                    </span>
+                    {action.note !== undefined && (
+                      <span className="block text-xs text-muted">{action.note}</span>
+                    )}
+                  </span>
+                  {action.end}
+                </button>
+              ))}
+            </div>
+          );
+        })}
       </div>
       {found.length === 0 && (
         <p role="status" className="px-3 pb-3 text-muted">

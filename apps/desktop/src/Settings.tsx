@@ -1,9 +1,10 @@
+import { Bell, Database, Palette, RefreshCw, SlidersHorizontal } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { AlertSettings } from "./components/AlertSettings";
 import { DataSettings } from "./components/DataSettings";
-import { Choice, FormError, Section, Segments, Switch } from "./components/ui";
+import { Choice, FormError, Row, Section, Segments, Switch } from "./components/ui";
 import { UpdateSettings, type useUpdates } from "./components/Updates";
 import type { Preferences } from "./generated/Preferences";
 import { changeLocale } from "./i18n";
@@ -49,34 +50,37 @@ export function Settings({ preferences, updates, version, now, onChange }: Props
 
   return (
     <>
-      <Section title={t("settings.general")}>
+      <Section title={t("settings.general")} icon={<SlidersHorizontal size={16} />}>
         <Autostart />
-        <Choice
-          label={t("settings.language")}
-          value={preferences.language}
-          options={LANGUAGES.map((language) => [language, t(`settings.languages.${language}`)])}
-          onChange={(language) => void save("language", { language })}
-        />
-        {status("language")}
+        <Row>
+          <Choice
+            label={t("settings.language")}
+            value={preferences.language}
+            options={LANGUAGES.map((language) => [language, t(`settings.languages.${language}`)])}
+            onChange={(language) => void save("language", { language })}
+          />
+          {status("language")}
+        </Row>
       </Section>
-      <Section title={t("settings.appearance")}>
-        <Segments
-          label={t("settings.theme")}
-          value={preferences.theme}
-          options={THEMES.map((theme) => [theme, t(`settings.themes.${theme}`)])}
-          onChange={(theme) => void save("theme", { theme })}
-        />
-        {status("theme")}
+      <Section title={t("settings.appearance")} icon={<Palette size={16} />}>
+        <Row>
+          <Segments
+            label={t("settings.theme")}
+            value={preferences.theme}
+            options={THEMES.map((theme) => [theme, t(`settings.themes.${theme}`)])}
+            onChange={(theme) => void save("theme", { theme })}
+          />
+          {status("theme")}
+        </Row>
       </Section>
-      <Section title={t("alerts.title")}>
+      <Section title={t("alerts.title")} icon={<Bell size={16} />}>
         <AlertSettings />
       </Section>
-      <Section title={t("settings.data")}>
+      <Section title={t("settings.data")} icon={<Database size={16} />}>
         <DataSettings />
       </Section>
-      <Section title={t("updates.title")}>
-        {version !== undefined && <p>{t("app.version", { version })}</p>}
-        <UpdateSettings updates={updates} now={now} />
+      <Section title={t("updates.title")} icon={<RefreshCw size={16} />}>
+        <UpdateSettings updates={updates} version={version} now={now} />
       </Section>
     </>
   );
@@ -91,9 +95,10 @@ function Autostart() {
     getAutostart().then(setEnabled, () => undefined);
   }, []);
   return (
-    <>
+    <Row>
       <Switch
         label={t("settings.autostart")}
+        note={t("settings.autostartHelp")}
         disabled={busy || enabled === undefined}
         checked={enabled ?? false}
         onChange={(wanted) => {
@@ -106,6 +111,6 @@ function Autostart() {
         }}
       />
       <FormError text={error} />
-    </>
+    </Row>
   );
 }

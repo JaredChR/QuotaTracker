@@ -12,9 +12,9 @@ the table that gave an answer first. Five rules:
 5. Text appears when it is needed. All is well needs no words; stale, incomplete, paused, failed and unknown always do.
    Terms, permissions and deletion are never hidden.
 
-Greys only. Colour means "little left" or "a problem", or belongs to the logo of a provider. The green of Argos marks the
-logo and what the user has chosen or turned on, and never an amount of quota. Lines and space
-separate things. Only controls, messages and what floats have a frame.
+Greys only. Colour means "little left" or "a problem", or belongs to the logo of a provider. The green of Argos belongs to its
+logo only: what the user has chosen or turned on is white, or black in the light theme (asked by the owner on 2026-12-26).
+Lines and space separate things. Only controls, messages, groups of settings and what floats have a frame.
 
 `docs/wireframes/index.html` has every screen, state, theme and window size with these colours and sizes.
 
@@ -32,15 +32,15 @@ Defined once in `apps/desktop/src/styles.css`. `src/tokens.test.ts` reads that f
 | `line-strong` | `#74767F` | `#858791` | Edges of inputs, unknown bar, columns of a chart |
 | `text` | `#1B1C1F` | `#ECECEE` | Main text |
 | `muted` | `#5A5C65` | `#A5A7B0` | Secondary text |
-| `accent` | `#26272C` | `#ECECEE` | Main action, focus |
+| `accent` | `#26272C` | `#ECECEE` | Main action, focus, checked box, switch that is on, chosen option or day |
 | `accent-strong` | `#000000` | `#FFFFFF` | Main action under the pointer |
-| `on-accent` | `#FFFFFF` | `#1A1B1E` | Text on `accent`, tick on `iris` |
+| `on-accent` | `#FFFFFF` | `#1A1B1E` | Text and ticks on `accent` |
 | `quota-ok` | `#4D4F59` | `#C9CBD3` | Bar with more than 25% left |
 | `quota-warn` | `#7A4F00` | `#E9B04C` | 11-25% left |
 | `quota-critical` | `#A03410` | `#FF9A6C` | 1-10% left and problems |
 | `quota-exhausted` | `#AB1F38` | `#FF8585` | Nothing left |
 | `quota-unknown` | `#5A5C65` | `#A5A7B0` | Unknown |
-| `iris` | `#13795A` | `#5EE0A8` | Iris of an open eye, checked box, switch that is on, chosen option, list that is open |
+| `iris` | `#13795A` | `#5EE0A8` | The logo |
 
 Text must reach 4.5:1 and meaningful graphics 3:1 on `side`, `bg`, `card` and `raised`. A percentage takes a colour
 only when little is left, so that colour always means something.
@@ -62,7 +62,7 @@ from search summaries of 2026-12-22, not from the full texts. The rules of Googl
 
 - Family: Segoe UI Variable, which comes with Windows 11, then Segoe UI. Cascadia Mono only for codes and settings.
   No font downloads.
-- Every page has the same column, centred and at most 960 px wide. Its title, its lines and its tables share both edges.
+- Every page has the same column, centred and at most 960 px wide, or 760 px in Settings. Its title, its lines and its tables share both edges.
 - Sizes: 26 (limits of one account and what a chart says), 24 (title of the page), 20 (percentage of a row, title of an
   open account or a dialog), 16 (section), 15 (name of an account), 14 (body), 13 (notes and headings of columns).
   Weights 400, 500 and 600. Nothing below 13 px, except the letters inside a chart or a logo.
@@ -91,7 +91,7 @@ the build.
 | `ResetCell` | "In 2 hr 14 min" under the heading "Resets", or the moment when the limit is used up, "Today 18:30". A narrow list has no heading, so it says the full sentence, as screen readers hear it |
 | `RowNotes` | What is out of the ordinary in a row: a problem, the age of old values, a source that is not official, a pause |
 | `AccountPanel` | The open account. Its title and its buttons stay in sight. Order: problem, limits, history, then closed parts. A new program that Argos runs is always a visible warning |
-| `AddAccount` | A dialog of two steps: the provider, then the name and the connection. Terms and permissions are always in sight; "How it works" opens. Closing it cancels a sign-in that waits for the browser. A click outside does not close it |
+| `AddAccount` | A dialog of two steps: the provider, then the name and the connection. The providers are in two groups: the ones that Argos reads and the ones whose values the user writes. Terms and permissions are always in sight; "How it works" opens. Closing it cancels a sign-in that waits for the browser. A click outside does not close it |
 | `Part`, `Fold` | The parts of an open account: always in sight, or closed until asked for |
 | `QuotaBar` | 6 px high. Shows the share that is **left**, like the text next to it, "68% left". Unknown: hatched, no fill. Exhausted: empty, with its text. |
 | `QuotaText` | Percent left, rounded down. "<1%" when almost nothing is left; "Used up" only at zero. In a list the number is large |
@@ -102,15 +102,17 @@ the build.
 | `ActionRow`, `Status` | A message about an action sits next to its button, on the same centre line, on the side where the button does not move. It leaves after 6 seconds, with a check when all went well. Only a failure or a pause that the provider asked for stays until the next sync. A saved setting says it only to screen readers, because the control already shows it |
 | `Alerts` | The last alert in one line. The rest opens with a click |
 | `AccountLimits` | The limits of one account, with large numbers |
-| `Section` | A title on the left and its content on the right, with a line above. The title shares the baseline of the first line |
+| `Section`, `Row` | A group of settings: an icon and a title over a card, with one line for each choice. The control is always at the right, and a short note goes under the name only when the name is not enough |
 | `PageTitle` | The title of a page and its actions at the right. A page always opens at its top |
 | `WindowButtons` | The three window buttons, drawn by the page. They touch the top right corner, 46 by 44 px each. The logo and the empty part of the top bar move the window, and a double click maximizes it. The snap menu of Windows opens with Win+Z, not from the button |
-| `Choice` | A native list with our look (`appearance: base-select`): filled as a button, with an arrow that turns, and a green tick next to the chosen option. Keyboard and screen readers work as in Windows. An older WebView2 shows its own look. |
+| `Choice` | A native list with our look (`appearance: base-select`): filled as a button, with an arrow that turns, and a tick next to the chosen option. Keyboard and screen readers work as in Windows. An older WebView2 shows its own look. |
 | `Segments` | Two to four short options, all in sight. Longer lists use `Choice` |
-| `Switch` | On or off, saved at once. The usual look, with the knob at the right and in green when on. `.check` is a box of 20 px with a tick that grows, for several options at once |
+| `Switch` | On or off, saved at once. The usual look, with the knob at the right and filled when on. The whole line can be clicked. `.check` is a box of 20 px with a tick that grows, for several options at once |
 | Scroll bars | Thin, `line-strong`, and `muted` under the pointer. Without arrows |
-| `ManualForm` | Percent left and optional reset for each limit. Empty limits are not saved |
-| `Palette` | Pages, actions and accounts by name. Ignores accents and case. Esc or a click outside closes it |
+| `ManualForm` | A table with a line for each limit: percent left and optional reset. Empty limits are not saved |
+| `TimePicker`, `DatePicker` | Our own lists of hours and days, instead of the ones of the browser. The arrows move, Page Up and Page Down change the month, two digits go to an hour. Esc leaves the value as it was; a click outside keeps the choice |
+| `UpdateSettings` | One sentence: up to date, new version, or it could not be checked. When GitHub answers that nothing is published, there is nothing newer. Only a signature that is not valid is shown as an error |
+| `Palette` | Accounts first, with their logo, provider and what is left, then actions with their shortcut. Finds words in any order, ignoring accents and case. Esc or a click outside closes it |
 | `EmptyState` | One sentence and one action |
 | `ErrorState` | What happened, what still works, one action |
 
@@ -154,10 +156,11 @@ Strings live in locale files and use i18next plurals. CI fails on missing keys o
 
 ## Logo
 
-The green eye is the icon of the app in Windows and in the tray. Inside the window, `Mark` shows the same file as the
-tray, `icon-small.svg`, so there is one logo.
+The green eye is the icon of the app in Windows. Inside the window, `Mark` draws the same eye without its background, and
+with a pupil that follows the theme.
 
 An eye, for Argos, the watchman of many eyes. Its iris is a quota gauge of eight parts and its pupil is a block
 cursor. Colours: `#5ee0a8`, `#1f4736`, `#d9fbea` and `#070a08`.
-`apps/desktop/icon.svg` is the source for 40 px and more; `icon-small.svg` has a plain ring for 16 to 32 px. Both make
+`apps/desktop/icon.svg` is the source from 24 px, so the taskbar shows it; `icon-small.svg` has a plain ring for the 16 and
+20 px of the tray. Both make
 `src-tauri/icons`; the ICO has 16, 20, 24, 32, 40, 48, 64 and 256 px.

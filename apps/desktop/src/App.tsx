@@ -1,4 +1,12 @@
-import { Plus, RefreshCw, Search } from "lucide-react";
+import {
+  Gauge,
+  Pause,
+  Play,
+  Plus,
+  RefreshCw,
+  Search,
+  Settings as SettingsIcon,
+} from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -6,13 +14,15 @@ import { AccountPanel } from "./components/AccountPanel";
 import { AddAccount } from "./components/AddAccount";
 import { type Action, Palette } from "./components/Palette";
 import { Mark } from "./components/Mark";
-import { useProviderName } from "./components/quota";
+import { ProviderLogo } from "./components/ProviderLogo";
+import { QuotaText, useProviderName } from "./components/quota";
 import { Button, ErrorState, FormError, NOTICE, PageTitle, Status } from "./components/ui";
 import { UpdateNotice, useUpdates } from "./components/Updates";
 import { WindowButtons } from "./components/WindowButtons";
 import type { AppInfo } from "./generated/AppInfo";
 import type { Preferences } from "./generated/Preferences";
 import { getAppInfo, onAccountAsked, repairStorage, setMonitoringPaused, takeAccount } from "./ipc";
+import { byProvider } from "./model";
 import { useCommand, useOverview, useSync } from "./overview";
 import { QuotasPage } from "./pages/QuotasPage";
 import { Settings } from "./Settings";
@@ -138,7 +148,7 @@ export function App({ initial }: { initial: Preferences }) {
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== "Escape" || event.defaultPrevented) return;
       // A dialog and an open list close first, and Esc never loses what the user types.
-      if (document.querySelector("dialog[open]") !== null) return;
+      if (document.querySelector("dialog[open], [data-picker-open]") !== null) return;
       if (event.target instanceof Element && event.target.matches(TYPING)) return;
       close();
     };
@@ -147,38 +157,62 @@ export function App({ initial }: { initial: Preferences }) {
       window.removeEventListener("keydown", onKey);
     };
   }, [opened, close]);
+  const keys = (text: string) => (
+    <kbd aria-hidden="true" className="font-sans text-xs text-muted">
+      {text}
+    </kbd>
+  );
   const actions: Action[] = [
-    ...TABS.map((name) => ({
+    ...byProvider(accounts).map(({ id, provider, alias, summary }): Action => ({
+      id,
+      group: "accounts",
+      label: alias,
+      note: nameOf(provider),
+      icon: <ProviderLogo provider={provider} />,
+      end: <QuotaText left={summary.left} />,
+      run: () => {
+        open(id);
+      },
+    })),
+    ...TABS.map((name, index): Action => ({
       id: name,
+      group: "actions",
       label: t("palette.go", { page: t(`nav.${name}`) }),
+      icon: name === "quotas" ? <Gauge size={16} /> : <SettingsIcon size={16} />,
+      end: keys(`Ctrl+${String(index + 1)}`),
       run: () => {
         go({ name });
       },
     })),
     ...(overview === undefined
       ? []
-      : [
+      : ([
           {
             id: "sync",
+            group: "actions",
             label: t("sync.all"),
+            icon: <RefreshCw size={16} />,
+            end: keys("Ctrl+R"),
             run: () => {
               sync();
             },
           },
-          { id: "add", label: t("nav.add"), run: add },
+          {
+            id: "add",
+            group: "actions",
+            label: t("nav.add"),
+            icon: <Plus size={16} />,
+            end: keys("Ctrl+N"),
+            run: add,
+          },
           {
             id: "pause",
+            group: "actions",
             label: t(overview.paused ? "monitoring.resume" : "monitoring.pause"),
+            icon: overview.paused ? <Play size={16} /> : <Pause size={16} />,
             run: () => void setMonitoringPaused(!overview.paused).catch(() => undefined),
           },
-          ...overview.accounts.map(({ id, provider, alias }) => ({
-            id,
-            label: `${nameOf(provider)} ${alias}`,
-            run: () => {
-              open(id);
-            },
-          })),
-        ]),
+        ] satisfies Action[])),
   ];
 
   return (
@@ -227,7 +261,9 @@ export function App({ initial }: { initial: Preferences }) {
           ref={list}
           className={`relative min-w-0 flex-1 overflow-y-auto px-5 [scrollbar-gutter:stable_both-edges] ${account === undefined ? "" : "max-[859px]:hidden"}`}
         >
-          <div className="mx-auto flex max-w-240 flex-col gap-6 pt-8 pb-10 max-sm:pt-4">
+          <div
+            className={`mx-auto flex flex-col gap-6 pt-8 pb-10 max-sm:pt-4 ${page.name === "settings" ? "max-w-190" : "max-w-240"}`}
+          >
             <PageTitle title={t(`nav.${page.name}`)}>
               {target === undefined && <Status text={message} good={good} stays={stays} />}
               {page.name === "quotas" &&

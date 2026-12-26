@@ -17,16 +17,19 @@ import { useProviderName } from "./quota";
 import { WaitingForBrowser } from "./SignIn";
 import { Button, FIELD, Field, Fold, FormError, WHOLE_ROW } from "./ui";
 
-const PROVIDERS = [
-  "anthropic-claude",
-  "openai-codex",
-  "github-copilot",
-  "google-antigravity",
-  "opencode-go",
-  "gemini-web",
-  "manual",
-] as const;
-type Provider = (typeof PROVIDERS)[number];
+/** What Argos reads by itself, and what the user writes. */
+const PROVIDERS = {
+  automatic: [
+    "anthropic-claude",
+    "openai-codex",
+    "github-copilot",
+    "google-antigravity",
+    "opencode-go",
+  ],
+  manual: ["gemini-web", "manual"],
+} as const;
+const GROUPS = ["automatic", "manual"] as const;
+type Provider = (typeof PROVIDERS)[(typeof GROUPS)[number]][number];
 
 /** Providers with something to know before connecting. It is always in sight. */
 const WITH_NOTICE = [
@@ -117,30 +120,35 @@ export function AddAccount({ onAdded, onClose }: Props) {
         </Button>
       </div>
       {provider === undefined ? (
-        <ul className="-mx-5 border-t border-line">
-          {PROVIDERS.map((name) => (
-            <li
-              key={name}
-              className="relative flex min-h-12 items-center gap-3 border-b border-line px-5 last:border-b-0 focus-within:bg-card hover:bg-card"
-            >
-              <ProviderLogo provider={name} />
-              <button
-                type="button"
-                aria-describedby={`about-${name}`}
-                className={`text-left text-name font-semibold ${WHOLE_ROW}`}
-                onClick={() => {
-                  setProvider(name);
-                }}
-              >
-                {nameOf(name)}
-              </button>
-              <span id={`about-${name}`} className="ml-auto text-xs text-muted">
-                {t(isAutomatic(name) ? "add.automatic" : "add.manual")}
-              </span>
-              <ChevronRight aria-hidden="true" size={16} className="text-muted" />
-            </li>
+        <div className="flex flex-col gap-4">
+          {GROUPS.map((group) => (
+            <section key={group} aria-labelledby={`add-${group}`} className="flex flex-col gap-1.5">
+              <h2 id={`add-${group}`} className="text-xs text-muted">
+                {t(`add.${group}`)}
+              </h2>
+              <ul className="overflow-hidden rounded-lg border border-line bg-side">
+                {PROVIDERS[group].map((name) => (
+                  <li
+                    key={name}
+                    className="relative flex min-h-12 items-center gap-3 border-b border-line px-4 last:border-b-0 focus-within:bg-raised hover:bg-raised"
+                  >
+                    <ProviderLogo provider={name} />
+                    <button
+                      type="button"
+                      className={`flex-1 text-left text-name font-semibold ${WHOLE_ROW}`}
+                      onClick={() => {
+                        setProvider(name);
+                      }}
+                    >
+                      {nameOf(name)}
+                    </button>
+                    <ChevronRight aria-hidden="true" size={16} className="text-muted" />
+                  </li>
+                ))}
+              </ul>
+            </section>
           ))}
-        </ul>
+        </div>
       ) : (
         <Connect
           provider={provider}
@@ -190,9 +198,9 @@ function Connect({
   const help = <p className="text-muted">{t(`add.help.${provider}`)}</p>;
   if (!isAutomatic(provider))
     return (
-      <div className="flex flex-col gap-3.5 pt-1">
-        {name}
+      <div className="flex flex-col gap-4">
         {help}
+        {name}
         <ManualForm
           limits={limitsOf(provider)}
           busy={busy}
@@ -201,6 +209,7 @@ function Connect({
           onSubmit={(values) => {
             run(() => addManualAccount(provider, alias, values), onAdded);
           }}
+          onCancel={onCancel}
         />
       </div>
     );

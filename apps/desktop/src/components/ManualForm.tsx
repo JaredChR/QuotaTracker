@@ -1,11 +1,12 @@
 import type { ReactNode } from "react";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { ManualLimit } from "../generated/ManualLimit";
 import type { ManualValue } from "../generated/ManualValue";
 import type { QuotaView } from "../generated/QuotaView";
 import { toLocalInput } from "../time";
+import { DatePicker } from "./Picker";
 import { ActionRow, Button, FormError, INPUT } from "./ui";
 import { useWindowName } from "./quota";
 
@@ -48,9 +49,20 @@ interface Props {
   /** How saving ended. */
   status?: ReactNode;
   onSubmit: (values: ManualValue[]) => void;
+  /** Only where there is something to close. */
+  onCancel?: () => void;
 }
 
-export function ManualForm({ limits, windows = [], busy, error, submit, status, onSubmit }: Props) {
+export function ManualForm({
+  limits,
+  windows = [],
+  busy,
+  error,
+  submit,
+  status,
+  onSubmit,
+  onCancel,
+}: Props) {
   const { t } = useTranslation();
   const nameOf = useWindowName();
   const [invalid, setInvalid] = useState<string>();
@@ -79,42 +91,70 @@ export function ManualForm({ limits, windows = [], busy, error, submit, status, 
         if (values !== undefined) onSubmit(values);
       }}
     >
-      <p className="max-w-prose text-muted">{t("manual.help")}</p>
-      {typed.map(({ limit, left, reset }) => (
-        <fieldset key={limit} className="flex flex-wrap items-center gap-x-5 gap-y-1">
-          <legend className="float-left w-16 text-muted">{nameOf(LIMITS[limit].name)}</legend>
-          <label className="flex items-center gap-2">
-            {t("manual.left")}
-            <input
-              className={`${INPUT} w-16`}
-              inputMode="numeric"
-              maxLength={3}
-              value={left}
-              onChange={(event) => {
-                change(limit, { left: event.target.value });
-              }}
-            />
-          </label>
-          <label className="flex items-center gap-2">
-            {t("manual.reset")}
-            <input
-              type="datetime-local"
-              className={INPUT}
-              value={reset}
-              onChange={(event) => {
-                change(limit, { reset: event.target.value });
-              }}
-            />
-          </label>
-        </fieldset>
-      ))}
+      <div className="grid w-full max-w-110 grid-cols-[auto_5rem_minmax(0,1fr)] items-center gap-x-4 gap-y-2">
+        {/* Every field says its limit and its column in its own name. */}
+        <span />
+        <span aria-hidden="true" className="text-xs text-muted">
+          {t("manual.left")}
+        </span>
+        <span aria-hidden="true" className="text-xs text-muted">
+          {t("manual.reset")}
+        </span>
+        {typed.map(({ limit, left, reset }) => {
+          const name = nameOf(LIMITS[limit].name);
+          return (
+            <Fragment key={limit}>
+              <span aria-hidden="true">{name}</span>
+              <span className="relative">
+                <input
+                  aria-label={t("manual.leftOf", { limit: name })}
+                  className={`${INPUT} w-full pr-7 text-right`}
+                  inputMode="numeric"
+                  maxLength={3}
+                  value={left}
+                  onChange={(event) => {
+                    change(limit, { left: event.target.value });
+                  }}
+                />
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-y-0 right-2.5 grid place-items-center text-muted"
+                >
+                  %
+                </span>
+              </span>
+              <span className="min-w-0">
+                <DatePicker
+                  label={t("manual.resetOf", { limit: name })}
+                  hideLabel
+                  time
+                  value={reset}
+                  onChange={(next) => {
+                    change(limit, { reset: next });
+                  }}
+                />
+              </span>
+            </Fragment>
+          );
+        })}
+      </div>
+      <p className="max-w-prose text-xs text-muted">{t("manual.help")}</p>
       <FormError text={invalid ?? error} />
-      <ActionRow>
-        <Button type="submit" look="primary" disabled={busy}>
-          {submit}
-        </Button>
-        {status}
-      </ActionRow>
+      {onCancel === undefined ? (
+        <ActionRow>
+          <Button type="submit" look="primary" disabled={busy}>
+            {submit}
+          </Button>
+          {status}
+        </ActionRow>
+      ) : (
+        <div className="flex flex-wrap justify-end gap-2 self-stretch">
+          <Button onClick={onCancel}>{t("add.cancel")}</Button>
+          <Button type="submit" look="primary" disabled={busy}>
+            {submit}
+          </Button>
+        </div>
+      )}
     </form>
   );
 }

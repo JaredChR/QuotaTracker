@@ -19,7 +19,7 @@
   --quota-critical: light-dark(#a03410, #ff9a6c);
   --quota-exhausted: light-dark(#ab1f38, #ff8585);
   --quota-unknown: light-dark(#5a5c65, #a5a7b0);
-  /* The green of Argos: the iris of the eye and what the user has chosen or turned on. */
+  /* The green of Argos, only for its logo. */
   --iris: light-dark(#13795a, #5ee0a8);
 }
 
@@ -135,7 +135,7 @@ dialog [role="combobox"]:focus-visible {
   }
   select:open::picker-icon {
     margin-bottom: -4px;
-    border-color: var(--iris);
+    border-color: var(--accent);
     rotate: 225deg;
   }
   ::picker(select) {
@@ -183,7 +183,7 @@ dialog [role="combobox"]:focus-visible {
     width: 5px;
     height: 9px;
     margin: -3px 3px 0 auto;
-    border: solid var(--iris);
+    border: solid var(--accent);
     border-width: 0 2px 2px 0;
     border-radius: 1px;
     rotate: 45deg;
@@ -199,7 +199,25 @@ select:focus-visible {
   border-color: var(--text);
 }
 select:open {
-  border-color: var(--iris);
+  border-color: var(--accent);
+}
+
+/* A list of days or hours, over everything and next to its button. */
+.picker {
+  position-area: block-end span-inline-start;
+  position-try-fallbacks:
+    flip-block,
+    flip-inline,
+    flip-block flip-inline;
+  inset: auto;
+  margin: 6px 0;
+  max-width: calc(100vw - 16px);
+  padding: 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--text);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 32%);
 }
 
 /* The usual switch: the knob goes to the right when it is on. */
@@ -224,8 +242,8 @@ select:open {
   background: var(--muted);
 }
 .switch:checked {
-  border-color: var(--iris);
-  background: var(--iris);
+  border-color: var(--accent);
+  background: var(--accent);
 }
 .switch:checked::before {
   translate: 18px 0;
@@ -266,8 +284,8 @@ select:open {
   scale: 0;
 }
 .check:checked {
-  border-color: var(--iris);
-  background: var(--iris);
+  border-color: var(--accent);
+  background: var(--accent);
 }
 .check:checked:enabled:hover {
   border-color: var(--text);
@@ -319,7 +337,9 @@ select:open {
   }
   /* The row of the open account and the chosen option only had a background. */
   li:has([aria-current="true"]),
-  label:has(> [type="radio"]:checked) {
+  label:has(> [type="radio"]:checked),
+  [aria-selected="true"] > button,
+  [role="option"][aria-selected="true"] {
     outline: 2px solid Highlight;
     outline-offset: -2px;
   }

@@ -6,6 +6,7 @@ import type { SubscriptionView } from "../generated/SubscriptionView";
 import { formatMoney, nextRenewal, parsePrice, priceText } from "../insights";
 import { listPlans, setSubscription } from "../ipc";
 import { useCommand } from "../overview";
+import { DatePicker } from "./Picker";
 import { Button, Choice, Field, FIELD, Fold, FormError, Status } from "./ui";
 
 const KINDS = ["paid", "free", "student"] as const;
@@ -146,11 +147,10 @@ function PlanForm({
     renewsOn: start.renewsOn ?? "",
   });
   const [badPrice, setBadPrice] = useState(false);
-  const input = (name: keyof typeof text, label: string, type = "text") => (
+  const input = (name: keyof typeof text, label: string) => (
     <Field label={label}>
       <input
         className={FIELD}
-        type={type}
         maxLength={60}
         value={text[name]}
         onChange={(event) => {
@@ -206,7 +206,15 @@ function PlanForm({
         options={BILLINGS.map((b) => [b, t(`plan.billings.${b}`)])}
         onChange={setBilling}
       />
-      {input("renewsOn", t("plan.renewsOn"), "date")}
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5">
+        <DatePicker
+          label={t("plan.renewsOn")}
+          value={text.renewsOn}
+          onChange={(renewsOn) => {
+            setText({ ...text, renewsOn });
+          }}
+        />
+      </div>
       <FormError text={badPrice ? t("plan.badPrice") : error} />
       <div className="flex flex-wrap items-center gap-3">
         <Button type="submit" disabled={busy}>

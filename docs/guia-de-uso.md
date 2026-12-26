@@ -67,4 +67,4 @@ sesiones que abrió. Una sesión de Copilot puede quedar en Windows, porque tu C
 
 ## Teclas
 
-Ctrl+1 y 2 cambian de página · Esc cierra la cuenta · Ctrl+R sincroniza · Ctrl+N agrega una cuenta · Ctrl+K muestra todos los comandos.
+Ctrl+1 y 2 cambian de página · Esc cierra la cuenta · Ctrl+R sincroniza · Ctrl+N agrega una cuenta · Ctrl+K busca una cuenta o una acción.

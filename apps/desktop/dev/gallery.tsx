@@ -22,7 +22,7 @@ if (root)
       <div className="w-120 max-w-full px-5">
         <AccountList accounts={SAMPLE(now).slice(0, 3)} now={now} onOpen={() => undefined} />
       </div>
-      <Section title="Controls">
+      <Section title="Controls" icon={null}>
         <div className="flex gap-2">
           <Button look="primary">Primary</Button>
           <Button>Default</Button>

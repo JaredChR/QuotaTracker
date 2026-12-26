@@ -65,9 +65,10 @@
     },
     "saved": "Guardado",
     "failed": "No se pudo guardar. No cambió nada.",
-    "autostart": "Iniciar con Windows, solo en la bandeja",
+    "autostart": "Iniciar con Windows",
     "data": "Datos",
-    "general": "General"
+    "general": "General",
+    "autostartHelp": "Se abre solo en la bandeja."
   },
   "updates": {
     "title": "Actualizaciones",
@@ -78,10 +79,15 @@
     "privacy": "Argos solo pregunta a GitHub, sin datos de tus cuentas. Nada se instala sin tu clic.",
     "check": "Buscar ahora",
     "checking": "Buscando…",
-    "latest": "Tienes la última versión. Comprobado: {{date}}",
+    "latest": "Argos está al día",
     "available": "Hay una versión nueva: {{version}}",
     "install": "Instalar {{version}} y reiniciar",
-    "installing": "Descargando y comprobando la firma…"
+    "installing": "Descargando y comprobando la firma…",
+    "checked": "comprobado {{date}}",
+    "never": "Aún no se ha comprobado.",
+    "unchecked": "No se pudo comprobar ahora",
+    "offline": "No hay conexión. Argos sigue funcionando.",
+    "later": "Argos sigue funcionando. Prueba más tarde."
   },
   "storage": {
     "damaged": {
@@ -109,7 +115,7 @@
     "opencodeGo": "Pega la clave API de OpenCode Go de esta cuenta. El nombre de usuario es solo una etiqueta."
   },
   "provider": {
-    "other": "Otros proveedores"
+    "other": "Otro proveedor"
   },
   "load": {
     "loading": "Cargando cuentas…",
@@ -191,17 +197,19 @@
   "manual": {
     "title": "Actualizar valores",
     "help": "Deja vacío lo que el proveedor no muestre. Si muestra lo usado, réstalo de 100.",
-    "left": "% libre",
-    "reset": "Reset el",
-    "save": "Guardar valores"
+    "left": "Queda",
+    "reset": "Se restablece (opcional)",
+    "save": "Guardar valores",
+    "leftOf": "{{limit}}: % que queda",
+    "resetOf": "{{limit}}: se restablece"
   },
   "add": {
     "cancel": "Cancelar",
     "close": "Cerrar",
     "back": "Elegir otro proveedor",
-    "automatic": "Automático",
-    "manual": "Manual",
-    "nameOther": "Proveedor y cuenta",
+    "automatic": "Argos las lee solo",
+    "manual": "Tú escribes los valores",
+    "nameOther": "Nombre",
     "how": "Cómo funciona",
     "help": {
       "anthropic-claude": "Necesitas Claude Code 2.1.354 o más reciente, con la sesión iniciada.",
@@ -210,7 +218,7 @@
       "google-antigravity": "Necesitas la CLI de Antigravity 1.6.1 o más reciente, con la sesión iniciada.",
       "opencode-go": "Crea una clave solo para Argos en opencode.ai. Windows te la pide en su propia ventana.",
       "gemini-web": "Google solo muestra estos límites en Gemini, en Configuración, Límites de uso.",
-      "manual": "Para un proveedor que Argos aún no puede leer."
+      "manual": "Para un proveedor que Argos aún no puede leer. Ponle un nombre que diga cuál es."
     },
     "explain": {
       "anthropic-claude": "Argos ejecuta el comando oficial /usage cada 15 minutos aproximadamente. No envía ningún prompt, no gasta cuota y nunca ve tu sesión. Si solo usas la app de escritorio, instala Claude Code, abre una terminal, escribe claude e inicia sesión una vez.",
@@ -249,10 +257,12 @@
     }
   },
   "palette": {
-    "title": "Comandos",
-    "hint": "Escribe un comando o una cuenta",
+    "title": "Buscar",
+    "hint": "Busca una cuenta o una acción",
     "nothing": "No hay coincidencias.",
-    "go": "Ir a {{page}}"
+    "go": "Ir a {{page}}",
+    "accounts": "Cuentas",
+    "actions": "Acciones"
   },
   "error": {
     "unknown": "Algo inesperado falló. Inténtalo de nuevo.",
@@ -302,7 +312,7 @@
     "count_many": "{{count}} alertas",
     "count_other": "{{count}} alertas",
     "notify": "Notificaciones de Windows",
-    "notifyHelp": "Cuotas muestra las alertas aunque las desactives.",
+    "notifyHelp": "Cuotas siempre muestra las alertas.",
     "percent": "{{percent}}%",
     "resets": "Avisar cuando vuelva un límite casi agotado",
     "problems": "Avisar cuando falle una cuenta",
@@ -312,7 +322,8 @@
     "left": "Avisar cuando a un límite le quede",
     "nothing": "Nada",
     "less": "Ver menos",
-    "all": "Ver las {{count}}"
+    "all": "Ver las {{count}}",
+    "quietHelp": "Sin notificaciones de Windows a esas horas."
   },
   "notice": {
     "used": "Queda el {{percent}}% o menos del {{limit}}",
@@ -423,5 +434,14 @@
     "low": "Queda poco",
     "exhausted": "Agotada, no se puede usar todavía",
     "unknown": "No se sabe cuánto queda"
+  },
+  "picker": {
+    "empty": "Elegir",
+    "hour": "Hora",
+    "minute": "Minutos",
+    "done": "Listo",
+    "clear": "Quitar",
+    "before": "Mes anterior",
+    "after": "Mes siguiente"
   }
 }

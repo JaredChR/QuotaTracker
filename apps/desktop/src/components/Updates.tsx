@@ -1,3 +1,4 @@
+import { Check, CloudOff, Download, RefreshCw } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -11,7 +12,7 @@ import {
 } from "../ipc";
 import { useCommand } from "../overview";
 import { formatMoment } from "../time";
-import { ActionRow, Button, FormError, NOTICE, Switch } from "./ui";
+import { Button, FormError, NOTICE, Row, Switch } from "./ui";
 
 /** What is known about new versions, and how to change the daily check. */
 export function useUpdates() {
@@ -101,44 +102,84 @@ export function UpdateNotice({ updates, ask }: { updates: Updates; ask: boolean 
   );
 }
 
-export function UpdateSettings({ updates, now }: { updates: Updates; now: number }) {
+/** Whether this is the newest version, in words that need no knowledge of how it is checked. */
+export function UpdateSettings({
+  updates,
+  version,
+  now,
+}: {
+  updates: Updates;
+  version: string | undefined;
+  now: number;
+}) {
   const { t, i18n } = useTranslation();
   const automatic = useAutomatic(updates);
   const check = useCommand();
   const { view, setView } = updates;
   if (view === undefined) return null;
+  const known = version === undefined ? "" : t("app.version", { version });
+  const checked =
+    view.checkedAt === null
+      ? undefined
+      : t("updates.checked", { date: formatMoment(view.checkedAt, now, i18n.language) });
+  const failed = check.code !== undefined;
+  const [title, note] = check.busy
+    ? [t("updates.checking"), known]
+    : failed
+      ? [t("updates.unchecked"), t(check.code === "offline" ? "updates.offline" : "updates.later")]
+      : view.available !== null
+        ? [t("updates.available", { version: view.available }), known]
+        : checked !== undefined
+          ? [t("updates.latest"), [known, checked].filter(Boolean).join(" \u00b7 ")]
+          : [known, t("updates.never")];
+  const Icon = check.busy
+    ? RefreshCw
+    : failed
+      ? CloudOff
+      : view.available !== null
+        ? Download
+        : Check;
+  // A signature that is not valid is a warning, not a check that can wait.
+  const refused = check.code === "update_refused";
   return (
     <>
-      <Switch
-        label={t("updates.automatic")}
-        disabled={automatic.busy}
-        checked={view.automatic === true}
-        onChange={automatic.setAutomatic}
-      />
-      <FormError text={automatic.error} />
-      <p className="max-w-prose text-muted">{t("updates.privacy")}</p>
-      <ActionRow>
-        <Button
-          disabled={check.busy}
-          onClick={() => {
-            check.run(checkUpdates, setView);
-          }}
-        >
-          {t("updates.check")}
-        </Button>
-        {view.available !== null && <Install version={view.available} />}
-        <span role="status" className="text-muted empty:hidden">
-          {check.busy
-            ? t("updates.checking")
-            : check.error !== undefined
-              ? ""
-              : view.available !== null
-                ? t("updates.available", { version: view.available })
-                : view.checkedAt !== null &&
-                  t("updates.latest", { date: formatMoment(view.checkedAt, now, i18n.language) })}
-        </span>
-      </ActionRow>
-      <FormError text={check.error} />
+      <Row>
+        <div className="flex flex-wrap items-center gap-x-3.5 gap-y-2">
+          <span
+            aria-hidden="true"
+            className="grid size-9 shrink-0 place-items-center rounded-full bg-raised"
+          >
+            <Icon size={17} className={check.busy ? "motion-safe:animate-spin" : ""} />
+          </span>
+          <div role="status" className="min-w-0 flex-1 basis-48">
+            <p className="font-semibold">{title}</p>
+            {!refused && <p className="text-xs text-muted">{note}</p>}
+          </div>
+          {view.available !== null && !failed ? (
+            <Install version={view.available} />
+          ) : (
+            <Button
+              disabled={check.busy}
+              onClick={() => {
+                check.run(checkUpdates, setView);
+              }}
+            >
+              {t("updates.check")}
+            </Button>
+          )}
+        </div>
+        {refused && <FormError text={check.error} />}
+      </Row>
+      <Row>
+        <Switch
+          label={t("updates.automatic")}
+          note={t("updates.privacy")}
+          disabled={automatic.busy}
+          checked={view.automatic === true}
+          onChange={automatic.setAutomatic}
+        />
+        <FormError text={automatic.error} />
+      </Row>
     </>
   );
 }

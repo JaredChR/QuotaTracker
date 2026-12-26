@@ -12,6 +12,7 @@ import type { Preferences } from "./generated/Preferences";
 import { initI18n } from "./i18n";
 import * as ipc from "./ipc";
 import { Popover } from "./Popover";
+import { toLocalInput } from "./time";
 
 vi.mock("./ipc");
 
@@ -43,6 +44,21 @@ const unfold = async (name: string) => {
 };
 const type = (label: string | RegExp, value: string) =>
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
+/** Opens a list of days or hours. jsdom has no popovers, so this says what a browser would say. */
+const pick = (label: string | RegExp) => {
+  const id = screen.getByLabelText(label).getAttribute("popovertarget") ?? "";
+  const box = document.getElementById(id);
+  if (box === null) throw new Error("a picker expected");
+  const toggle = (newState: string) => {
+    box.style.display = newState === "open" ? "block" : "";
+    fireEvent(box, Object.assign(new Event("toggle"), { newState }));
+  };
+  box.hidePopover = () => {
+    toggle("closed");
+  };
+  toggle("open");
+  return within(box);
+};
 // jsdom has no layout, so contrast is checked separately on the design tokens.
 const expectAccessible = async () => {
   const { violations } = await axe.run(document.body, {
@@ -212,7 +228,15 @@ describe("App", () => {
       expect(check("25%").checked).toBe(false);
     });
     fireEvent.click(check("Quiet hours"));
-    fireEvent.change(await screen.findByLabelText("To"), { target: { value: "07:30" } });
+    await screen.findByLabelText("To");
+    const to = pick("To");
+    for (const [list = "", value = ""] of [
+      ["Hour", "07"],
+      ["Minutes", "30"],
+    ])
+      fireEvent.click(within(to.getByRole("radiogroup", { name: list })).getByLabelText(value));
+    await expectAccessible();
+    fireEvent.click(to.getByRole("button", { name: "Done" }));
     await waitFor(() => {
       expect(ipc.setAlertSettings).toHaveBeenLastCalledWith({
         notify: true,
@@ -384,11 +408,27 @@ describe("App", () => {
     await start();
     press("k");
     const input = within(screen.getByRole("dialog")).getByRole("combobox");
-    const selected = () => screen.getByRole("option", { selected: true }).textContent;
+    const expectSelected = (name: string) => screen.getByRole("option", { selected: true, name });
     fireEvent.keyDown(input, { key: "ArrowUp" });
-    expect(selected()).toBe("Pause automatic sync");
+    expectSelected("Pause automatic sync");
     fireEvent.keyDown(input, { key: "ArrowDown" });
-    expect(selected()).toBe("Go to Quotas");
+    expectSelected("Go to Quotas");
+  });
+
+  it("finds an account by its provider and shows what is left", async () => {
+    accounts = all();
+    await start();
+    press("k");
+    const dialog = within(screen.getByRole("dialog"));
+    expect(
+      dialog.getAllByRole("group").map((group) => group.getAttribute("aria-labelledby")),
+    ).toHaveLength(2);
+    fireEvent.change(dialog.getByRole("combobox"), { target: { value: "personal codex" } });
+    const found = dialog.getByRole("option");
+    expect(found.textContent).toMatch(/Personal.*Codex.*41%/);
+    await expectAccessible();
+    fireEvent.click(found);
+    expect(title()).toBe("Personal");
   });
 });
 
@@ -664,7 +704,9 @@ describe("adding an account", () => {
     expect(ipc.setSubscription).not.toHaveBeenCalled();
     type("Price", "19.99");
     type("Currency (three letters)", "eur");
-    type("Renewal date", "2027-01-31");
+    const renewal = pick("Renewal date");
+    fireEvent.click(renewal.getByRole("button", { current: "date" }));
+    const today = toLocalInput(Date.now()).slice(0, 10);
     await expectAccessible();
     fireEvent.click(save("Subscription"));
     await waitFor(() => {
@@ -674,10 +716,10 @@ describe("adding an account", () => {
         priceMinor: 1999,
         currency: "EUR",
         billing: "monthly",
-        renewsOn: "2027-01-31",
+        renewsOn: today,
       });
     });
-    expect(await screen.findByText(/^Plus, \u20ac19.99 a month, renews on Jan 31$/)).toBeDefined();
+    expect(await screen.findByText(/^Plus, \u20ac19.99 a month, renews on /)).toBeDefined();
     fireEvent.click(button("Edit"));
     fireEvent.click(button("Remove plan data"));
     await waitFor(() => {
@@ -767,7 +809,7 @@ describe("adding an account", () => {
     const add = () =>
       within(screen.getByRole("dialog")).getByRole("button", { name: "Add account" });
     type("Account name", "Web");
-    const [hours, week] = screen.getAllByLabelText("% left");
+    const [hours, week] = screen.getAllByLabelText(/% left$/);
     if (!hours || !week) throw new Error("two limits expected");
     for (const wrong of ["abc", "-1", "101", "5.5"]) {
       fireEvent.change(week, { target: { value: wrong } });
@@ -776,13 +818,20 @@ describe("adding an account", () => {
     }
     expect(ipc.addManualAccount).not.toHaveBeenCalled();
     fireEvent.change(week, { target: { value: "60" } });
-    const [, reset] = screen.getAllByLabelText("Resets on");
-    if (reset) fireEvent.change(reset, { target: { value: "2030-01-02T03:04" } });
+    const reset = pick(/^Week.*resets on$/);
+    fireEvent.click(reset.getByRole("button", { current: "date" }));
+    const choose = (list: string, value: string) =>
+      fireEvent.click(within(reset.getByRole("radiogroup", { name: list })).getByLabelText(value));
+    choose("Hour", "03");
+    choose("Minutes", "04");
+    fireEvent.click(reset.getByRole("button", { name: "Done" }));
+    const at = new Date();
+    at.setHours(3, 4, 0, 0);
     await expectAccessible();
     fireEvent.click(add());
     expect(await screen.findByText(/must be in the future/)).toBeDefined();
     expect(ipc.addManualAccount).toHaveBeenCalledWith("gemini-web", "Web", [
-      { limit: "weekly", percentLeft: 60, resetsAt: new Date(2030, 0, 2, 3, 4).getTime() },
+      { limit: "weekly", percentLeft: 60, resetsAt: at.getTime() },
     ]);
   });
 });
@@ -872,7 +921,7 @@ describe("one account", () => {
     expect(screen.queryByRole("heading", { name: "Update values" })).toBeNull();
     fireEvent.click(button(/^Gemini web/));
     const values = await unfold("Update values");
-    expect(values.getAllByLabelText("% left")).toHaveLength(2);
+    expect(values.getAllByLabelText(/% left$/)).toHaveLength(2);
     await unfold("Manage account");
     expect(screen.queryByRole("button", { name: "Change key" })).toBeNull();
     await expectAccessible();

@@ -83,13 +83,53 @@ export function PageTitle({ title, children }: { title: string; children?: React
   );
 }
 
-/** A title and what it is about, next to each other when there is room. Lines separate sections, not boxes. */
-export function Section({ title, children }: { title: string; children: ReactNode }) {
+/** A group of settings: a title and a card with one `Row` for each choice. */
+export function Section({
+  title,
+  icon,
+  children,
+}: {
+  title: string;
+  icon: ReactNode;
+  children: ReactNode;
+}) {
   return (
-    <section className="grid gap-x-8 gap-y-4 border-line not-first:border-t not-first:pt-7 md:grid-cols-[208px_minmax(0,1fr)] md:items-baseline">
-      <h2 className="font-display text-base leading-snug font-semibold">{title}</h2>
-      <div className="flex min-w-0 flex-col gap-3.5">{children}</div>
+    <section className="flex flex-col gap-2.5">
+      <h2 className="flex items-center gap-2 font-display text-base leading-snug font-semibold">
+        <span aria-hidden="true" className="text-muted">
+          {icon}
+        </span>
+        {title}
+      </h2>
+      <div className="divide-y divide-line rounded-lg border border-line bg-side">{children}</div>
     </section>
+  );
+}
+
+/** One choice of a card, with its error below. */
+export function Row({ children }: { children: ReactNode }) {
+  return <div className="flex min-h-14 flex-col justify-center gap-2 px-4 py-2.5">{children}</div>;
+}
+
+/** What a choice is about, with one line more when the name is not enough. */
+function Caption({
+  children,
+  note,
+  id,
+}: {
+  children: ReactNode;
+  note?: string | undefined;
+  id: string;
+}) {
+  return (
+    <div className="min-w-0 flex-1 basis-40">
+      {children}
+      {note !== undefined && (
+        <p id={id} className="text-xs text-muted">
+          {note}
+        </p>
+      )}
+    </div>
   );
 }
 
@@ -263,30 +303,42 @@ export function Segments<T extends string>({
   );
 }
 
-/** Something that is on or off. */
+/** Something that is on or off. A click anywhere on its line changes it. */
 export function Switch({
   label,
+  note,
   checked,
   disabled,
   onChange,
 }: {
   label: string;
+  note?: string;
   checked: boolean;
   disabled: boolean;
   onChange: (checked: boolean) => void;
 }) {
+  const id = useId();
   return (
-    <label className={`${ROW} w-full flex-nowrap ${disabled ? "" : "cursor-pointer"}`}>
-      {label}
+    <div className="relative flex items-center justify-between gap-4">
+      <Caption note={note} id={`${id}-note`}>
+        <label
+          htmlFor={id}
+          className={`after:absolute after:inset-0 ${disabled ? "" : "cursor-pointer"}`}
+        >
+          {label}
+        </label>
+      </Caption>
       <input
+        id={id}
         type="checkbox"
         className="switch"
+        aria-describedby={note === undefined ? undefined : `${id}-note`}
         disabled={disabled}
         checked={checked}
         onChange={(event) => {
           onChange(event.target.checked);
         }}
       />
-    </label>
+    </div>
   );
 }
