@@ -93,7 +93,7 @@ function Plan({
               ? t("plan.none")
               : [
                   stored.plan,
-                  t(`plan.kinds.${stored.kind}`),
+                  (stored.kind !== "paid" || price === false) && t(`plan.kinds.${stored.kind}`),
                   price,
                   renewal !== null && t("plan.renews", { date: date.format(renewal) }),
                 ]

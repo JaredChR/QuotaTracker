@@ -150,10 +150,10 @@ for `codex` 0.175.0 (0.8 s), `copilot` 1.0.103 (2.4 s) and `agy` 1.6.1 (8.2 s), 
 
 | Area | Commands |
 |---|---|
-| Overview | `list_overview`, `sync_accounts` (one or all), `set_monitoring_paused` |
+| Quotas | `list_overview`, `sync_accounts` (one or all), `set_monitoring_paused` |
 | Accounts | `connect_with_key`, `replace_key`, `connect_with_browser`, `connect_local`, `get_tool`, `accept_tool`, `sign_in_again`, `cancel_sign_in`, `add_manual_account`, `record_manual`, `update_account`, `delete_account` |
 | Alerts | `get_alert_settings`, `set_alert_settings`, `dismiss_alerts` |
-| Insights | `list_limits`, `limit_history`, `list_plans`, `set_subscription`, `export_history` |
+| Open account, data | `list_limits`, `limit_history`, `list_plans`, `set_subscription`, `export_history` |
 | App | `app_info`, `get_preferences`, `set_preferences`, `get_autostart`, `set_autostart`, `repair_storage`, `open_dashboard`, `take_account`, `hide_popover` |
 | Updates | `get_updates`, `set_automatic_updates`, `check_updates`, `install_update` |
 

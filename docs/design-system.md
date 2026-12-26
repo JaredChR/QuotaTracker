@@ -18,9 +18,6 @@ separate things. Only controls, messages and what floats have a frame.
 
 `docs/wireframes/index.html` has every screen, state, theme and window size with these colours and sizes.
 
-**In progress:** Phase 12 of `implementation-plan.md` moves the app to this design step by step. Components marked
-*leaves* below still work and disappear in the step in brackets.
-
 ## Colour tokens
 
 Defined once in `apps/desktop/src/styles.css`. `src/tokens.test.ts` reads that file and checks every pair.
@@ -91,23 +88,25 @@ the build.
 | Component | Rules |
 |---|---|
 | `AccountList` | One row for each account: logo, name, provider, the limit that stops it first, its bar and its reset. Below the provider, only what is out of the ordinary. The whole row opens the account, and the open one stays marked |
-| `ResetCell` | "In 2 hr 14 min" under the heading "Resets", or the moment when the limit is used up, "Today 18:30". Screen readers hear the full sentence |
-| `Eye` | *Leaves (12c).* Open with more than 25% left, half closed with 1-25%, closed when used up, dashed when nobody knows. It has a name for screen readers, and the hint of the row says the same. It never stands for a percentage |
-| `QuotaBar` | 6 px high. Shows the share that is **left**, like the text next to it, "68% left". Unknown: hatched, no fill. Exhausted: empty, with its text. A limit that does not decide is darker and only has a colour to warn |
-| `QuotaText` | Percent left, rounded down. "<1%" when almost nothing is left; "Used up" only at zero. In the table, only the number that decides is large and says "left" |
-| `ResetCountdown` | "resets in 2 hr 14 min"; the tooltip has the local day and time. Updates once a minute. Approximate values say "about". In the table an icon replaces the words, which screen readers still get, and a used up limit shows the moment instead, "Fri 22:10" |
+| `ResetCell` | "In 2 hr 14 min" under the heading "Resets", or the moment when the limit is used up, "Today 18:30". A narrow list has no heading, so it says the full sentence, as screen readers hear it |
+| `RowNotes` | What is out of the ordinary in a row: a problem, the age of old values, a source that is not official, a pause |
+| `AccountPanel` | The open account. Its title and its buttons stay in sight. Order: problem, limits, history, then closed parts. A new program that Argos runs is always a visible warning |
+| `AddAccount` | A dialog of two steps: the provider, then the name and the connection. Terms and permissions are always in sight; "How it works" opens. Closing it cancels a sign-in that waits for the browser. A click outside does not close it |
+| `Part`, `Fold` | The parts of an open account: always in sight, or closed until asked for |
+| `QuotaBar` | 6 px high. Shows the share that is **left**, like the text next to it, "68% left". Unknown: hatched, no fill. Exhausted: empty, with its text. |
+| `QuotaText` | Percent left, rounded down. "<1%" when almost nothing is left; "Used up" only at zero. In a list the number is large |
+| `ResetCountdown` | "resets in 2 hr 14 min"; the tooltip has the local day and time. Updates once a minute. Approximate values say "about". |
 | `FreshnessBadge` | "4 min ago", "stale, 3 hr ago", "reset, waiting for sync", "never synced" |
 | `SourceBadge` | Icon and text: Official, Manual, Estimated. A row shows it only when the source is not official |
 | `ProviderLogo` | See "Provider logos" |
-| `AccountTable` | *Leaves (12c).* One row for each account and one column for each kind of limit. Same order as `AccountList`. A dash means that the account does not have that limit. A group of models has its name only when the account has several; the page of the account always names it. The other limits of a used up account have no colour, because they cannot be used. The whole row opens the account. Below 768 px the age moves under the name |
 | `ActionRow`, `Status` | A message about an action sits next to its button, on the same centre line, on the side where the button does not move. It leaves after 6 seconds, with a check when all went well. Only a failure or a pause that the provider asked for stays until the next sync. A saved setting says it only to screen readers, because the control already shows it |
 | `Alerts` | The last alert in one line. The rest opens with a click |
 | `AccountLimits` | The limits of one account, with large numbers |
-| `Section` | A title on the left and its content on the right, with a line above. The title shares the baseline of the first line. `wide` puts the title above, for tables and charts |
-| `PageTitle` | The title of a page, one line about it and its actions at the right. A page always opens at its top |
+| `Section` | A title on the left and its content on the right, with a line above. The title shares the baseline of the first line |
+| `PageTitle` | The title of a page and its actions at the right. A page always opens at its top |
 | `WindowButtons` | The three window buttons, drawn by the page. They touch the top right corner, 46 by 44 px each. The logo and the empty part of the top bar move the window, and a double click maximizes it. The snap menu of Windows opens with Win+Z, not from the button |
-| `Choice` | A native list with our look (`appearance: base-select`): filled as a button, with an arrow that turns, and a green tick next to the chosen option. Keyboard and screen readers work as in Windows. An older WebView2 shows its own look. `inline` makes it part of a sentence |
-| `Segments` | Two to four short options, all in sight. Longer lists use `Choice`, with a heading for each provider when it lists accounts |
+| `Choice` | A native list with our look (`appearance: base-select`): filled as a button, with an arrow that turns, and a green tick next to the chosen option. Keyboard and screen readers work as in Windows. An older WebView2 shows its own look. |
+| `Segments` | Two to four short options, all in sight. Longer lists use `Choice` |
 | `Switch` | On or off, saved at once. The usual look, with the knob at the right and in green when on. `.check` is a box of 20 px with a tick that grows, for several options at once |
 | Scroll bars | Thin, `line-strong`, and `muted` under the pointer. Without arrows |
 | `ManualForm` | Percent left and optional reset for each limit. Empty limits are not saved |
@@ -128,12 +127,12 @@ control. Targets are at least 30 px high, except links inside a line, above the 
 | Ctrl+K | Command palette |
 | Ctrl+R | Sync all |
 | Ctrl+N | Add account |
-| Ctrl+1 / 2 / 3 / 4 | Overview / Accounts / Insights / Settings |
-| Esc | Close the palette or the popover |
+| Ctrl+1 / 2 | Quotas / Settings |
+| Esc | Close the dialog, the open account or the popover. Not while a field has the focus, so nothing typed is lost |
 
 Only shortcuts that already work are shown in the interface.
 
-After a page change the title gets the focus. When a pressed button disappears, the focus moves to what replaced
+After a page change the title gets the focus. So does the title of an account that opens, and its row when it closes. When a pressed button disappears, the focus moves to what replaced
 it. A deletion always asks first, and the question starts with the focus on Cancel.
 
 Live regions announce sync results, never the countdown. Themes: automatic, light, dark. Windows high
@@ -144,8 +143,7 @@ contrast is supported through `forced-colors`.
 One series in grey, so there is no legend. `Columns` starts with what the chart says, "85%, the highest value", and that
 column has the `accent` colour. A column is at most 24 px wide and the scale has three lines. Steps without data are one
 striped area that says so, never a zero, and the chart starts near the first value. The pointer shows the value of a
-column, and every chart has a table with the same values in words. Two charts next to each other have the same height.
-The tables of a page share their columns, so that they line up from one section to the next.
+column, and every chart has a table with the same values in words.
 
 ## Copy
 

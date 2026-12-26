@@ -5,9 +5,8 @@ import { useTranslation } from "react-i18next";
 
 import type { AccountView } from "../generated/AccountView";
 import { deleteAccount, recordManual, replaceKey, signInAgain, updateAccount } from "../ipc";
-import { automatic, connectionOf } from "../model";
+import { automatic, connectionOf, limitsOf } from "../model";
 import { useCommand } from "../overview";
-import { limitsOf } from "../pages/AddAccountPage";
 import { AccountHistory } from "./AccountHistory";
 import { ManualForm } from "./ManualForm";
 import { PlanFold } from "./PlanForm";
@@ -54,7 +53,7 @@ export function AccountPanel({ account, now, syncing, status, onSync, onClose, o
     </div>
   );
   return (
-    <aside
+    <section
       aria-labelledby="account-title"
       className="w-105 shrink-0 scroll-pt-24 overflow-y-auto border-l border-line px-6 pb-8 [scrollbar-gutter:stable] max-[859px]:w-full max-[859px]:border-l-0"
     >
@@ -132,7 +131,7 @@ export function AccountPanel({ account, now, syncing, status, onSync, onClose, o
           </Fold>
         </div>
       </div>
-    </aside>
+    </section>
   );
 }
 

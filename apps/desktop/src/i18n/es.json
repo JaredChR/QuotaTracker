@@ -53,7 +53,7 @@
     "appearance": "Apariencia",
     "theme": "Tema",
     "themes": {
-      "auto": "Igual que Windows",
+      "auto": "Sistema",
       "light": "Claro",
       "dark": "Oscuro"
     },
@@ -65,9 +65,9 @@
     },
     "saved": "Guardado",
     "failed": "No se pudo guardar. No cambió nada.",
-    "start": "Inicio",
     "autostart": "Iniciar con Windows, solo en la bandeja",
-    "data": "Datos"
+    "data": "Datos",
+    "general": "General"
   },
   "updates": {
     "title": "Actualizaciones",
@@ -75,7 +75,7 @@
     "yes": "Sí",
     "no": "No",
     "automatic": "Buscar versiones nuevas una vez al día",
-    "privacy": "Argos solo pregunta a GitHub y no envía datos de tus cuentas. Nunca instala nada sin tu clic.",
+    "privacy": "Argos solo pregunta a GitHub, sin datos de tus cuentas. Nada se instala sin tu clic.",
     "check": "Buscar ahora",
     "checking": "Buscando…",
     "latest": "Tienes la última versión. Comprobado: {{date}}",
@@ -190,59 +190,50 @@
   },
   "manual": {
     "title": "Actualizar valores",
-    "help": "Copia lo que muestra la página del proveedor. Deja vacío lo que no aparezca. Si muestra lo usado, réstalo de 100.",
+    "help": "Deja vacío lo que el proveedor no muestre. Si muestra lo usado, réstalo de 100.",
     "left": "% libre",
     "reset": "Reset el",
     "save": "Guardar valores"
   },
   "add": {
     "cancel": "Cancelar",
-    "back": "Otro proveedor",
-    "chooseProvider": "Elige el proveedor",
-    "about": {
-      "opencode-go": "Automático. Límites de 5 horas, semana y mes, con reset exacto.",
-      "gemini-web": "Manual. Google no ofrece una forma de leer estos límites.",
-      "manual": "Manual. Para cualquier otra cuenta.",
-      "openai-codex": "Automático. Límites de 5 horas y semana, con reset exacto. Necesita la CLI de Codex instalada con npm.",
-      "anthropic-claude": "Automático. Límites de 5 horas y semana, con reset exacto. Necesita Claude Code, versión 2.1.354 o más reciente.",
-      "github-copilot": "Automático. Créditos del mes. Necesita la CLI de Copilot instalada con winget.",
-      "google-antigravity": "Automático. Límites de cada grupo de modelos. Necesita la CLI de Antigravity, versión 1.6.1 o más reciente."
+    "close": "Cerrar",
+    "back": "Elegir otro proveedor",
+    "automatic": "Automático",
+    "manual": "Manual",
+    "nameOther": "Proveedor y cuenta",
+    "how": "Cómo funciona",
+    "help": {
+      "anthropic-claude": "Necesitas Claude Code 2.1.354 o más reciente, con la sesión iniciada.",
+      "openai-codex": "Necesitas la CLI de Codex, instalada con npm. Se abre la página de OpenAI en tu navegador.",
+      "github-copilot": "Necesitas la CLI de Copilot, instalada con winget. Se abre la página de GitHub en tu navegador y pide un código que Argos muestra aquí.",
+      "google-antigravity": "Necesitas la CLI de Antigravity 1.6.1 o más reciente, con la sesión iniciada.",
+      "opencode-go": "Crea una clave solo para Argos en opencode.ai. Windows te la pide en su propia ventana.",
+      "gemini-web": "Google solo muestra estos límites en Gemini, en Configuración, Límites de uso.",
+      "manual": "Para un proveedor que Argos aún no puede leer."
     },
     "explain": {
-      "opencode-go": "Argos lee los límites de 5 horas, semana y mes de la dirección oficial cada pocos minutos. Crea una clave solo para Argos en la consola de OpenCode (opencode.ai), así podrás revocarla por separado.",
-      "gemini-web": "Google solo muestra estos límites dentro de Gemini, en Configuración, Límites de uso. Tú los escribes aquí y Argos muestra su antigüedad.",
-      "manual": "Tú escribes los valores y Argos muestra su antigüedad. Úsalo con un proveedor que Argos aún no puede leer.",
-      "openai-codex": "Argos pregunta los límites a la CLI oficial de Codex cada 15 minutos aproximadamente. Cada cuenta tiene su propia sesión separada, y tu sesión habitual de Codex no cambia.",
-      "anthropic-claude": "Argos ejecuta el comando oficial /usage de Claude Code cada 15 minutos aproximadamente, con la sesión que ya tienes. No envía ningún prompt, no gasta cuota y nunca ve tu sesión.",
-      "github-copilot": "Argos pregunta los créditos a la CLI oficial de Copilot cada 15 minutos aproximadamente. No envía ningún prompt. El reset es el primer día de cada mes a las 00:00 UTC, que es la regla de GitHub.",
-      "google-antigravity": "Argos ejecuta el comando oficial agy usage cada 15 minutos aproximadamente, con la sesión que ya tienes. No envía ningún prompt."
+      "anthropic-claude": "Argos ejecuta el comando oficial /usage cada 15 minutos aproximadamente. No envía ningún prompt, no gasta cuota y nunca ve tu sesión. Si solo usas la app de escritorio, instala Claude Code, abre una terminal, escribe claude e inicia sesión una vez.",
+      "openai-codex": "Argos pregunta los límites a la CLI oficial cada 15 minutos aproximadamente. Cada cuenta tiene su propia sesión, que la CLI guarda en el Administrador de credenciales de Windows. Tu sesión habitual de Codex no cambia, y Argos nunca ve tu contraseña ni tus tokens.",
+      "github-copilot": "Argos pregunta los créditos a la CLI oficial cada 15 minutos aproximadamente, sin enviar ningún prompt. El reset es el primer día de cada mes a las 00:00 UTC, que es la regla de GitHub. Comprueba que el navegador tenga la cuenta que quieres.",
+      "google-antigravity": "Argos ejecuta el comando oficial agy usage cada 15 minutos aproximadamente. No envía ningún prompt, y no inicia ni cierra sesión.",
+      "opencode-go": "Argos comprueba la clave con OpenCode antes de guardarla en Windows, y nunca pasa por esta pantalla. Después lee los límites de la dirección oficial cada pocos minutos. Como es una clave propia, puedes revocarla cuando quieras."
     },
-    "name": "Nombre para reconocerla",
-    "nameOther": "Proveedor y cuenta",
-    "waiting": "Esperando la ventana de Windows…",
-    "save": "Agregar cuenta",
     "notice": {
       "anthropic-claude": "Sobre los términos: Anthropic restringe el acceso automatizado a sus servicios y no menciona este comando. Argos solo ejecuta Claude Code, sin cambios y con tu sesión, pero Anthropic podría interpretarlo de otra forma. Puedes pausar la cuenta cuando quieras.",
       "openai-codex": "Sobre los términos: OpenAI permite que sigan las apps locales o de código abierto que ya usan este acceso, y no lo permite en servicios comerciales. No menciona con claridad apps nuevas como Argos. Argos solo lee tus límites.",
       "github-copilot": "La CLI de Copilot pide a GitHub permisos amplios, que incluyen tus repositorios y gists. Argos no puede reducirlos. La CLI guarda la sesión en el Administrador de credenciales de Windows y Argos nunca la ve.",
       "google-antigravity": "Sobre los términos: Google permite que otros programas ejecuten su CLI sin cambios, y prohíbe usar su sesión fuera de ella. Argos solo ejecuta la CLI. Los términos no mencionan este comando, así que Google podría interpretarlo de otra forma."
     },
-    "help": {
-      "opencode-go": "Windows pedirá la clave en su propia ventana. Argos la comprueba con OpenCode antes de guardarla, y nunca pasa por esta pantalla.",
-      "openai-codex": "Se abre la página de OpenAI en tu navegador. La CLI de Codex guarda la sesión en el Administrador de credenciales de Windows; Argos nunca ve tu contraseña ni tus tokens.",
-      "anthropic-claude": "Debes tener la sesión iniciada en Claude Code. Si solo usas la app de escritorio, instala Claude Code, abre una terminal, escribe claude e inicia sesión una vez.",
-      "github-copilot": "Se abre la página de GitHub en tu navegador y pide un código que Argos muestra aquí. Comprueba que el navegador tenga la cuenta que quieres.",
-      "google-antigravity": "Debes tener la sesión iniciada en Antigravity. Argos no inicia ni cierra sesión."
-    },
+    "waiting": "Esperando la ventana de Windows…",
+    "connecting": "Conectando…",
     "connect": {
       "key": "Escribir clave",
-      "browser": "Iniciar sesión en el navegador",
+      "browser": "Conectar",
       "existing": "Agregar cuenta"
-    },
-    "connecting": "Conectando…"
+    }
   },
   "delete": {
-    "title": "Eliminar cuenta",
     "action": "Eliminar cuenta…",
     "question": "¿Eliminar {{name}}? No se puede deshacer.",
     "cancel": "Cancelar",
@@ -313,8 +304,8 @@
     "notify": "Notificaciones de Windows",
     "notifyHelp": "Cuotas muestra las alertas aunque las desactives.",
     "percent": "{{percent}}%",
-    "resets": "Cuando se restablezca un límite que estaba casi agotado",
-    "problems": "Cuando termine una sesión o una cuenta siga fallando",
+    "resets": "Avisar cuando vuelva un límite casi agotado",
+    "problems": "Avisar cuando falle una cuenta",
     "quiet": "Horario de silencio",
     "from": "Desde",
     "to": "Hasta",

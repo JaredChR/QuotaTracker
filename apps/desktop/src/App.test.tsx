@@ -26,7 +26,12 @@ let changed = () => {
 const press = (key: string) => fireEvent.keyDown(window, { key, ctrlKey: true });
 const button = (name: string | RegExp) => screen.getByRole<HTMLButtonElement>("button", { name });
 /** The open account. */
-const panel = () => within(screen.getByRole("complementary"));
+const opened = () => document.getElementById("account-title")?.closest("section") ?? null;
+const panel = () => {
+  const section = opened();
+  if (section === null) throw new Error("an open account expected");
+  return within(section);
+};
 const title = () => panel().getByRole("heading", { level: 1 }).textContent;
 /** Opens a part that is closed until it is asked for. */
 const unfold = async (name: string) => {
@@ -394,8 +399,8 @@ describe("adding an account", () => {
     await start();
     press("n");
     fireEvent.click(button("OpenCode Go"));
-    expect(document.activeElement).toBe(screen.getByLabelText("Name to recognise it"));
-    type("Name to recognise it", "Personal");
+    expect(document.activeElement).toBe(screen.getByLabelText("Account name"));
+    type("Account name", "Personal");
     expect(document.querySelector("input[type=password]")).toBeNull();
     await expectAccessible();
     fireEvent.click(button("Enter key"));
@@ -425,14 +430,26 @@ describe("adding an account", () => {
     press("n");
     fireEvent.click(button("Codex"));
     expect(screen.getByText(/About the terms/)).toBeDefined();
-    type("Name to recognise it", "Work");
-    fireEvent.click(button("Sign in with the browser"));
+    type("Account name", "Work");
+    fireEvent.click(button("Connect"));
     expect(ipc.connectWithBrowser).toHaveBeenCalledWith("openai-codex", "Work");
-    expect(screen.queryByRole("button", { name: "Sign in with the browser" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Connect" })).toBeNull();
     await expectAccessible();
+    expect(button("Choose another provider").disabled).toBe(true);
     fireEvent.click(button("Cancel"));
     expect(await screen.findByText(/You cancelled/)).toBeDefined();
-    expect(button("Sign in with the browser")).toBeDefined();
+    expect(button("Connect")).toBeDefined();
+    // The error belongs to that provider.
+    fireEvent.click(button("Choose another provider"));
+    expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Add account" }));
+    fireEvent.click(button("GitHub Copilot"));
+    expect(screen.queryByText(/You cancelled/)).toBeNull();
+    // Closing the dialog ends the sign-in too, because nobody would see it.
+    vi.mocked(ipc.connectWithBrowser).mockReturnValueOnce(new Promise(() => undefined));
+    fireEvent.click(button("Connect"));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Close" }));
+    expect(ipc.cancelSignIn).toHaveBeenCalledTimes(2);
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("shows the code that GitHub asks for", async () => {
@@ -446,7 +463,7 @@ describe("adding an account", () => {
     press("n");
     fireEvent.click(button("GitHub Copilot"));
     expect(screen.getByText(/broad permissions/)).toBeDefined();
-    fireEvent.click(button("Sign in with the browser"));
+    fireEvent.click(button("Connect"));
     act(() => {
       show({ page: "https://github.com/login/device", code: "AB12-CD34" });
     });
@@ -461,7 +478,9 @@ describe("adding an account", () => {
     fireEvent.click(button("Claude"));
     expect(screen.getByText(/About the terms: Anthropic/)).toBeDefined();
     await expectAccessible();
-    fireEvent.click(button("Add account"));
+    fireEvent.click(
+      within(screen.getByRole("dialog")).getByRole("button", { name: "Add account" }),
+    );
     expect(await screen.findByText("You already added this Claude account.")).toBeDefined();
   });
 
@@ -584,13 +603,13 @@ describe("adding an account", () => {
     expect(title()).toBe("Personal");
     press("k");
     fireEvent.keyDown(window, { key: "Escape" });
-    expect(screen.queryByRole("complementary")).not.toBeNull();
+    expect(opened()).not.toBeNull();
     screen.getByRole<HTMLDialogElement>("dialog").close();
     await waitFor(() => {
       expect(screen.queryByRole("dialog")).toBeNull();
     });
     fireEvent.keyDown(window, { key: "Escape" });
-    expect(screen.queryByRole("complementary")).toBeNull();
+    expect(opened()).toBeNull();
     expect(document.activeElement).toBe(button("Personal"));
     fireEvent.click(button("Personal"));
     fireEvent.click(button("Close account"));
@@ -658,9 +677,7 @@ describe("adding an account", () => {
         renewsOn: "2027-01-31",
       });
     });
-    expect(
-      await screen.findByText(/^Plus, Paid, \u20ac19.99 a month, renews on Jan 31$/),
-    ).toBeDefined();
+    expect(await screen.findByText(/^Plus, \u20ac19.99 a month, renews on Jan 31$/)).toBeDefined();
     fireEvent.click(button("Edit"));
     fireEvent.click(button("Remove plan data"));
     await waitFor(() => {
@@ -671,7 +688,8 @@ describe("adding an account", () => {
 
   it("starts a page at its top and has no settings to recommend", async () => {
     await start();
-    const main = screen.getByRole("main");
+    const main = screen.getByRole("heading", { level: 1 }).closest("main > div");
+    if (main === null) throw new Error("the list expected");
     main.scrollTop = 300;
     press("2");
     await screen.findByLabelText("Windows notifications");
@@ -746,12 +764,14 @@ describe("adding an account", () => {
     await start();
     press("n");
     fireEvent.click(button("Gemini"));
-    type("Name to recognise it", "Web");
+    const add = () =>
+      within(screen.getByRole("dialog")).getByRole("button", { name: "Add account" });
+    type("Account name", "Web");
     const [hours, week] = screen.getAllByLabelText("% left");
     if (!hours || !week) throw new Error("two limits expected");
     for (const wrong of ["abc", "-1", "101", "5.5"]) {
       fireEvent.change(week, { target: { value: wrong } });
-      fireEvent.click(button("Add account"));
+      fireEvent.click(add());
       expect(screen.getByRole("alert").textContent).toMatch(/whole number/);
     }
     expect(ipc.addManualAccount).not.toHaveBeenCalled();
@@ -759,7 +779,7 @@ describe("adding an account", () => {
     const [, reset] = screen.getAllByLabelText("Resets on");
     if (reset) fireEvent.change(reset, { target: { value: "2030-01-02T03:04" } });
     await expectAccessible();
-    fireEvent.click(button("Add account"));
+    fireEvent.click(add());
     expect(await screen.findByText(/must be in the future/)).toBeDefined();
     expect(ipc.addManualAccount).toHaveBeenCalledWith("gemini-web", "Web", [
       { limit: "weekly", percentLeft: 60, resetsAt: new Date(2030, 0, 2, 3, 4).getTime() },
@@ -799,7 +819,7 @@ describe("one account", () => {
     fireEvent.click(button("Delete account…"));
     fireEvent.click(button("Delete"));
     await waitFor(() => {
-      expect(screen.queryByRole("complementary")).toBeNull();
+      expect(opened()).toBeNull();
     });
     expect(document.activeElement).toBe(screen.getByRole("heading", { level: 1 }));
     expect(ipc.deleteAccount).toHaveBeenCalledExactlyOnceWith("personal", false);
@@ -913,9 +933,9 @@ describe("Settings", () => {
     vi.mocked(ipc.setAutostart).mockRejectedValue("autostart");
     await start();
     press("2");
-    type("Theme", "light");
+    fireEvent.click(screen.getByRole("radio", { name: "Light" }));
     expect(await screen.findByText(/could not be saved/)).toBeDefined();
-    expect(screen.getByLabelText<HTMLSelectElement>("Theme").value).toBe("dark");
+    expect(screen.getByRole<HTMLInputElement>("radio", { name: "Dark" }).checked).toBe(true);
     const autostart = screen.getByLabelText<HTMLInputElement>(/Start with Windows/);
     await waitFor(() => {
       expect(autostart.disabled).toBe(false);

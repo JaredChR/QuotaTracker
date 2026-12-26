@@ -28,21 +28,22 @@ Para la segunda cuenta de un proveedor, entra con la otra cuenta en el navegador
 
 ## Leer los números
 
-- El resumen tiene una fila por cuenta y una columna por límite. Un clic en la fila la abre.
-- El ojo de cada cuenta dice si puedes usarla: abierto, tiene cuota; entrecerrado, queda poco; cerrado, está agotada;
-  punteado, no se sabe.
-- El número grande es el límite que frena antes a la cuenta.
-- **% libre** es lo que queda de cada límite, y la barra muestra lo mismo. El panel de la bandeja muestra el más ajustado,
-  y un clic en una cuenta la abre. Junto al número está lo que falta para el reset; un límite agotado muestra cuándo
-  vuelve. Un guion indica que la cuenta no tiene ese límite. "Desconocido" es desconocido, nunca 0% ni 100%.
-- Cada cuenta muestra la antigüedad de sus valores. Si un límite ya se restableció y su valor nuevo no ha llegado, lo dice.
+- Cuotas tiene una fila por cuenta, siempre en el mismo lugar. Un clic en la fila la abre, y Esc la cierra.
+- El número de la fila es el límite que frena antes a la cuenta, y al lado está cuándo se restablece.
+- **% libre** es lo que queda, y la barra muestra lo mismo. Un límite agotado muestra cuándo vuelve. "Desconocido" es
+  desconocido, nunca 0% ni 100%. El panel de la bandeja tiene las mismas filas, y un clic en una cuenta la abre.
+- Una fila no dice nada de la antigüedad cuando sus valores son recientes. "Antiguo" avisa de lo contrario. Si un límite ya se restableció y su valor nuevo no ha llegado, lo dice.
 
-## Análisis
+## Una cuenta
 
-- **Últimos 30 días**: el uso máximo de cada límite, cuántas veces se agotó y una estimación de si alcanza.
-- **Historial**: elige la cuenta y luego su límite. Muestra el uso máximo por día, semana o mes, y las horas en que más lo usas.
-- **Próximos resets y renovaciones**, y **Gastos**, con el plan y el precio que escribes en la página de cada cuenta.
-- **Exportar**: un archivo CSV o JSON en Descargas, sin los nombres de tus cuentas.
+- **Límites**: todos los de la cuenta, con su reset.
+- **Historial de uso**: el uso máximo por día, semana o mes. **Horas de uso** y **Estimación** se abren con un clic. La
+  estimación dice si cada límite alcanza al ritmo actual.
+- **Suscripción**: el plan y el precio que escribes.
+- **Administrar cuenta**: su nombre, la sincronización automática, de dónde sale el dato, su conexión y cómo eliminarla.
+
+En Ajustes, Datos exporta un archivo CSV o JSON a Descargas, sin los nombres de tus cuentas, y suma lo que cuestan tus
+suscripciones.
 
 ## Alertas
 
@@ -66,4 +67,4 @@ sesiones que abrió. Una sesión de Copilot puede quedar en Windows, porque tu C
 
 ## Teclas
 
-Ctrl+1 a 4 cambian de página · Ctrl+R sincroniza · Ctrl+N agrega una cuenta · Ctrl+K muestra todos los comandos.
+Ctrl+1 y 2 cambian de página · Esc cierra la cuenta · Ctrl+R sincroniza · Ctrl+N agrega una cuenta · Ctrl+K muestra todos los comandos.

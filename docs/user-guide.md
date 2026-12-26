@@ -28,22 +28,23 @@ For the second account of a provider, sign in with the other account in the brow
 
 ## Read the numbers
 
-- The overview has a row for each account and a column for each limit. Click a row to open it.
-- The eye of each account says whether you can use it: open, it has quota; half closed, little is left; closed, it is used
-  up; dashed, nobody knows.
-- The large number is the limit that stops the account first.
-- **% left** is what remains of each limit, and the bar shows the same. The tray panel shows the tightest one,
-  and a click on an account opens it. Next to the number is the time until the reset; a used up limit shows when it comes
-  back. A dash means that the account does not have that limit. "Unknown" means unknown, never 0% or 100%.
-- Each account shows the age of its values. "Stale" is old; "reset, waiting for sync" means that a limit started again
+- Quotas has a row for each account, always in the same place. Click a row to open it, and press Esc to close it.
+- The number of a row is the limit that stops the account first, and next to it is when that limit starts again.
+- **% left** is what remains, and the bar shows the same. A used up limit shows when it comes back. "Unknown" means unknown,
+  never 0% or 100%. The tray panel has the same rows, and a click on an account opens it.
+- A row says nothing about age when its values are recent. "Stale" is old; "reset, waiting for sync" means that a limit started again
   and its new value has not arrived.
 
-## Insights
+## One account
 
-- **Last 30 days**: the highest use of each limit, how often it was used up, and an estimate of whether it lasts.
-- **History**: choose the account and then its limit. It shows the highest use by day, week or month, and the hours in which you use it most.
-- **Next resets and renewals**, and **Spending**, with the plan and price that you type on the page of each account.
-- **Export**: a CSV or JSON file in Downloads, without the names of your accounts.
+- **Limits**: every limit of the account, with its reset.
+- **Usage history**: the highest use by day, week or month. **Hours of use** and **Estimate** open with a click. The
+  estimate says whether each limit lasts at the current rate.
+- **Subscription**: the plan and price that you type.
+- **Manage account**: its name, automatic sync, where the data comes from, its connection, and deleting it.
+
+Settings, Data exports a CSV or JSON file to Downloads, without the names of your accounts, and adds up what your
+subscriptions cost.
 
 ## Alerts
 
@@ -67,4 +68,4 @@ that it opened. A Copilot session can stay in Windows, because your normal Copil
 
 ## Keys
 
-Ctrl+1 to 4 change the page · Ctrl+R syncs · Ctrl+N adds an account · Ctrl+K lists every command.
+Ctrl+1 and 2 change the page · Esc closes the account · Ctrl+R syncs · Ctrl+N adds an account · Ctrl+K lists every command.

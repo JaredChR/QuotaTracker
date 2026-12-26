@@ -3,14 +3,14 @@ import { useTranslation } from "react-i18next";
 
 import { AlertSettings } from "./components/AlertSettings";
 import { DataSettings } from "./components/DataSettings";
-import { Choice, FormError, Section, Switch } from "./components/ui";
+import { Choice, FormError, Section, Segments, Switch } from "./components/ui";
 import { UpdateSettings, type useUpdates } from "./components/Updates";
 import type { Preferences } from "./generated/Preferences";
 import { changeLocale } from "./i18n";
 import { getAutostart, setAutostart, setPreferences } from "./ipc";
 import { useCommand } from "./overview";
 
-const THEMES = ["dark", "light", "auto"] as const;
+const THEMES = ["auto", "light", "dark"] as const;
 const LANGUAGES = ["auto", "es", "en"] as const;
 
 interface Props {
@@ -23,44 +23,53 @@ interface Props {
 
 export function Settings({ preferences, updates, version, now, onChange }: Props) {
   const { t } = useTranslation();
-  const [result, setResult] = useState<"saved" | "failed">();
+  const [result, setResult] = useState<{ of: keyof Preferences; end: "saved" | "failed" }>();
 
-  const save = async (changes: Partial<Preferences>) => {
+  const save = async (of: keyof Preferences, changes: Partial<Preferences>) => {
     setResult(undefined);
     try {
       const appearance = await setPreferences({ ...preferences, ...changes });
       await changeLocale(appearance.locale);
       onChange(appearance.preferences);
-      setResult("saved");
+      setResult({ of, end: "saved" });
     } catch {
-      setResult("failed");
+      setResult({ of, end: "failed" });
     }
   };
 
+  // The control already shows the new value, so only screen readers hear that it was saved.
+  const status = (of: keyof Preferences) => (
+    <p
+      role="status"
+      className={result?.end === "failed" ? "text-critical empty:hidden" : "sr-only"}
+    >
+      {result?.of === of && t(`settings.${result.end}`)}
+    </p>
+  );
+
   return (
     <>
-      <Section title={t("settings.appearance")}>
-        <Choice
-          label={t("settings.theme")}
-          value={preferences.theme}
-          options={THEMES.map((theme) => [theme, t(`settings.themes.${theme}`)])}
-          onChange={(theme) => void save({ theme })}
-        />
+      <Section title={t("settings.general")}>
+        <Autostart />
         <Choice
           label={t("settings.language")}
           value={preferences.language}
           options={LANGUAGES.map((language) => [language, t(`settings.languages.${language}`)])}
-          onChange={(language) => void save({ language })}
+          onChange={(language) => void save("language", { language })}
         />
-        <p role="status" className={result === "failed" ? "text-critical" : "sr-only"}>
-          {result !== undefined && t(`settings.${result}`)}
-        </p>
+        {status("language")}
+      </Section>
+      <Section title={t("settings.appearance")}>
+        <Segments
+          label={t("settings.theme")}
+          value={preferences.theme}
+          options={THEMES.map((theme) => [theme, t(`settings.themes.${theme}`)])}
+          onChange={(theme) => void save("theme", { theme })}
+        />
+        {status("theme")}
       </Section>
       <Section title={t("alerts.title")}>
         <AlertSettings />
-      </Section>
-      <Section title={t("settings.start")}>
-        <Autostart />
       </Section>
       <Section title={t("settings.data")}>
         <DataSettings />

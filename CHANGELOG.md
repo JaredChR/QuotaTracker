@@ -16,9 +16,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - OpenCode Go: reads the 5-hour, weekly and monthly limits of each account.
 - Tray icon with a small panel, main window, dark and light themes, and a choice of theme and
   language.
-- Overview with a row for each account, always in the same order, and a column for each kind of limit. An eye says whether
-  each account can be used, and the limit that stops it first stands out. The tray panel opens the account that is clicked.
-- Accounts can be added, renamed, paused, synced and deleted, also with the keyboard only.
+- Two pages, Quotas and Settings. Quotas has a row for each account, always in the same order, with the limit that stops it
+  first and its reset. The tray panel has the same rows, and opens the account that is clicked.
+- An account opens next to the list, with every limit, its history, its subscription and its connection.
+- Accounts can be added in a dialog of two steps, renamed, paused, synced and deleted, also with the keyboard only.
 - Manual accounts for Gemini on the web and any other provider, with the age of each value.
 - Codex: reads the 5-hour and weekly limits through the official CLI, with a separate session for each account.
 - Claude: reads the 5-hour and weekly limits with the `/usage` command of Claude Code, with the session that already
@@ -26,13 +27,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - Antigravity: reads the limit of each group of models through the official CLI, with the session that already exists.
 - GitHub Copilot: reads the monthly credits through the official CLI, with a separate profile for each account.
 - Alerts when 50, 25 or 10% of a limit is left and when it is used up, when a limit that was almost used up starts again, when a session ends and when
-  an account keeps failing. They appear in the overview and as grouped Windows notifications, with quiet hours.
+  an account keeps failing. They appear in Quotas and as grouped Windows notifications, with quiet hours.
 - Larger text, percentages, bars and buttons. Lists, check boxes and switches show what is chosen in the green of Argos.
 - Windows installer for the current user, with the licences of every library. If the user deletes the data,
   uninstalling closes every session.
 - Each account shows the official program that Argos runs, and warns when it changes.
-- Insights: highest use by day, week and month, peak hours, times used up, an estimate with its range, a calendar of
-  resets and renewals, spending by currency, and export to CSV and JSON without account names.
+- History of each account: highest use by day, week and month, peak hours, times used up and an estimate with its range.
+  Settings adds up the spending by currency and exports to CSV and JSON without account names.
 - An account can be deleted even when its provider session cannot be closed.
 - Command palette, optional start with Windows, and repair of damaged local data.
 - One bar with the pages and our own window buttons, and our own lists, switches and scroll bars, in neutral greys.

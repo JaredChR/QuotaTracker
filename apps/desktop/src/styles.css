@@ -76,7 +76,7 @@ h1:focus-visible {
 }
 
 /* The field of the palette always has the focus while it is open, and its cursor shows it. */
-dialog input:focus-visible {
+dialog [role="combobox"]:focus-visible {
   outline: none;
 }
 
@@ -187,21 +187,6 @@ dialog input:focus-visible {
     border-width: 0 2px 2px 0;
     border-radius: 1px;
     rotate: 45deg;
-  }
-  optgroup {
-    color: var(--muted);
-    font-size: 13px;
-    font-weight: 400;
-  }
-  optgroup:not(:first-of-type) {
-    margin-top: 6px;
-    padding-top: 6px;
-    border-top: 1px solid var(--line);
-  }
-  optgroup option {
-    color: var(--text);
-    padding-left: 6px;
-    font-size: 14px;
   }
 }
 
@@ -331,6 +316,12 @@ select:open {
   .quota-fill {
     forced-color-adjust: none;
     background: CanvasText;
+  }
+  /* The row of the open account and the chosen option only had a background. */
+  li:has([aria-current="true"]),
+  label:has(> [type="radio"]:checked) {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
   }
   .switch,
   .check {

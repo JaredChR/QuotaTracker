@@ -1,4 +1,5 @@
 import type { AccountView } from "./generated/AccountView";
+import type { ManualLimit } from "./generated/ManualLimit";
 import type { QuotaView } from "./generated/QuotaView";
 import type { SyncProblem } from "./generated/SyncProblem";
 
@@ -30,6 +31,10 @@ export function connectionOf(provider: string): Connection {
   const known = automatic(provider);
   return known === "manual" ? known : CONNECTIONS[known];
 }
+
+/** Limits to type for a manual provider. */
+export const limitsOf = (provider: string): ManualLimit[] =>
+  provider === "gemini-web" ? ["five_hours", "weekly"] : ["five_hours", "weekly", "monthly"];
 
 /** The text of a failed sync. Argos cannot renew the session of a tool that the user already had. */
 export const problemOf = (error: SyncProblem, provider: string) =>

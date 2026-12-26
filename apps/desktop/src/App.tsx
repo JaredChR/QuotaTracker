@@ -3,6 +3,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { useTranslation } from "react-i18next";
 
 import { AccountPanel } from "./components/AccountPanel";
+import { AddAccount } from "./components/AddAccount";
 import { type Action, Palette } from "./components/Palette";
 import { Mark } from "./components/Mark";
 import { useProviderName } from "./components/quota";
@@ -13,14 +14,13 @@ import type { AppInfo } from "./generated/AppInfo";
 import type { Preferences } from "./generated/Preferences";
 import { getAppInfo, onAccountAsked, repairStorage, setMonitoringPaused, takeAccount } from "./ipc";
 import { useCommand, useOverview, useSync } from "./overview";
-import { AddAccountPage } from "./pages/AddAccountPage";
 import { QuotasPage } from "./pages/QuotasPage";
 import { Settings } from "./Settings";
 import { formatMoment, useNow } from "./time";
 
 const TABS = ["quotas", "settings"] as const;
 type Page =
-  | { name: "settings" | "add" }
+  | { name: "settings" }
   | {
       name: "quotas";
       /** The account that is open next to the list. */
@@ -40,13 +40,14 @@ export function App({ initial }: { initial: Preferences }) {
   const [page, setPage] = useState<Page>({ name: "quotas" });
   const [preferences, setPreferences] = useState(initial);
   const [palette, setPalette] = useState(false);
+  const [adding, setAdding] = useState(false);
   const info = useAppInfo();
   const updates = useUpdates();
   const { overview, failed } = useOverview(now);
   const { syncing, target, message, good, stays, sync } = useSync();
   const accounts = overview?.accounts ?? [];
   const main = useRef<HTMLElement>(null);
-  const frame = useRef<HTMLDivElement>(null);
+  const list = useRef<HTMLDivElement>(null);
   const ready = overview !== undefined;
 
   const go = useCallback((next: Page) => {
@@ -75,16 +76,16 @@ export function App({ initial }: { initial: Preferences }) {
   useEffect(() => {
     if (loaded.current === page) return;
     if (page.name === "quotas" && page.open !== undefined) {
-      const title = frame.current?.querySelector<HTMLElement>("aside h1");
+      const title = main.current?.querySelector<HTMLElement>("#account-title");
       // The tray can ask for an account before the accounts are here.
       if (title != null) loaded.current = page;
       title?.focus();
       return;
     }
     loaded.current = page;
-    if (main.current === null) return;
+    if (list.current === null) return;
     if (page.name === "quotas" && page.closed !== undefined) {
-      const row = [...main.current.querySelectorAll<HTMLElement>("[data-account]")].find(
+      const row = [...list.current.querySelectorAll<HTMLElement>("[data-account]")].find(
         ({ dataset }) => dataset.account === page.closed,
       );
       if (row !== undefined) {
@@ -92,14 +93,14 @@ export function App({ initial }: { initial: Preferences }) {
         return;
       }
     }
-    main.current.scrollTop = 0;
-    main.current.querySelector("h1")?.focus();
+    list.current.scrollTop = 0;
+    list.current.querySelector("h1")?.focus();
   }, [page, ready]);
   const open = (id: string) => {
     go({ name: "quotas", open: id });
   };
   const add = () => {
-    go({ name: "add" });
+    setAdding(true);
   };
 
   // Before the page is painted, so that a key never meets the shortcuts of the page before.
@@ -108,15 +109,17 @@ export function App({ initial }: { initial: Preferences }) {
       if (!event.ctrlKey || event.altKey || event.shiftKey) return;
       const key = event.key.toLowerCase();
       const tab = TABS[Number(key) - 1];
+      if (tab === undefined && !["r", "n", "k"].includes(key)) return;
+      event.preventDefault();
+      // What is open over the page comes first.
+      if (document.querySelector("dialog[open]") !== null) return;
       if (tab !== undefined) go({ name: tab });
       // Without data these do nothing, but the browser must not reload the page or open a window.
       else if (key === "r") {
         if (ready) sync();
       } else if (key === "n") {
-        if (ready) go({ name: "add" });
-      } else if (key === "k") setPalette(true);
-      else return;
-      event.preventDefault();
+        if (ready) setAdding(true);
+      } else setPalette(true);
     };
     window.addEventListener("keydown", onKey);
     return () => {
@@ -144,8 +147,6 @@ export function App({ initial }: { initial: Preferences }) {
       window.removeEventListener("keydown", onKey);
     };
   }, [opened, close]);
-  // This one knows more about itself, so it writes its own title.
-  const ownTitle = page.name === "add" && ready;
   const actions: Action[] = [
     ...TABS.map((name) => ({
       id: name,
@@ -197,7 +198,7 @@ export function App({ initial }: { initial: Preferences }) {
               text={t(`nav.${name}`)}
               news={name === "quotas" ? (overview?.alerts.length ?? 0) : 0}
               digit={index + 1}
-              current={name === page.name || (name === "quotas" && page.name === "add")}
+              current={name === page.name}
               onClick={() => {
                 go({ name });
               }}
@@ -220,36 +221,35 @@ export function App({ initial }: { initial: Preferences }) {
         </button>
       </header>
       <WindowButtons />
-      <div ref={frame} className="flex min-h-0 flex-1">
-        <main
-          ref={main}
+      {/* The open account is a part of the page, also when it takes the place of the list. */}
+      <main ref={main} className="flex min-h-0 flex-1">
+        <div
+          ref={list}
           className={`relative min-w-0 flex-1 overflow-y-auto px-5 [scrollbar-gutter:stable_both-edges] ${account === undefined ? "" : "max-[859px]:hidden"}`}
         >
           <div className="mx-auto flex max-w-240 flex-col gap-6 pt-8 pb-10 max-sm:pt-4">
-            {!ownTitle && (
-              <PageTitle title={t(`nav.${page.name}`)}>
-                {target === undefined && <Status text={message} good={good} stays={stays} />}
-                {page.name === "quotas" &&
-                  overview?.accounts.some(({ manual }) => !manual) === true && (
-                    <Button
-                      aria-keyshortcuts="Control+R"
-                      disabled={syncing}
-                      onClick={() => {
-                        sync();
-                      }}
-                    >
-                      <RefreshCw aria-hidden="true" size={13} />
-                      {t("sync.all")}
-                    </Button>
-                  )}
-                {page.name === "quotas" && accounts.length > 0 && (
-                  <Button look="primary" aria-keyshortcuts="Control+N" onClick={add}>
-                    <Plus aria-hidden="true" size={14} />
-                    {t("nav.add")}
+            <PageTitle title={t(`nav.${page.name}`)}>
+              {target === undefined && <Status text={message} good={good} stays={stays} />}
+              {page.name === "quotas" &&
+                overview?.accounts.some(({ manual }) => !manual) === true && (
+                  <Button
+                    aria-keyshortcuts="Control+R"
+                    disabled={syncing}
+                    onClick={() => {
+                      sync();
+                    }}
+                  >
+                    <RefreshCw aria-hidden="true" size={13} />
+                    {t("sync.all")}
                   </Button>
                 )}
-              </PageTitle>
-            )}
+              {page.name === "quotas" && accounts.length > 0 && (
+                <Button look="primary" aria-keyshortcuts="Control+N" onClick={add}>
+                  <Plus aria-hidden="true" size={14} />
+                  {t("nav.add")}
+                </Button>
+              )}
+            </PageTitle>
             {info !== undefined && info.storage !== "ready" ? (
               <StorageError info={info} now={now} />
             ) : (
@@ -264,7 +264,7 @@ export function App({ initial }: { initial: Preferences }) {
               </div>
             )}
             {page.name !== "settings" && (
-              <UpdateNotice updates={updates} ask={page.name === "quotas" && accounts.length > 0} />
+              <UpdateNotice updates={updates} ask={accounts.length > 0} />
             )}
             {page.name === "settings" ? (
               <Settings
@@ -276,13 +276,6 @@ export function App({ initial }: { initial: Preferences }) {
               />
             ) : overview === undefined ? (
               !failed && <p role="status">{t("load.loading")}</p>
-            ) : page.name === "add" ? (
-              <AddAccountPage
-                onAdded={open}
-                onCancel={() => {
-                  go({ name: "quotas" });
-                }}
-              />
             ) : (
               <QuotasPage
                 overview={overview}
@@ -293,7 +286,7 @@ export function App({ initial }: { initial: Preferences }) {
               />
             )}
           </div>
-        </main>
+        </div>
         {account !== undefined && (
           <AccountPanel
             key={account.id}
@@ -308,7 +301,15 @@ export function App({ initial }: { initial: Preferences }) {
             }}
           />
         )}
-      </div>
+      </main>
+      {adding && (
+        <AddAccount
+          onAdded={open}
+          onClose={() => {
+            setAdding(false);
+          }}
+        />
+      )}
       {palette && (
         <Palette
           actions={actions}

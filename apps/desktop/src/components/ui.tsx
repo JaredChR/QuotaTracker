@@ -1,4 +1,4 @@
-import { ArrowLeft, Check, ChevronRight, CircleAlert } from "lucide-react";
+import { Check, ChevronRight, CircleAlert } from "lucide-react";
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 import { useEffect, useId, useState } from "react";
 
@@ -69,66 +69,25 @@ export function Status({
 }
 
 /** The title of a page, with what can be done on it at the right. */
-export function PageTitle({
-  title,
-  logo,
-  note,
-  back,
-  children,
-}: {
-  title: string;
-  logo?: ReactNode;
-  /** One line below the title. */
-  note?: ReactNode;
-  back?: { label: string; run: () => void };
-  children?: ReactNode;
-}) {
+export function PageTitle({ title, children }: { title: string; children?: ReactNode }) {
   return (
-    <header className="flex flex-col items-start gap-3">
-      {back !== undefined && (
-        <Button look="plain" className="-ml-3 text-muted" onClick={back.run}>
-          <ArrowLeft aria-hidden="true" size={15} />
-          {back.label}
-        </Button>
-      )}
-      <div className="flex min-h-8 w-full flex-wrap items-start gap-x-3 gap-y-3">
-        {logo !== undefined && <span className="self-center">{logo}</span>}
-        <div className="min-w-0 flex-1 basis-60">
-          <h1
-            className="font-display text-2xl leading-tight font-semibold break-words"
-            tabIndex={-1}
-          >
-            {title}
-          </h1>
-          {note}
-        </div>
-        <ActionRow>{children}</ActionRow>
-      </div>
+    <header className="flex min-h-9 flex-wrap items-center gap-3">
+      <h1
+        className="min-w-0 flex-1 basis-60 font-display text-2xl leading-tight font-semibold"
+        tabIndex={-1}
+      >
+        {title}
+      </h1>
+      <ActionRow>{children}</ActionRow>
     </header>
   );
 }
 
 /** A title and what it is about, next to each other when there is room. Lines separate sections, not boxes. */
-export function Section({
-  title,
-  action,
-  wide = false,
-  children,
-}: {
-  title: string;
-  action?: ReactNode;
-  /** For tables and charts: the title goes above. */
-  wide?: boolean;
-  children: ReactNode;
-}) {
+export function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section
-      className={`grid gap-x-8 gap-y-4 border-line not-first:border-t not-first:pt-7 ${wide ? "" : "md:grid-cols-[208px_minmax(0,1fr)] md:items-baseline"}`}
-    >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-display text-base leading-snug font-semibold">{title}</h2>
-        {action}
-      </div>
+    <section className="grid gap-x-8 gap-y-4 border-line not-first:border-t not-first:pt-7 md:grid-cols-[208px_minmax(0,1fr)] md:items-baseline">
+      <h2 className="font-display text-base leading-snug font-semibold">{title}</h2>
       <div className="flex min-w-0 flex-col gap-3.5">{children}</div>
     </section>
   );
@@ -230,59 +189,32 @@ export function Choice<T extends string>({
   label,
   value,
   options,
-  groups = [["", options]],
-  icon,
-  inline = false,
   onChange,
 }: {
   label: string;
   value: T;
   options: [T, string][];
-  /** The same options under headings. */
-  groups?: [string, [T, string][]][];
-  /** What the chosen option belongs to. */
-  icon?: ReactNode;
-  /** Part of a sentence, so without a frame. */
-  inline?: boolean;
   onChange: (value: T) => void;
 }) {
   const id = useId();
   return (
-    <div className={inline ? "flex items-center gap-1.5" : ROW}>
+    <div className={ROW}>
       <label htmlFor={id}>{label}</label>
-      <span className="relative inline-flex max-w-full items-center">
-        {icon !== undefined && (
-          <span className="pointer-events-none absolute left-2.5 z-10">{icon}</span>
-        )}
-        <select
-          id={id}
-          className={
-            inline
-              ? "cursor-pointer rounded-sm border-b border-line-strong bg-transparent font-semibold"
-              : `${FIELD} cursor-pointer ${icon === undefined ? "" : "pl-9"}`
-          }
-          value={value}
-          onChange={(event) => {
-            const chosen = options.find(([option]) => option === event.target.value);
-            if (chosen) onChange(chosen[0]);
-          }}
-        >
-          {groups.map(([heading, list]) => {
-            const items = list.map(([option, text]) => (
-              <option key={option} value={option}>
-                {text}
-              </option>
-            ));
-            return heading === "" ? (
-              items
-            ) : (
-              <optgroup key={heading} label={heading}>
-                {items}
-              </optgroup>
-            );
-          })}
-        </select>
-      </span>
+      <select
+        id={id}
+        className={`${FIELD} cursor-pointer`}
+        value={value}
+        onChange={(event) => {
+          const chosen = options.find(([option]) => option === event.target.value);
+          if (chosen) onChange(chosen[0]);
+        }}
+      >
+        {options.map(([option, text]) => (
+          <option key={option} value={option}>
+            {text}
+          </option>
+        ))}
+      </select>
     </div>
   );
 }
@@ -304,7 +236,7 @@ export function Segments<T extends string>({
 }) {
   const name = useId();
   return (
-    <div role="radiogroup" aria-labelledby={`${name}-label`} className="flex items-center gap-x-4">
+    <div role="radiogroup" aria-labelledby={`${name}-label`} className={hidden ? "flex" : ROW}>
       <span id={`${name}-label`} className={hidden ? "sr-only" : ""}>
         {label}
       </span>

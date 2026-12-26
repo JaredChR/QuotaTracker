@@ -139,6 +139,8 @@ export function useCommand(provider = ""): {
   error: string | undefined;
   code: ReturnType<typeof errorCode> | undefined;
   run: <T>(command: () => Promise<T>, done?: (value: T) => void) => void;
+  /** Forgets the error. */
+  clear: () => void;
 } {
   const { t } = useTranslation();
   const [busy, setBusy] = useState(false);
@@ -168,5 +170,8 @@ export function useCommand(provider = ""): {
     error:
       code && t(`error.${code}`, { provider: providerName(provider) ?? t("error.theProvider") }),
     run,
+    clear: () => {
+      setCode(undefined);
+    },
   };
 }

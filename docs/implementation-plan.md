@@ -93,12 +93,13 @@ History and Analytics, Smart Account Advisor, reset calendar, subscription costs
   - **12a Design (approved 2026-12-26):** principles, wireframes, sizes, bars, switch, and the new row, which only the gallery shows.
   - **12b No recommendations:** remove the advisor from the page, IPC, capabilities, isolation and Rust. ADR-0020
     replaces that part of ADR-0018. The saved rules stay in the database, unused, so no migration deletes data.
-  - **12c Quotas:** two pages; Overview and Accounts become one list in a fixed order.
-  - **12d Open account:** limits, history, subscription and management next to the list; no Insights page. An account
+  - **12c Quotas (done):** two pages; Overview and Accounts become one list in a fixed order.
+  - **12d Open account (done):** limits, history, subscription and management next to the list; no Insights page. An account
     without history never shows the history of another one.
-  - **12e Add account and Settings:** a dialog in two steps; settings by purpose; shorter texts in both languages.
-  - **12f Tray panel:** the same rows and order as Quotas.
-  - **12g Validation:** axe, keyboard, Narrator, high contrast, 100-200% scale, smallest window, packaged app, user guides.
+  - **12e Add account and Settings (done):** a dialog in two steps; settings by purpose; shorter texts in both languages.
+  - **12f Tray panel (done):** the same rows and order as Quotas.
+  - **12g Validation (2026-12-26):** axe and overflow in 71 views, real keys and focus, high contrast, 200% scale, smallest
+    window, packaged app and user guides. Pending: Narrator, which only a person can judge.
 - **Risks:** hiding a warning while removing text. Stale, incomplete, paused, failed and unknown always stay in sight.
 - **Accept:** two pages; one click to the analysis of an account; one percentage for each account in the list; nothing
   recommends; axe finds nothing at 1000 x 720 and at 420 x 480; no data is lost.

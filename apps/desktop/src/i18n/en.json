@@ -53,7 +53,7 @@
     "appearance": "Appearance",
     "theme": "Theme",
     "themes": {
-      "auto": "Same as Windows",
+      "auto": "System",
       "light": "Light",
       "dark": "Dark"
     },
@@ -65,9 +65,9 @@
     },
     "saved": "Saved",
     "failed": "This could not be saved. Nothing changed.",
-    "start": "Start",
     "autostart": "Start with Windows, only in the tray",
-    "data": "Data"
+    "data": "Data",
+    "general": "General"
   },
   "updates": {
     "title": "Updates",
@@ -75,7 +75,7 @@
     "yes": "Yes",
     "no": "No",
     "automatic": "Look for new versions once a day",
-    "privacy": "Argos only asks GitHub and sends nothing about your accounts. It never installs anything without your click.",
+    "privacy": "Argos only asks GitHub, without data of your accounts. Nothing is installed without your click.",
     "check": "Look now",
     "checking": "Looking…",
     "latest": "You have the latest version. Checked: {{date}}",
@@ -190,59 +190,50 @@
   },
   "manual": {
     "title": "Update values",
-    "help": "Copy what the page of the provider shows. Leave empty what it does not show. If it shows the used share, subtract it from 100.",
+    "help": "Leave empty what the provider does not show. If it shows the used share, subtract it from 100.",
     "left": "% left",
     "reset": "Resets on",
     "save": "Save values"
   },
   "add": {
     "cancel": "Cancel",
-    "back": "Other provider",
-    "chooseProvider": "Choose the provider",
-    "about": {
-      "opencode-go": "Automatic. 5-hour, weekly and monthly limits, with exact resets.",
-      "gemini-web": "Manual. Google offers no way to read these limits.",
-      "manual": "Manual. For any other account.",
-      "openai-codex": "Automatic. 5-hour and weekly limits, with exact resets. Needs the Codex CLI installed with npm.",
-      "anthropic-claude": "Automatic. 5-hour and weekly limits, with exact resets. Needs Claude Code, version 2.1.354 or newer.",
-      "github-copilot": "Automatic. Monthly credits. Needs the Copilot CLI installed with winget.",
-      "google-antigravity": "Automatic. Limits of each group of models. Needs the Antigravity CLI, version 1.6.1 or newer."
+    "close": "Close",
+    "back": "Choose another provider",
+    "automatic": "Automatic",
+    "manual": "Manual",
+    "nameOther": "Provider and account",
+    "how": "How it works",
+    "help": {
+      "anthropic-claude": "You need Claude Code 2.1.354 or newer, already signed in.",
+      "openai-codex": "You need the Codex CLI, installed with npm. The OpenAI page opens in your browser.",
+      "github-copilot": "You need the Copilot CLI, installed with winget. The GitHub page opens in your browser and asks for a code that Argos shows here.",
+      "google-antigravity": "You need the Antigravity CLI 1.6.1 or newer, already signed in.",
+      "opencode-go": "Create a key only for Argos at opencode.ai. Windows asks for it in its own window.",
+      "gemini-web": "Google shows these limits only in Gemini, under Settings, Usage limits.",
+      "manual": "For a provider that Argos cannot read yet."
     },
     "explain": {
-      "opencode-go": "Argos reads the 5-hour, weekly and monthly limits from the official address every few minutes. Create a key only for Argos in the OpenCode console (opencode.ai), so that you can revoke it on its own.",
-      "gemini-web": "Google shows these limits only in Gemini, under Settings, Usage limits. You type them here and Argos shows their age.",
-      "manual": "You type the values and Argos shows their age. Use it for a provider that Argos cannot read yet.",
-      "openai-codex": "Argos asks the official Codex CLI for the limits every 15 minutes or so. Each account has its own separate session, and your usual Codex session does not change.",
-      "anthropic-claude": "Argos runs the official command /usage of Claude Code every 15 minutes or so, with the session that you already have. It sends no prompt, spends no quota and never sees your session.",
-      "github-copilot": "Argos asks the official Copilot CLI for the credits every 15 minutes or so. It sends no prompt. The reset is on the first day of each month at 00:00 UTC, which is the rule of GitHub.",
-      "google-antigravity": "Argos runs the official command agy usage every 15 minutes or so, with the session that you already have. It sends no prompt."
+      "anthropic-claude": "Argos runs the official command /usage every 15 minutes or so. It sends no prompt, spends no quota and never sees your session. If you only use the desktop app, install Claude Code, open a terminal, type claude and sign in once.",
+      "openai-codex": "Argos asks the official CLI for the limits every 15 minutes or so. Each account has its own session, which the CLI keeps in Windows Credential Manager. Your usual Codex session does not change, and Argos never sees your password or your tokens.",
+      "github-copilot": "Argos asks the official CLI for the credits every 15 minutes or so, without any prompt. The reset is on the first day of each month at 00:00 UTC, which is the rule of GitHub. Check that the browser has the account that you want.",
+      "google-antigravity": "Argos runs the official command agy usage every 15 minutes or so. It sends no prompt, and does not sign in or out.",
+      "opencode-go": "Argos checks the key with OpenCode before saving it in Windows, and it never passes through this screen. Then it reads the limits from the official address every few minutes. With its own key, you can revoke it at any time."
     },
-    "name": "Name to recognise it",
-    "nameOther": "Provider and account",
-    "waiting": "Waiting for the Windows window…",
-    "save": "Add account",
     "notice": {
       "anthropic-claude": "About the terms: Anthropic restricts automated access to its services and does not mention this command. Argos only runs Claude Code, without changes and with your session, but Anthropic could see it differently. You can pause the account at any time.",
       "openai-codex": "About the terms: OpenAI lets local or open source apps that already use this access continue, and does not allow it for commercial services. It does not clearly mention new apps such as Argos. Argos only reads your limits.",
       "github-copilot": "The Copilot CLI asks GitHub for broad permissions, which include your repositories and gists. Argos cannot reduce them. The CLI keeps the session in Windows Credential Manager and Argos never sees it.",
       "google-antigravity": "About the terms: Google allows other programs to run its CLI without changes, and forbids using its session outside it. Argos only runs the CLI. The terms do not mention this command, so Google could see it differently."
     },
-    "help": {
-      "opencode-go": "Windows will ask for the key in its own window. Argos checks it with OpenCode before saving it, and it never passes through this screen.",
-      "openai-codex": "The OpenAI page opens in your browser. The Codex CLI keeps the session in Windows Credential Manager; Argos never sees your password or your tokens.",
-      "anthropic-claude": "You need to be signed in to Claude Code already. If you only use the desktop app, install Claude Code, open a terminal, type claude and sign in once.",
-      "github-copilot": "The GitHub page opens in your browser and asks for a code that Argos shows here. Check that the browser has the account that you want.",
-      "google-antigravity": "You need to be signed in to Antigravity already. Argos does not sign in or out."
-    },
+    "waiting": "Waiting for the Windows window…",
+    "connecting": "Connecting…",
     "connect": {
       "key": "Enter key",
-      "browser": "Sign in with the browser",
+      "browser": "Connect",
       "existing": "Add account"
-    },
-    "connecting": "Connecting…"
+    }
   },
   "delete": {
-    "title": "Delete account",
     "action": "Delete account…",
     "question": "Delete {{name}}? This cannot be undone.",
     "cancel": "Cancel",
@@ -312,12 +303,12 @@
     "notify": "Windows notifications",
     "notifyHelp": "Quotas shows the alerts even without them.",
     "percent": "{{percent}}%",
-    "resets": "When a limit that was almost used up starts again",
-    "problems": "When a session ends or an account keeps failing",
+    "resets": "Tell me when a low limit starts again",
+    "problems": "Tell me when an account fails",
     "quiet": "Quiet hours",
     "from": "From",
     "to": "To",
-    "left": "Tell me when a limit has this left",
+    "left": "Tell me when a limit has left",
     "nothing": "Nothing",
     "less": "Show less",
     "all": "Show all {{count}}"
