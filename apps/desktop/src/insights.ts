@@ -1,7 +1,4 @@
-import type { AccountView } from "./generated/AccountView";
 import type { DayView } from "./generated/DayView";
-import type { LimitView } from "./generated/LimitView";
-import type { QuotaView } from "./generated/QuotaView";
 import type { SubscriptionView } from "./generated/SubscriptionView";
 
 const DAY = 24 * 60 * 60_000;
@@ -76,40 +73,6 @@ export function nextRenewal(
   return on(steps);
 }
 
-export interface Event {
-  at: number;
-  account: AccountView;
-  /** `null` for a renewal. */
-  quota: QuotaView | null;
-}
-
-/** Known resets and renewals of the next month, by local day. Later resets are not predicted. */
-export function calendar(
-  accounts: AccountView[],
-  plans: Map<string, SubscriptionView>,
-  now: number,
-): [number, Event[]][] {
-  const events: Event[] = accounts.flatMap((account) => {
-    const plan = plans.get(account.id);
-    const renewal = plan === undefined ? null : nextRenewal(plan, now);
-    return [
-      ...account.windows.flatMap((quota) =>
-        quota.reset !== null && quota.reset.at > now
-          ? [{ at: quota.reset.at, account, quota }]
-          : [],
-      ),
-      ...(renewal === null ? [] : [{ at: renewal, account, quota: null }]),
-    ];
-  });
-  const days = new Map<number, Event[]>();
-  for (const event of events.sort((a, b) => a.at - b.at)) {
-    if (event.at > now + 31 * DAY) continue;
-    const day = new Date(event.at).setHours(0, 0, 0, 0);
-    days.set(day, [...(days.get(day) ?? []), event]);
-  }
-  return [...days];
-}
-
 export interface Spending {
   currency: string;
   /** In the smallest unit of the currency. */
@@ -126,18 +89,6 @@ export function spendingOf(plans: SubscriptionView[]): Spending[] {
     totals.set(currency, (totals.get(currency) ?? 0) + yearly);
   }
   return [...totals].map(([currency, yearly]) => ({ currency, yearly, monthly: yearly / 12 }));
-}
-
-/** Highest use of the longest limit of an account, which says how much of the plan is really used. */
-export function planUse(limits: LimitView[]): LimitView | undefined {
-  const length = ({ name }: LimitView) => {
-    if (name.kind === "monthly") return 43_200;
-    if (name.kind === "weekly") return 10_080;
-    return name.kind === "rolling" ? name.minutes : 0;
-  };
-  return limits
-    .filter(({ peak }) => peak !== null)
-    .sort((a, b) => length(b) - length(a) || (b.peak ?? 0) - (a.peak ?? 0))[0];
 }
 
 const digitsOf = (currency: string) =>

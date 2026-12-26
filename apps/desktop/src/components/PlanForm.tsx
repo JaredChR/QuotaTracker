@@ -3,10 +3,10 @@ import { useTranslation } from "react-i18next";
 
 import type { PlanView } from "../generated/PlanView";
 import type { SubscriptionView } from "../generated/SubscriptionView";
-import { formatMoney, parsePrice, priceText } from "../insights";
+import { formatMoney, nextRenewal, parsePrice, priceText } from "../insights";
 import { listPlans, setSubscription } from "../ipc";
 import { useCommand } from "../overview";
-import { Button, Choice, Field, FIELD, FormError, Section, Status } from "./ui";
+import { Button, Choice, Field, FIELD, Fold, FormError, Status } from "./ui";
 
 const KINDS = ["paid", "free", "student"] as const;
 const BILLINGS = ["monthly", "yearly"] as const;
@@ -20,7 +20,7 @@ const EMPTY: SubscriptionView = {
 };
 
 /** What only the user knows about an account: its plan. */
-export function PlanSection({ id }: { id: string }) {
+export function PlanFold({ id, now }: { id: string; now: number }) {
   const { t } = useTranslation();
   const [plan, setPlan] = useState<PlanView>();
   useEffect(() => {
@@ -37,14 +37,22 @@ export function PlanSection({ id }: { id: string }) {
   }, [id]);
   if (plan === undefined) return null;
   return (
-    <Section title={t("plan.title")}>
-      <Plan id={id} subscription={plan.subscription} />
-    </Section>
+    <Fold title={t("plan.title")}>
+      <Plan id={id} subscription={plan.subscription} now={now} />
+    </Fold>
   );
 }
 
 /** What is stored, in one line. The form only appears to change it. */
-function Plan({ id, subscription }: { id: string; subscription: SubscriptionView | null }) {
+function Plan({
+  id,
+  subscription,
+  now,
+}: {
+  id: string;
+  subscription: SubscriptionView | null;
+  now: number;
+}) {
   const { t, i18n } = useTranslation();
   const [stored, setStored] = useState(subscription);
   const [editing, setEditing] = useState(false);
@@ -64,6 +72,8 @@ function Plan({ id, subscription }: { id: string; subscription: SubscriptionView
     t(`plan.each.${stored.billing}`, {
       price: formatMoney(stored.priceMinor, stored.currency, i18n.language),
     });
+  const renewal = stored === null ? null : nextRenewal(stored, now);
+  const date = new Intl.DateTimeFormat(i18n.language, { day: "numeric", month: "short" });
   return (
     <div ref={box}>
       {editing ? (
@@ -81,7 +91,14 @@ function Plan({ id, subscription }: { id: string; subscription: SubscriptionView
           <p className={`mr-auto ${stored === null ? "text-muted" : ""}`}>
             {stored === null
               ? t("plan.none")
-              : [stored.plan, t(`plan.kinds.${stored.kind}`), price].filter(Boolean).join(", ")}
+              : [
+                  stored.plan,
+                  t(`plan.kinds.${stored.kind}`),
+                  price,
+                  renewal !== null && t("plan.renews", { date: date.format(renewal) }),
+                ]
+                  .filter(Boolean)
+                  .join(", ")}
           </p>
           <Status
             text={

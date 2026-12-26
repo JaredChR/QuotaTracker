@@ -3,8 +3,8 @@ import {
   Calculator,
   Clock,
   HardDrive,
+  Pause,
   PencilLine,
-  RotateCcw,
   TriangleAlert,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -14,7 +14,7 @@ import type { FreshnessView } from "../generated/FreshnessView";
 import type { QuotaView } from "../generated/QuotaView";
 import type { SourceView } from "../generated/SourceView";
 import type { WindowName } from "../generated/WindowName";
-import { type Level, levelOf, problemOf, providerName } from "../model";
+import { type Level, decidingWindow, levelOf, problemOf, providerName } from "../model";
 import { formatDuration, formatMoment } from "../time";
 import { ProviderLogo } from "./ProviderLogo";
 
@@ -33,17 +33,7 @@ const FILL: Record<Exclude<Level, "unknown">, string> = {
 };
 
 /** The bar shows what is left, as the text does. It is decoration: `QuotaText` always says the same in words. */
-export function QuotaBar({
-  left,
-  decides = true,
-  quiet = false,
-}: {
-  left: number | null;
-  /** Without it, another limit stops the account first, and this one only shows a colour to warn. */
-  decides?: boolean;
-  /** It cannot be used anyway, so it never shows a colour. */
-  quiet?: boolean;
-}) {
+export function QuotaBar({ left }: { left: number | null }) {
   const level = levelOf(left);
   if (left === null || level === "unknown")
     return <div aria-hidden="true" className="quota-unknown-bar h-1.5 rounded-full" />;
@@ -51,7 +41,7 @@ export function QuotaBar({
   return (
     <div aria-hidden="true" className="quota-bar h-1.5 overflow-hidden rounded-full bg-raised">
       <div
-        className={`quota-fill h-full ${width > 0 ? "min-w-0.5" : ""} ${quiet || (!decides && level === "ok") ? "bg-line-strong" : FILL[level]}`}
+        className={`quota-fill h-full ${width > 0 ? "min-w-0.5" : ""} ${FILL[level]}`}
         style={{ width: `${String(width)}%` }}
       />
     </div>
@@ -82,13 +72,11 @@ const LINE = "min-h-6.5 leading-6.5 whitespace-nowrap";
 /** Rounds down, so that the text never promises more than there is, and 0 is only for "used up". */
 export function QuotaText({
   left,
-  size,
-  quiet = false,
+  large = false,
 }: {
   left: number | null;
-  /** In a table: the number that decides is large, and the others are only a number. */
-  size?: "large" | "small";
-  quiet?: boolean;
+  /** In a list the number stands out, and the word next to it is small. */
+  large?: boolean;
 }) {
   const { t } = useTranslation();
   const level = levelOf(left);
@@ -97,22 +85,13 @@ export function QuotaText({
   if (level === "exhausted")
     return <span className={`${LINE} font-semibold text-exhausted`}>{t("quota.exhausted")}</span>;
   const text = left < 1 ? t("quota.almostNone") : t("quota.left", { percent: Math.floor(left) });
-  if (size === undefined)
-    return <span className={`${LINE} font-semibold ${TEXT[level]}`}>{text}</span>;
+  if (!large) return <span className={`${LINE} font-semibold ${TEXT[level]}`}>{text}</span>;
   const [number, ...words] = text.split(" ");
   return (
-    <span className={`${LINE} ${quiet || level === "ok" ? "" : TEXT[level]}`}>
+    <span className={`${LINE} ${TEXT[level]}`}>
       <span aria-hidden="true">
-        {size === "large" ? (
-          <>
-            <span className="font-display text-quota leading-7 font-semibold">{number}</span>
-            <span className="text-xs">{` ${words.join(" ")}`}</span>
-          </>
-        ) : (
-          <span className={`leading-7 ${quiet || level === "ok" ? "text-muted" : ""}`}>
-            {number}
-          </span>
-        )}
+        <span className="font-display text-quota leading-7 font-semibold">{number}</span>
+        <span className="text-xs">{` ${words.join(" ")}`}</span>
       </span>
       <span className="sr-only">{text}</span>
     </span>
@@ -131,23 +110,6 @@ export function useLimitName(): (limit: Pick<QuotaView, "name" | "group">) => st
           : t(`table.${name.kind}`);
     return group === null ? limit : `${limit} (${group})`;
   };
-}
-
-/** When a used up account can be used again. */
-export function BackAt({ account, now }: { account: AccountView; now: number }) {
-  const { t, i18n } = useTranslation();
-  const at = account.summary.resetsAt;
-  if (levelOf(account.summary.left) !== "exhausted" || at === null || at <= now) return null;
-  return (
-    <p>
-      <span className="inline-block font-semibold text-text">
-        {t("overview.back", { duration: formatDuration(at - now, i18n.language) })}
-      </span>{" "}
-      <span className="inline-block text-muted first-letter:uppercase">
-        {formatMoment(at, now, i18n.language)}
-      </span>
-    </p>
-  );
 }
 
 export function useWindowName(): (name: WindowName) => string {
@@ -169,39 +131,30 @@ export function useWindowName(): (name: WindowName) => string {
 export function ResetCountdown({
   quota,
   now,
-  short,
 }: {
   quota: Pick<QuotaView, "reset" | "notStarted">;
   now: number;
-  /** An icon instead of the words, which screen readers still read, and the time left or the moment. */
-  short?: "time" | "moment";
 }) {
   const { t, i18n } = useTranslation();
   const { reset, notStarted } = quota;
   if (reset === null) return t(notStarted ? "reset.notStarted" : "reset.unknown");
   if (reset.at <= now) return t("reset.passed");
-  const duration = formatDuration(reset.at - now, i18n.language);
-  const moment = formatMoment(reset.at, now, i18n.language);
-  const near = formatMoment(reset.at, now, i18n.language, true);
-  const text = t(reset.approximate ? "reset.about" : "reset.in", { duration });
   return (
-    <time dateTime={new Date(reset.at).toISOString()} title={moment}>
-      {short === undefined ? (
-        text
-      ) : (
-        <>
-          <span aria-hidden="true" className="flex items-center gap-1 whitespace-nowrap">
-            <RotateCcw size={11} className={short === "moment" ? "max-sm:hidden" : ""} />
-            {short === "moment" ? near : reset.approximate ? `~${duration}` : duration}
-          </span>
-          <span className="sr-only">{text}</span>
-        </>
-      )}
+    <time
+      dateTime={new Date(reset.at).toISOString()}
+      title={formatMoment(reset.at, now, i18n.language)}
+    >
+      {t(reset.approximate ? "reset.about" : "reset.in", {
+        duration: formatDuration(reset.at - now, i18n.language),
+      })}
     </time>
   );
 }
 
-/** In a list the heading already says "resets", so only the time left is shown, or the moment for a used up limit. */
+/**
+ * The reset in a list, inside a container. A wide list has a heading that says "resets", so only the time left is
+ * shown, or the moment for a used up limit. Without the heading, and for screen readers, it is a full sentence.
+ */
 export function ResetCell({ quota, now }: { quota: QuotaView; now: number }) {
   const { t, i18n } = useTranslation();
   const { reset, left } = quota;
@@ -212,18 +165,19 @@ export function ResetCell({ quota, now }: { quota: QuotaView; now: number }) {
       </span>
     );
   const duration = formatDuration(reset.at - now, i18n.language);
+  const moment = formatMoment(reset.at, now, i18n.language, true);
   const kind = reset.approximate ? "about" : "in";
   return (
     <time
       dateTime={new Date(reset.at).toISOString()}
       title={formatMoment(reset.at, now, i18n.language)}
     >
-      <span aria-hidden="true" className="inline-block first-letter:uppercase">
-        {left === 0
-          ? formatMoment(reset.at, now, i18n.language, true)
-          : t(`list.${kind}`, { duration })}
+      <span aria-hidden="true" className="inline-block first-letter:uppercase @max-2xl:hidden">
+        {left === 0 ? moment : t(`list.${kind}`, { duration })}
       </span>
-      <span className="sr-only">{t(`reset.${kind}`, { duration })}</span>
+      <span className="inline-block first-letter:uppercase @2xl:sr-only">
+        {left === 0 ? t("list.back", { moment }) : t(`reset.${kind}`, { duration })}
+      </span>
     </time>
   );
 }
@@ -247,7 +201,7 @@ export function FreshnessBadge({
   const age = formatDuration(elapsed, i18n.language);
   if (freshness === "stale")
     return (
-      <span className="flex items-center justify-end gap-1.5 text-warn md:whitespace-nowrap">
+      <span className="flex items-center gap-1.5 text-warn">
         <Clock aria-hidden="true" size={14} />
         <span className="inline-block first-letter:uppercase">{t("fresh.stale", { age })}</span>
       </span>
@@ -300,43 +254,70 @@ export function AccountNote({ account, now }: { account: AccountView; now: numbe
   );
 }
 
-/** The limits of one account, large enough to be the first thing on its page. */
-export function AccountLimits({ account, now }: { account: AccountView; now: number }) {
+/** What is out of the ordinary in a row, and nothing when all is well. */
+export function RowNotes({ account, now }: { account: AccountView; now: number }) {
   const { t } = useTranslation();
-  const nameOf = useLimitName();
+  const { freshness, source } = account;
   return (
-    <div className="flex flex-col gap-4 border-t border-line pt-6">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted empty:hidden">
       <SyncProblemText account={account} />
-      <div className="text-sm empty:hidden">
-        <BackAt account={account} now={now} />
-      </div>
-      {account.windows.length > 0 ? (
-        <ul className="flex flex-col">
-          {account.windows.map((quota) => (
-            <li
-              key={quota.id}
-              className="flex flex-col gap-2.5 border-line py-4 first:pt-0 last:pb-0 not-first:border-t"
-            >
-              <div className="flex flex-wrap items-end justify-between gap-x-4">
-                <div>
-                  <p className="text-sm font-semibold">{nameOf(quota)}</p>
-                  <p className="text-muted">
-                    <span className="inline-block first-letter:uppercase">
-                      {quota.left !== null && <ResetCountdown quota={quota} now={now} />}
-                    </span>
-                  </p>
-                </div>
-                <span className="font-display text-[26px] leading-tight">
-                  <QuotaText left={quota.left} />
-                </span>
-              </div>
-              <QuotaBar left={quota.left} />
-            </li>
-          ))}
-        </ul>
-      ) : (
-        account.error === null && <p className="max-w-prose text-muted">{t("account.noData")}</p>
+      {freshness !== "fresh" && (
+        <span className="inline-block first-letter:uppercase">
+          <FreshnessBadge freshness={freshness} observedAt={account.observedAt} now={now} />
+        </span>
+      )}
+      {source !== "official" && <SourceBadge source={source} />}
+      {account.paused && (
+        <span className="flex items-center gap-1.5">
+          <Pause aria-hidden="true" size={14} />
+          {t("account.paused")}
+        </span>
       )}
     </div>
+  );
+}
+
+/** The short name of the limit that stops an account first, and whether some other limit is unknown. */
+export function DecidingLimit({ account }: { account: AccountView }) {
+  const { t } = useTranslation();
+  const nameOf = useWindowName();
+  const quota = decidingWindow(account);
+  if (quota === undefined) return null;
+  const name = [quota.group, nameOf(quota.name)].filter(Boolean).join(", ");
+  return account.summary.incomplete ? t("list.incomplete", { name }) : name;
+}
+
+/** The limits of one account, large enough to be the first thing that is seen. */
+export function AccountLimits({ account, now }: { account: AccountView; now: number }) {
+  const { t, i18n } = useTranslation();
+  const nameOf = useLimitName();
+  if (account.windows.length === 0)
+    return account.error === null && <p className="text-muted">{t("account.noData")}</p>;
+  return (
+    <ul className="flex flex-col gap-5">
+      {account.windows.map((quota) => (
+        <li key={quota.id} className="flex flex-col gap-2">
+          <div className="flex flex-wrap items-end justify-between gap-x-4">
+            <div className="min-w-0">
+              <h2 className="font-semibold">{nameOf(quota)}</h2>
+              {quota.left !== null && (
+                <p className="text-xs text-muted">
+                  <span className="inline-block first-letter:uppercase">
+                    <ResetCountdown quota={quota} now={now} />
+                  </span>
+                  {quota.reset !== null &&
+                    quota.reset.at > now &&
+                    `, ${formatMoment(quota.reset.at, now, i18n.language)}`}
+                </p>
+              )}
+            </div>
+            <span className="font-display text-[26px] leading-tight">
+              <QuotaText left={quota.left} />
+            </span>
+          </div>
+          <QuotaBar left={quota.left} />
+        </li>
+      ))}
+    </ul>
   );
 }

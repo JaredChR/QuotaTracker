@@ -1,26 +1,12 @@
-import { cleanup, render, screen, within } from "@testing-library/react";
-import axe from "axe-core";
+import { cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { SAMPLE } from "../../dev/sample";
 import { initI18n } from "../i18n";
 import { levelOf } from "../model";
-import { AccountTable } from "./AccountTable";
 import { QuotaBar, QuotaText } from "./quota";
-
-const NOW = new Date(2026, 11, 21, 12, 0).getTime();
 
 beforeEach(() => initI18n("en"));
 afterEach(cleanup);
-
-const renderAll = () =>
-  render(
-    <main>
-      <AccountTable accounts={SAMPLE(NOW)} now={NOW} onOpen={() => undefined} />
-    </main>,
-  );
-const row = (name: string) =>
-  within(screen.getByRole("button", { name }).closest("tr") ?? document.body);
 
 describe("quota", () => {
   it("has a level for every limit", () => {
@@ -59,49 +45,5 @@ describe("quota", () => {
     rerender(<QuotaBar left={null} />);
     expect(fill()).toBeNull();
     expect(container.querySelector(".quota-unknown-bar")).not.toBeNull();
-  });
-
-  it("explains each state in words", () => {
-    renderAll();
-    expect(row("Personal").getByText("resets in 2 hr 14 min")).toBeDefined();
-    expect(row("Study").getByText("Used up")).toBeDefined();
-    expect(row("Main").getByText("not started")).toBeDefined();
-    expect(row("Main").getAllByText("just now")).toBeDefined();
-    expect(row("Claude Pro").getAllByText("stale, 3 hr ago")).toBeDefined();
-    expect(row("After a reset").getAllByText("reset, waiting for sync")).toBeDefined();
-    expect(row("Google").getAllByText("never synced")).toBeDefined();
-    expect(row("Google").queryByText(/%/)).toBeNull();
-    const manual = row("Gemini web, an account with a very long name to see how it wraps");
-    expect(manual.getAllByText("Manual")).toBeDefined();
-    expect(manual.getByText("resets in about 4 days")).toBeDefined();
-  });
-
-  it("has an eye for each account and keeps equal limits in one column", () => {
-    renderAll();
-    const eyes = screen.getAllByRole("img").map((eye) => eye.getAttribute("aria-label"));
-    const [open, low, used, unknown] = [
-      "Has quota left",
-      "Running low",
-      "Used up, it cannot be used yet",
-      "Nobody knows what is left",
-    ];
-    expect(eyes).toEqual([unknown, open, open, used, open, unknown, low, low, open]);
-    // The moment, because a used up limit is about when it comes back.
-    expect(row("Study").getByText(/^today \d/)).toBeDefined();
-    const cells = (name: string) =>
-      [...(screen.getByRole("button", { name }).closest("tr")?.cells ?? [])].map(
-        ({ textContent }) => textContent,
-      );
-    expect(cells("University").slice(1, 3)).toEqual([
-      "\u2013does not have this limit",
-      "\u2013does not have this limit",
-    ]);
-    expect(cells("University")[3]).toContain("64% left");
-  });
-
-  it("has no detectable accessibility problems", async () => {
-    const { container } = renderAll();
-    const result = await axe.run(container, { rules: { "color-contrast": { enabled: false } } });
-    expect(result.violations).toEqual([]);
   });
 });

@@ -1,19 +1,10 @@
-import { ChevronRight, Pause } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import type { AccountView } from "../generated/AccountView";
 import { byProvider, decidingWindow, statusOf } from "../model";
 import { ProviderLogo } from "./ProviderLogo";
-import {
-  FreshnessBadge,
-  QuotaBar,
-  QuotaText,
-  ResetCell,
-  SourceBadge,
-  SyncProblemText,
-  useProviderName,
-  useWindowName,
-} from "./quota";
+import { DecidingLimit, QuotaBar, QuotaText, ResetCell, RowNotes, useProviderName } from "./quota";
 import { WHOLE_ROW } from "./ui";
 
 interface Props {
@@ -70,12 +61,8 @@ function Row({
 }) {
   const { t } = useTranslation();
   const providerOf = useProviderName();
-  const nameOf = useWindowName();
-  const { summary, freshness } = account;
+  const { summary } = account;
   const quota = decidingWindow(account);
-  const limit =
-    quota &&
-    [quota.group, nameOf(quota.name)].filter((part) => part !== null && part !== "").join(", ");
   return (
     <li
       className={`relative ${GRID} items-center border-b border-line py-3.5 focus-within:bg-card hover:bg-card ${selected ? "bg-card" : ""}`}
@@ -88,6 +75,7 @@ function Row({
           <button
             type="button"
             title={t(`status.${statusOf(summary.left)}`)}
+            data-account={account.id}
             aria-current={selected ? "true" : undefined}
             className={`line-clamp-2 text-left text-name leading-snug font-semibold break-words ${WHOLE_ROW}`}
             onClick={() => {
@@ -97,32 +85,15 @@ function Row({
             {account.alias}
           </button>
           <span className="text-xs text-muted">{providerOf(account.provider)}</span>
-          {/* Only what is out of the ordinary. */}
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted empty:hidden">
-            <SyncProblemText account={account} />
-            {freshness !== "fresh" && (
-              <span className="inline-block first-letter:uppercase">
-                <FreshnessBadge freshness={freshness} observedAt={account.observedAt} now={now} />
-              </span>
-            )}
-            {account.source !== "official" && <SourceBadge source={account.source} />}
-            {account.paused && (
-              <span className="flex items-center gap-1.5">
-                <Pause aria-hidden="true" size={14} />
-                {t("account.paused")}
-              </span>
-            )}
-          </div>
+          <RowNotes account={account} now={now} />
         </div>
       </div>
       <div className="flex min-w-0 flex-col gap-1.5">
         <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-          <QuotaText left={summary.left} size="large" />
-          {limit !== undefined && (
-            <span className="text-xs text-muted">
-              {summary.incomplete ? t("overview.incomplete", { name: limit }) : limit}
-            </span>
-          )}
+          <QuotaText left={summary.left} large />
+          <span className="text-xs text-muted">
+            <DecidingLimit account={account} />
+          </span>
         </div>
         <QuotaBar left={summary.left} />
       </div>

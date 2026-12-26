@@ -1,16 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { SAMPLE } from "../dev/sample";
-import type { LimitView } from "./generated/LimitView";
 import type { SubscriptionView } from "./generated/SubscriptionView";
 import {
   bucketsOf,
   withoutEmptyStart,
-  calendar,
   formatMoney,
   nextRenewal,
   parsePrice,
-  planUse,
   priceText,
   spendingOf,
 } from "./insights";
@@ -85,25 +81,6 @@ describe("nextRenewal", () => {
   });
 });
 
-describe("calendar", () => {
-  it("has known resets and renewals in order, and no reset that passed", () => {
-    const now = Date.now();
-    const accounts = SAMPLE(now);
-    const first = accounts[0]?.id ?? "";
-    const tomorrow = new Date(now + 24 * 3_600_000);
-    const text = [tomorrow.getFullYear(), tomorrow.getMonth() + 1, tomorrow.getDate()]
-      .map((n) => String(n).padStart(2, "0"))
-      .join("-");
-    const days = calendar(accounts, new Map([[first, plan({ renewsOn: text })]]), now);
-    const events = days.flatMap(([, list]) => list);
-    expect(events.filter(({ quota }) => quota === null)).toHaveLength(1);
-    expect(events.length).toBeGreaterThan(3);
-    const times = events.map(({ at }) => at);
-    expect(times).toEqual([...times].sort((a, b) => a - b));
-    expect(days.every(([start]) => new Date(start).getHours() === 0)).toBe(true);
-  });
-});
-
 describe("money", () => {
   it("never adds two currencies", () => {
     const spending = spendingOf([
@@ -135,20 +112,4 @@ describe("money", () => {
     expect(priceText(1999, "USD")).toBe("19.99");
     expect(formatMoney(300, "JPY", "en")).toBe("¥300");
   });
-});
-
-it("measures a plan with its longest limit", () => {
-  const limit = (name: LimitView["name"], peak: number | null): LimitView => ({
-    account: "a",
-    window: name.kind,
-    name,
-    group: null,
-    peak,
-    exhausted: 0,
-    projection: { kind: "unknown" },
-  });
-  const hours = limit({ kind: "rolling", minutes: 300 }, 100);
-  expect(planUse([hours, limit({ kind: "weekly" }, 30)])?.peak).toBe(30);
-  expect(planUse([hours, limit({ kind: "weekly" }, null)])?.peak).toBe(100);
-  expect(planUse([])).toBeUndefined();
 });

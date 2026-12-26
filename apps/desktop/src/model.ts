@@ -1,7 +1,6 @@
 import type { AccountView } from "./generated/AccountView";
 import type { QuotaView } from "./generated/QuotaView";
 import type { SyncProblem } from "./generated/SyncProblem";
-import type { WindowName } from "./generated/WindowName";
 
 export type Level = "ok" | "warn" | "critical" | "exhausted" | "unknown";
 
@@ -77,23 +76,4 @@ export function byProvider(accounts: AccountView[]): AccountView[] {
   return [...accounts].sort(
     (a, b) => place(a) - place(b) || a.alias.localeCompare(b.alias) || (a.id < b.id ? -1 : 1),
   );
-}
-
-interface LimitColumn {
-  kind: WindowName["kind"];
-  /** The length that every limit of the column has, if it is the same. */
-  minutes: number | undefined;
-  of: (account: AccountView) => QuotaView[];
-}
-
-/** The kinds of limit that some account has, shortest first. */
-export function limitColumns(accounts: AccountView[]): LimitColumn[] {
-  return (["rolling", "weekly", "monthly", "other"] as const).flatMap((kind) => {
-    const of = (account: AccountView) =>
-      shownWindows(account).filter(({ name }) => name.kind === kind);
-    const names = accounts.flatMap(of).map(({ name }) => name);
-    if (names.length === 0) return [];
-    const lengths = new Set(names.map((name) => (name.kind === "rolling" ? name.minutes : 0)));
-    return [{ kind, minutes: lengths.size === 1 ? [...lengths][0] : undefined, of }];
-  });
 }

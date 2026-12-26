@@ -1,4 +1,4 @@
-import { ArrowLeft, Check, CircleAlert } from "lucide-react";
+import { ArrowLeft, Check, ChevronRight, CircleAlert } from "lucide-react";
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 import { useEffect, useId, useState } from "react";
 
@@ -131,6 +131,29 @@ export function Section({
       </div>
       <div className="flex min-w-0 flex-col gap-3.5">{children}</div>
     </section>
+  );
+}
+
+/** A part of an open account that is always in sight. */
+export function Part({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="flex min-w-0 flex-col gap-3.5 border-t border-line pt-4 pb-4">
+      <h2 className="font-display text-base leading-snug font-semibold">{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+/** A part that is rarely needed, closed until it is asked for. */
+export function Fold({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <details className="group border-t border-line">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-muted hover:text-text group-open:text-text">
+        <ChevronRight aria-hidden="true" size={15} className="shrink-0 group-open:rotate-90" />
+        <h2 className="font-medium">{title}</h2>
+      </summary>
+      <div className="flex min-w-0 flex-col gap-3.5 pt-1 pb-5">{children}</div>
+    </details>
   );
 }
 

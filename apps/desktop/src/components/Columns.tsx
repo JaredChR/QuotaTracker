@@ -65,8 +65,10 @@ export function Columns({
   const shown = columns[at];
   return (
     <figure className="flex min-w-0 flex-col">
-      <figcaption className="flex min-h-9 flex-wrap items-center justify-between gap-x-3 gap-y-2">
-        <span className="font-semibold">{title}</span>
+      <figcaption
+        className={`flex flex-wrap items-center justify-between gap-x-3 gap-y-2 ${action === undefined ? "" : "min-h-9"}`}
+      >
+        <span className={action === undefined ? "sr-only" : ""}>{title}</span>
         {action}
       </figcaption>
       <p className="mt-1 flex flex-wrap items-baseline gap-x-2">

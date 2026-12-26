@@ -1,43 +1,45 @@
-import { RefreshCw } from "lucide-react";
+import { RefreshCw, X } from "lucide-react";
 import type { ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { Button, Field, FIELD, FormError, PageTitle, Section, Status } from "../components/ui";
-import { ManualForm } from "../components/ManualForm";
-import { PlanSection } from "../components/PlanForm";
-import { ProviderLogo } from "../components/ProviderLogo";
-import { AccountLimits, AccountNote, SourceBadge } from "../components/quota";
-import { WaitingForBrowser } from "../components/SignIn";
-import { Tool } from "../components/Tool";
 import type { AccountView } from "../generated/AccountView";
 import { deleteAccount, recordManual, replaceKey, signInAgain, updateAccount } from "../ipc";
 import { automatic, connectionOf } from "../model";
 import { useCommand } from "../overview";
-import { limitsOf } from "./AddAccountPage";
+import { limitsOf } from "../pages/AddAccountPage";
+import { AccountHistory } from "./AccountHistory";
+import { ManualForm } from "./ManualForm";
+import { PlanFold } from "./PlanForm";
+import { ProviderLogo } from "./ProviderLogo";
+import { AccountLimits, AccountNote, SourceBadge, SyncProblemText } from "./quota";
+import { WaitingForBrowser } from "./SignIn";
+import { ToolChanged, useTool } from "./Tool";
+import { Button, Field, FIELD, Fold, FormError, Status, Switch } from "./ui";
 
 interface Props {
   account: AccountView;
   now: number;
   syncing: boolean;
-  /** How the last sync ended. */
+  /** How the last sync of this account ended. */
   status: ReactNode;
   onSync: (id: string) => void;
-  onHistory: () => void;
-  onBack: () => void;
+  onClose: () => void;
+  onDeleted: () => void;
 }
 
-export function AccountPage({ account, now, syncing, status, onSync, onHistory, onBack }: Props) {
+/** One account next to the list: every limit, then its history, then what is rarely needed. */
+export function AccountPanel({ account, now, syncing, status, onSync, onClose, onDeleted }: Props) {
   const { t } = useTranslation();
-  const command = useCommand();
   const connection = useCommand(account.provider);
   const kind = connectionOf(account.provider);
   const browser = kind === "browser";
+  const tool = useTool(browser || kind === "existing" ? account.provider : undefined);
   const { id, alias, paused, manual } = account;
   // It is the first thing to do when the connection ended, and a rare one otherwise.
   const ended = account.error === "auth_expired";
   const connect = (browser || kind === "key") && (
-    <div className="flex flex-col items-start gap-3.5">
+    <div className="flex flex-col items-start gap-3">
       <Button
         look={ended ? "primary" : undefined}
         disabled={connection.busy}
@@ -52,63 +54,103 @@ export function AccountPage({ account, now, syncing, status, onSync, onHistory, 
     </div>
   );
   return (
-    <>
-      <PageTitle
-        title={alias}
-        logo={<ProviderLogo provider={account.provider} />}
-        note={<AccountNote account={account} now={now} />}
-        back={{ label: t("account.back"), run: onBack }}
-      >
-        {status}
-        {account.windows.length > 0 && <Button onClick={onHistory}>{t("account.history")}</Button>}
+    <aside
+      aria-labelledby="account-title"
+      className="w-105 shrink-0 scroll-pt-24 overflow-y-auto border-l border-line px-6 pb-8 [scrollbar-gutter:stable] max-[859px]:w-full max-[859px]:border-l-0"
+    >
+      <header className="sticky top-0 z-20 -mx-6 flex items-start gap-3 bg-bg px-6 pt-5 pb-3">
+        <span className="mt-1">
+          <ProviderLogo provider={account.provider} />
+        </span>
+        <div className="min-w-0 flex-1">
+          <h1
+            id="account-title"
+            tabIndex={-1}
+            className="line-clamp-3 font-display text-quota leading-7 font-semibold break-words"
+          >
+            {alias}
+          </h1>
+          <AccountNote account={account} now={now} />
+        </div>
         {!manual && (
           <Button
-            look={ended ? undefined : "primary"}
+            className="w-9 px-0!"
+            aria-label={t("sync.action")}
+            title={t("sync.action")}
             disabled={syncing || paused}
             onClick={() => {
               onSync(id);
             }}
           >
             <RefreshCw aria-hidden="true" size={15} />
-            {t("sync.action")}
           </Button>
         )}
-      </PageTitle>
-      {ended && connect}
-      <AccountLimits account={account} now={now} />
-      <Section title={t("account.source")}>
-        <SourceBadge source={account.source} />
-        <p className="max-w-prose text-muted">
-          {t(`account.sourceOf.${automatic(account.provider)}`)}
-        </p>
-        {(browser || kind === "existing") && <Tool provider={account.provider} />}
-        <div className="flex flex-wrap items-start gap-3 empty:hidden">
-          {!manual && (
-            <Button
-              disabled={command.busy}
-              onClick={() => {
-                command.run(() => updateAccount(id, alias, !paused));
-              }}
-            >
-              {t(paused ? "account.resume" : "account.pause")}
-            </Button>
-          )}
-          {!ended && connect}
+        <Button
+          className="w-9 px-0!"
+          aria-label={t("account.close")}
+          title={`${t("account.close")} (Esc)`}
+          onClick={onClose}
+        >
+          <X aria-hidden="true" size={16} />
+        </Button>
+      </header>
+      <div className="flex flex-col gap-4 pt-1">
+        {status}
+        {account.error !== null && (
+          <div className="flex flex-col items-start gap-3 rounded-md border border-critical p-3">
+            <SyncProblemText account={account} />
+            {ended && connect}
+          </div>
+        )}
+        <ToolChanged provider={account.provider} {...tool} />
+        <AccountLimits account={account} now={now} />
+        {manual && (
+          <Fold title={t("manual.title")}>
+            <Readings account={account} />
+          </Fold>
+        )}
+        <AccountHistory account={account} now={now} />
+        <div>
+          <PlanFold id={id} now={now} />
+          <Fold title={t("account.manage")}>
+            <Rename key={alias} account={account} />
+            {!manual && <Automatic account={account} />}
+            <div className="flex flex-col items-start gap-2 border-t border-line pt-3.5">
+              <h3 className="font-semibold">{t("account.source")}</h3>
+              <SourceBadge source={account.source} />
+              <p className="text-muted">{t(`account.sourceOf.${automatic(account.provider)}`)}</p>
+              {tool.tool !== undefined && (
+                <p className="text-xs break-all text-muted">
+                  {t("tool.path", { path: tool.tool.path })}
+                </p>
+              )}
+              {!ended && connect}
+            </div>
+            <div className="border-t border-line pt-3.5">
+              <Delete account={account} onDeleted={onDeleted} />
+            </div>
+          </Fold>
         </div>
-        <FormError text={command.error} />
-      </Section>
-      {manual && (
-        <Section title={t("manual.title")}>
-          <Readings account={account} />
-        </Section>
-      )}
-      <PlanSection id={id} />
-      <Section title={t("account.name")}>
-        <Rename key={alias} account={account} />
-      </Section>
-      <Section title={t("delete.title")}>
-        <Delete account={account} onDeleted={onBack} />
-      </Section>
+      </div>
+    </aside>
+  );
+}
+
+/** Off is a paused account: it keeps its values and its history. */
+function Automatic({ account: { id, alias, paused } }: { account: AccountView }) {
+  const { t } = useTranslation();
+  const { busy, error, run } = useCommand();
+  return (
+    <>
+      <Switch
+        label={t("account.auto")}
+        checked={!paused}
+        disabled={busy}
+        onChange={(on) => {
+          run(() => updateAccount(id, alias, !on));
+        }}
+      />
+      <FormError text={error} />
     </>
   );
 }

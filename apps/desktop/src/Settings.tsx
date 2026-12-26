@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { AlertSettings } from "./components/AlertSettings";
+import { DataSettings } from "./components/DataSettings";
 import { Choice, FormError, Section, Switch } from "./components/ui";
 import { UpdateSettings, type useUpdates } from "./components/Updates";
 import type { Preferences } from "./generated/Preferences";
@@ -60,6 +61,9 @@ export function Settings({ preferences, updates, version, now, onChange }: Props
       </Section>
       <Section title={t("settings.start")}>
         <Autostart />
+      </Section>
+      <Section title={t("settings.data")}>
+        <DataSettings />
       </Section>
       <Section title={t("updates.title")}>
         {version !== undefined && <p>{t("app.version", { version })}</p>}

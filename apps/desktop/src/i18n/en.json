@@ -5,9 +5,7 @@
   },
   "nav": {
     "label": "Main",
-    "overview": "Overview",
-    "accounts": "Accounts",
-    "insights": "Insights",
+    "quotas": "Quotas",
     "settings": "Settings",
     "add": "Add account"
   },
@@ -19,8 +17,7 @@
   },
   "empty": {
     "title": "See how much quota you have left",
-    "body": "Add an account to start. Everything stays on this PC.",
-    "action": "Add account"
+    "body": "Add an account to start. Everything stays on this PC."
   },
   "quota": {
     "left": "{{percent}}% left",
@@ -69,7 +66,8 @@
     "saved": "Saved",
     "failed": "This could not be saved. Nothing changed.",
     "start": "Start",
-    "autostart": "Start with Windows, only in the tray"
+    "autostart": "Start with Windows, only in the tray",
+    "data": "Data"
   },
   "updates": {
     "title": "Updates",
@@ -123,45 +121,30 @@
     "title": "No connection.",
     "body": "You see the last values and their age."
   },
-  "overview": {
-    "incomplete": "{{name}}, other limits unknown",
-    "back": "Back in {{duration}}"
-  },
   "table": {
     "hours": "{{duration}} limit",
-    "rolling": "Limits by hours",
     "weekly": "Weekly limit",
-    "monthly": "Monthly limit",
-    "other": "Other limits",
-    "age": "Updated",
-    "none": "does not have this limit"
+    "monthly": "Monthly limit"
   },
   "list": {
     "available": "Available",
     "resets": "Resets",
     "in": "in {{duration}}",
-    "about": "in about {{duration}}"
+    "about": "in about {{duration}}",
+    "incomplete": "{{name}}, other limits unknown",
+    "back": "back {{moment}}"
   },
   "accounts": {
-    "name": "Account",
-    "state": "State",
-    "openNamed": "Open {{name}}",
-    "add": "Add account"
+    "name": "Account"
   },
   "account": {
     "paused": "Paused",
     "noData": "No data yet",
-    "back": "Back to accounts",
-    "pause": "Pause",
-    "resume": "Resume",
     "replaceKey": "Change key",
     "source": "Where the data comes from",
-    "name": "Name",
     "newName": "Account name",
     "rename": "Save name",
-    "replaceKeyOf": "Change the key of {{name}}",
     "signInAgain": "Sign in again",
-    "signInAgainTo": "Sign in again to {{name}}",
     "sourceOf": {
       "opencode-go": "The official OpenCode Go usage address, with the key of this account. The key is in Windows Credential Manager.",
       "manual": "You typed these values. Argos does not update them.",
@@ -170,7 +153,9 @@
       "github-copilot": "The official Copilot CLI, with a profile only for this account. The CLI repeats an answer for a while; Argos shows its real age.",
       "google-antigravity": "The official command agy usage, with the session that you already have in Antigravity. Each group of models has its own limit."
     },
-    "history": "Show history"
+    "close": "Close account",
+    "auto": "Automatic sync",
+    "manage": "Manage account"
   },
   "sync": {
     "action": "Sync",
@@ -311,7 +296,8 @@
     "invalid_plan": "Check the name, the price and the date of the plan.",
     "export": "The file could not be written in your Downloads folder.",
     "update_failed": "The new version could not be obtained. Argos did not change. Try again later.",
-    "update_refused": "The new version has no valid signature, so Argos did not install it. Do not install it by hand."
+    "update_refused": "The new version has no valid signature, so Argos did not install it. Do not install it by hand.",
+    "history": "The history cannot be read."
   },
   "signIn": {
     "waiting": "Complete the sign-in in your browser.",
@@ -324,7 +310,7 @@
     "count_one": "{{count}} alert",
     "count_other": "{{count}} alerts",
     "notify": "Windows notifications",
-    "notifyHelp": "The overview shows the alerts even without them. During quiet hours there are no notifications.",
+    "notifyHelp": "Quotas shows the alerts even without them.",
     "percent": "{{percent}}%",
     "resets": "When a limit that was almost used up starts again",
     "problems": "When a session ends or an account keeps failing",
@@ -358,7 +344,7 @@
     "accept": "I know this change"
   },
   "plan": {
-    "title": "Plan",
+    "title": "Subscription",
     "help": "No provider reports this, so you type it. Everything is optional.",
     "name": "Name of the plan",
     "kind": "Type",
@@ -385,15 +371,13 @@
     "each": {
       "monthly": "{{price}} a month",
       "yearly": "{{price}} a year"
-    }
+    },
+    "renews": "renews on {{date}}"
   },
   "insights": {
-    "limits": "Last 30 days",
     "limit": "Limit",
-    "peak": "Highest use",
-    "exhausted": "Times used up",
-    "outlook": "At this rate (estimate)",
-    "outlookHelp": "The estimate extends the use of the current period and needs recent data. The wider its range, the less certain it is.",
+    "exhausted": "Times used up, 30 days",
+    "outlookHelp": "It extends the use of the current period. The wider the range, the less certain it is.",
     "projection": {
       "unknown": "Not enough recent data",
       "lasts": "Lasts until the reset",
@@ -401,8 +385,8 @@
       "runsOut": "Runs out between {{from}} and {{to}}"
     },
     "percent": "{{percent}}%",
-    "noHistory": "There is no history yet. It appears after the first sync.",
-    "history": "History",
+    "noHistory": "No history yet.",
+    "history": "Usage history",
     "step": "Group by",
     "steps": {
       "day": "Day",
@@ -416,32 +400,20 @@
       "week": "the highest value, week of {{date}}",
       "month": "the highest value, {{date}}"
     },
-    "useHelp": "Days and hours are the ones of this PC. Hours summarise the last 90 days.",
     "noData": "no data",
     "hoursTitle": "Hours of use",
     "hoursNote": "the busiest hour, {{percent}} of the total",
     "hour": "Hour",
     "noHours": "There is not enough data yet to show your peak hours.",
     "table": "Show as a table",
-    "calendar": "Next resets and renewals",
-    "noEvents": "No reset or renewal is known for the next month.",
-    "about": "~{{time}}",
-    "renewal": "The plan renews",
-    "plans": "Spending",
-    "noPlans": "Write the plan and the price of each account on its page to see what you spend.",
-    "renews": "Renews",
-    "level": "Highest use, 30 days",
-    "levelHelp": "The use is from the longest limit of each account. A low value means that you use little of what you pay.",
-    "per": {
-      "monthly": "{{price}} a month",
-      "yearly": "{{price}} a year"
-    },
-    "total": "Total: {{monthly}} a month, {{yearly}} a year",
-    "export": "Export",
-    "exportHelp": "Writes the daily history in your Downloads folder. Accounts appear as a provider and a number, without the names that you chose.",
+    "plans": "Subscription spending",
+    "noPlans": "Write the price in the subscription of each account.",
+    "total": "{{monthly}} a month, {{yearly}} a year",
+    "export": "Export history",
+    "exportHelp": "A file in Downloads, without the names of your accounts.",
     "formats": {
-      "csv": "Export CSV",
-      "json": "Export JSON"
+      "csv": "CSV",
+      "json": "JSON"
     },
     "exported": "Saved in {{path}}",
     "times_one": "used up {{count}} time",
@@ -449,7 +421,8 @@
     "never": "Never",
     "timesOnly_one": "{{count}} time",
     "timesOnly_other": "{{count}} times",
-    "soon": "in {{duration}}"
+    "estimate": "Estimate",
+    "hoursHelp": "The last 90 days, in the time of this PC."
   },
   "status": {
     "available": "Has quota left",

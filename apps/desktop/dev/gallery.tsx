@@ -7,7 +7,6 @@ import { createRoot } from "react-dom/client";
 import { Button, EmptyState, ErrorState, Section, Switch } from "../src/components/ui";
 import { SourceBadge } from "../src/components/quota";
 import { AccountList } from "../src/components/AccountList";
-import { AccountTable } from "../src/components/AccountTable";
 import { initI18n } from "../src/i18n";
 import { SAMPLE } from "./sample";
 
@@ -23,7 +22,6 @@ if (root)
       <div className="w-120 max-w-full px-5">
         <AccountList accounts={SAMPLE(now).slice(0, 3)} now={now} onOpen={() => undefined} />
       </div>
-      <AccountTable accounts={SAMPLE(now)} now={now} onOpen={() => undefined} />
       <Section title="Controls">
         <div className="flex gap-2">
           <Button look="primary">Primary</Button>

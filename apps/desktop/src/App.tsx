@@ -2,6 +2,7 @@ import { Plus, RefreshCw, Search } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { AccountPanel } from "./components/AccountPanel";
 import { type Action, Palette } from "./components/Palette";
 import { Mark } from "./components/Mark";
 import { useProviderName } from "./components/quota";
@@ -12,32 +13,40 @@ import type { AppInfo } from "./generated/AppInfo";
 import type { Preferences } from "./generated/Preferences";
 import { getAppInfo, onAccountAsked, repairStorage, setMonitoringPaused, takeAccount } from "./ipc";
 import { useCommand, useOverview, useSync } from "./overview";
-import { AccountPage } from "./pages/AccountPage";
-import { AccountsPage } from "./pages/AccountsPage";
 import { AddAccountPage } from "./pages/AddAccountPage";
-import { InsightsPage } from "./pages/InsightsPage";
-import { OverviewPage } from "./pages/OverviewPage";
+import { QuotasPage } from "./pages/QuotasPage";
 import { Settings } from "./Settings";
 import { formatMoment, useNow } from "./time";
 
-const TABS = ["overview", "accounts", "insights", "settings"] as const;
+const TABS = ["quotas", "settings"] as const;
 type Page =
-  { name: (typeof TABS)[number] | "add"; history?: string } | { name: "account"; id: string };
+  | { name: "settings" | "add" }
+  | {
+      name: "quotas";
+      /** The account that is open next to the list. */
+      open?: string;
+      /** The account that was just closed, whose row gets the focus. */
+      closed?: string;
+    };
+
+/** Controls with their own use for Esc. */
+const TYPING = "select, option, textarea, input:not([type=checkbox], [type=radio])";
 
 /** The main window. */
 export function App({ initial }: { initial: Preferences }) {
   const { t } = useTranslation();
   const nameOf = useProviderName();
   const now = useNow();
-  const [page, setPage] = useState<Page>({ name: "overview" });
+  const [page, setPage] = useState<Page>({ name: "quotas" });
   const [preferences, setPreferences] = useState(initial);
   const [palette, setPalette] = useState(false);
   const info = useAppInfo();
   const updates = useUpdates();
   const { overview, failed } = useOverview(now);
-  const { syncing, message, good, stays, sync } = useSync();
+  const { syncing, target, message, good, stays, sync } = useSync();
   const accounts = overview?.accounts ?? [];
   const main = useRef<HTMLElement>(null);
+  const frame = useRef<HTMLDivElement>(null);
   const ready = overview !== undefined;
 
   const go = useCallback((next: Page) => {
@@ -48,7 +57,7 @@ export function App({ initial }: { initial: Preferences }) {
     const show = () => {
       takeAccount().then(
         (id) => {
-          if (id !== null) go({ name: "account", id });
+          if (id !== null) go({ name: "quotas", open: id });
         },
         () => undefined,
       );
@@ -65,13 +74,29 @@ export function App({ initial }: { initial: Preferences }) {
   const loaded = useRef(page);
   useEffect(() => {
     if (loaded.current === page) return;
+    if (page.name === "quotas" && page.open !== undefined) {
+      const title = frame.current?.querySelector<HTMLElement>("aside h1");
+      // The tray can ask for an account before the accounts are here.
+      if (title != null) loaded.current = page;
+      title?.focus();
+      return;
+    }
     loaded.current = page;
     if (main.current === null) return;
+    if (page.name === "quotas" && page.closed !== undefined) {
+      const row = [...main.current.querySelectorAll<HTMLElement>("[data-account]")].find(
+        ({ dataset }) => dataset.account === page.closed,
+      );
+      if (row !== undefined) {
+        row.focus();
+        return;
+      }
+    }
     main.current.scrollTop = 0;
     main.current.querySelector("h1")?.focus();
-  }, [page]);
+  }, [page, ready]);
   const open = (id: string) => {
-    go({ name: "account", id });
+    go({ name: "quotas", open: id });
   };
   const add = () => {
     go({ name: "add" });
@@ -100,9 +125,27 @@ export function App({ initial }: { initial: Preferences }) {
   }, [go, ready, sync]);
 
   const account =
-    page.name === "account" ? overview?.accounts.find(({ id }) => id === page.id) : undefined;
-  // These two know more about themselves, so they write their own title.
-  const ownTitle = account !== undefined || (page.name === "add" && ready);
+    page.name === "quotas" ? overview?.accounts.find(({ id }) => id === page.open) : undefined;
+  const opened = account?.id;
+  const close = useCallback(() => {
+    go(opened === undefined ? { name: "quotas" } : { name: "quotas", closed: opened });
+  }, [go, opened]);
+  useEffect(() => {
+    if (opened === undefined) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.defaultPrevented) return;
+      // A dialog and an open list close first, and Esc never loses what the user types.
+      if (document.querySelector("dialog[open]") !== null) return;
+      if (event.target instanceof Element && event.target.matches(TYPING)) return;
+      close();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [opened, close]);
+  // This one knows more about itself, so it writes its own title.
+  const ownTitle = page.name === "add" && ready;
   const actions: Action[] = [
     ...TABS.map((name) => ({
       id: name,
@@ -152,12 +195,9 @@ export function App({ initial }: { initial: Preferences }) {
             <NavButton
               key={name}
               text={t(`nav.${name}`)}
-              news={name === "overview" ? (overview?.alerts.length ?? 0) : 0}
+              news={name === "quotas" ? (overview?.alerts.length ?? 0) : 0}
               digit={index + 1}
-              current={
-                name === page.name ||
-                (name === "accounts" && (page.name === "account" || page.name === "add"))
-              }
+              current={name === page.name || (name === "quotas" && page.name === "add")}
               onClick={() => {
                 go({ name });
               }}
@@ -180,92 +220,95 @@ export function App({ initial }: { initial: Preferences }) {
         </button>
       </header>
       <WindowButtons />
-      <main
-        ref={main}
-        className="relative min-h-0 flex-1 overflow-y-auto px-5 [scrollbar-gutter:stable_both-edges]"
-      >
-        <div className="mx-auto flex max-w-240 flex-col gap-6 pt-8 pb-10 max-sm:pt-4">
-          {!ownTitle && (
-            <PageTitle title={t(`nav.${page.name === "account" ? "accounts" : page.name}`)}>
-              <Status text={message} good={good} stays={stays} />
-              {(page.name === "overview" || page.name === "accounts") &&
-                overview?.accounts.some(({ manual }) => !manual) === true && (
-                  <Button
-                    aria-keyshortcuts="Control+R"
-                    disabled={syncing}
-                    onClick={() => {
-                      sync();
-                    }}
-                  >
-                    <RefreshCw aria-hidden="true" size={13} />
-                    {t("sync.all")}
+      <div ref={frame} className="flex min-h-0 flex-1">
+        <main
+          ref={main}
+          className={`relative min-w-0 flex-1 overflow-y-auto px-5 [scrollbar-gutter:stable_both-edges] ${account === undefined ? "" : "max-[859px]:hidden"}`}
+        >
+          <div className="mx-auto flex max-w-240 flex-col gap-6 pt-8 pb-10 max-sm:pt-4">
+            {!ownTitle && (
+              <PageTitle title={t(`nav.${page.name}`)}>
+                {target === undefined && <Status text={message} good={good} stays={stays} />}
+                {page.name === "quotas" &&
+                  overview?.accounts.some(({ manual }) => !manual) === true && (
+                    <Button
+                      aria-keyshortcuts="Control+R"
+                      disabled={syncing}
+                      onClick={() => {
+                        sync();
+                      }}
+                    >
+                      <RefreshCw aria-hidden="true" size={13} />
+                      {t("sync.all")}
+                    </Button>
+                  )}
+                {page.name === "quotas" && accounts.length > 0 && (
+                  <Button look="primary" aria-keyshortcuts="Control+N" onClick={add}>
+                    <Plus aria-hidden="true" size={14} />
+                    {t("nav.add")}
                   </Button>
                 )}
-              {page.name === "accounts" && accounts.length > 0 && (
-                <Button look="primary" aria-keyshortcuts="Control+N" onClick={add}>
-                  <Plus aria-hidden="true" size={14} />
-                  {t("accounts.add")}
+              </PageTitle>
+            )}
+            {info !== undefined && info.storage !== "ready" ? (
+              <StorageError info={info} now={now} />
+            ) : (
+              failed && <ErrorState title={t("load.failedTitle")} body={t("load.failedBody")} />
+            )}
+            {overview?.paused === true && page.name !== "settings" && (
+              <div role="status" className={NOTICE}>
+                <span className="mr-auto">{t("monitoring.paused")}</span>
+                <Button onClick={() => void setMonitoringPaused(false).catch(() => undefined)}>
+                  {t("monitoring.resume")}
                 </Button>
-              )}
-            </PageTitle>
-          )}
-          {info !== undefined && info.storage !== "ready" ? (
-            <StorageError info={info} now={now} />
-          ) : (
-            failed && <ErrorState title={t("load.failedTitle")} body={t("load.failedBody")} />
-          )}
-          {overview?.paused === true && page.name !== "settings" && (
-            <div role="status" className={NOTICE}>
-              <span className="mr-auto">{t("monitoring.paused")}</span>
-              <Button onClick={() => void setMonitoringPaused(false).catch(() => undefined)}>
-                {t("monitoring.resume")}
-              </Button>
-            </div>
-          )}
-          {page.name !== "settings" && (
-            <UpdateNotice updates={updates} ask={page.name === "overview" && accounts.length > 0} />
-          )}
-          {page.name === "settings" ? (
-            <Settings
-              preferences={preferences}
-              updates={updates}
-              version={info?.version}
-              now={now}
-              onChange={setPreferences}
-            />
-          ) : overview === undefined ? (
-            !failed && <p role="status">{t("load.loading")}</p>
-          ) : page.name === "overview" ? (
-            <OverviewPage overview={overview} now={now} onOpen={open} onAdd={add} />
-          ) : page.name === "insights" ? (
-            <InsightsPage overview={overview} now={now} start={page.history} onAdd={add} />
-          ) : page.name === "add" ? (
-            <AddAccountPage
-              onAdded={open}
-              onCancel={() => {
-                go({ name: "accounts" });
-              }}
-            />
-          ) : account !== undefined ? (
-            <AccountPage
-              key={account.id}
-              account={account}
-              now={now}
-              syncing={syncing}
-              status={<Status text={message} good={good} stays={stays} />}
-              onSync={sync}
-              onHistory={() => {
-                go({ name: "insights", history: account.id });
-              }}
-              onBack={() => {
-                go({ name: "accounts" });
-              }}
-            />
-          ) : (
-            <AccountsPage overview={overview} onOpen={open} onAdd={add} />
-          )}
-        </div>
-      </main>
+              </div>
+            )}
+            {page.name !== "settings" && (
+              <UpdateNotice updates={updates} ask={page.name === "quotas" && accounts.length > 0} />
+            )}
+            {page.name === "settings" ? (
+              <Settings
+                preferences={preferences}
+                updates={updates}
+                version={info?.version}
+                now={now}
+                onChange={setPreferences}
+              />
+            ) : overview === undefined ? (
+              !failed && <p role="status">{t("load.loading")}</p>
+            ) : page.name === "add" ? (
+              <AddAccountPage
+                onAdded={open}
+                onCancel={() => {
+                  go({ name: "quotas" });
+                }}
+              />
+            ) : (
+              <QuotasPage
+                overview={overview}
+                now={now}
+                selected={opened}
+                onOpen={open}
+                onAdd={add}
+              />
+            )}
+          </div>
+        </main>
+        {account !== undefined && (
+          <AccountPanel
+            key={account.id}
+            account={account}
+            now={now}
+            syncing={syncing}
+            status={target === account.id && <Status text={message} good={good} stays={stays} />}
+            onSync={sync}
+            onClose={close}
+            onDeleted={() => {
+              go({ name: "quotas" });
+            }}
+          />
+        )}
+      </div>
       {palette && (
         <Palette
           actions={actions}
