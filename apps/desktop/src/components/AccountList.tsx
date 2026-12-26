@@ -17,7 +17,10 @@ interface Props {
 
 /** The list measures itself, not the window, because an open account takes part of the width. */
 const GRID =
-  "grid grid-cols-2 gap-x-5 px-5 @2xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_9.5rem_1rem] @2xl:gap-x-8";
+  "grid grid-cols-2 gap-x-5 px-5 @3xl:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)_10rem_1rem] @3xl:gap-x-7";
+/** The name of the limit, and what is left of it. */
+const LIMIT =
+  "grid min-w-0 grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1.5 @3xl:grid-cols-[7.5rem_minmax(0,1fr)] @3xl:gap-x-5";
 
 /** One row for each account, with the limit that stops it first. The other limits are one click away. */
 export function AccountList({ accounts, now, selected, onOpen }: Props) {
@@ -27,13 +30,16 @@ export function AccountList({ accounts, now, selected, onOpen }: Props) {
       {/* Each row says the same in words, so screen readers do not need the headings. */}
       <div
         aria-hidden="true"
-        className={`${GRID} border-b border-line pb-2 text-xs text-muted @max-2xl:hidden`}
+        className={`${GRID} border-b border-line pb-2 text-xs text-muted @max-3xl:hidden`}
       >
         <span>{t("accounts.name")}</span>
-        <span>{t("list.available")}</span>
+        <span className={LIMIT}>
+          <span>{t("list.limit")}</span>
+          <span>{t("list.available")}</span>
+        </span>
         <span>{t("list.resets")}</span>
       </div>
-      <ul className="@max-2xl:border-t @max-2xl:border-line">
+      <ul className="@max-3xl:border-t @max-3xl:border-line">
         {byProvider(accounts).map((account) => (
           <Row
             key={account.id}
@@ -67,7 +73,7 @@ function Row({
     <li
       className={`relative ${GRID} items-center border-b border-line py-3.5 focus-within:bg-card hover:bg-card ${selected ? "bg-card" : ""}`}
     >
-      <div className="row-span-2 flex min-w-0 items-start gap-3 self-start @2xl:row-span-1 @2xl:self-center">
+      <div className="row-span-2 flex min-w-0 items-start gap-3 self-start @3xl:row-span-1 @3xl:self-center">
         <span className="mt-0.5">
           <ProviderLogo provider={account.provider} />
         </span>
@@ -88,22 +94,22 @@ function Row({
           <RowNotes account={account} now={now} />
         </div>
       </div>
-      <div className="flex min-w-0 flex-col gap-1.5">
-        <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-          <QuotaText left={summary.left} large />
-          <span className="text-xs text-muted">
-            <DecidingLimit account={account} />
-          </span>
+      <div className={LIMIT}>
+        <div className="min-w-0 self-center @3xl:row-span-2">
+          <DecidingLimit account={account} />
         </div>
-        <QuotaBar left={summary.left} />
+        <QuotaText left={summary.left} large />
+        <div className="col-span-2 @3xl:col-span-1 @3xl:col-start-2">
+          <QuotaBar left={summary.left} />
+        </div>
       </div>
-      <div className="col-start-2 mt-1 text-xs @2xl:col-start-3 @2xl:mt-0 @2xl:text-sm">
+      <div className="col-start-2 mt-1 text-xs @3xl:col-start-3 @3xl:mt-0 @3xl:text-sm">
         {quota !== undefined && <ResetCell quota={quota} now={now} />}
       </div>
       <ChevronRight
         aria-hidden="true"
         size={16}
-        className="text-muted @max-2xl:hidden @2xl:col-start-4"
+        className="text-muted @max-3xl:hidden @3xl:col-start-4"
       />
     </li>
   );

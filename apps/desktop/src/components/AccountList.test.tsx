@@ -25,7 +25,7 @@ describe("account list", () => {
     renderAll();
     expect(row("Personal").getAllByText(/% left/)).toHaveLength(1);
     expect(row("Personal").getByText("41% left")).toBeDefined();
-    expect(row("Personal").getByText("Week")).toBeDefined();
+    expect(row("Personal").getByText("Weekly")).toBeDefined();
     expect(row("Personal").getByText("resets in 3 days")).toBeDefined();
   });
 
@@ -47,10 +47,10 @@ describe("account list", () => {
     renderAll();
     expect(row("Personal").queryByText(/ago/)).toBeNull();
     expect(row("Personal").queryByText("Official")).toBeNull();
-    expect(row("Claude Pro").getByText("stale, 3 hr ago")).toBeDefined();
+    expect(row("Claude Pro").getByText("not updated for 3 hr")).toBeDefined();
     expect(row("Claude Pro").getByText("No connection.")).toBeDefined();
-    expect(row("After a reset").getByText("reset, waiting for sync")).toBeDefined();
-    expect(row("Google").getByText("never synced")).toBeDefined();
+    expect(row("After a reset").getByText("already reset, waiting for an update")).toBeDefined();
+    expect(row("Google").getByText("not synced yet")).toBeDefined();
     expect(row(LONG).getByText("Manual")).toBeDefined();
   });
 
@@ -59,7 +59,7 @@ describe("account list", () => {
     if (first === undefined) throw new Error("an account expected");
     const account = { ...first, paused: true, summary: { ...first.summary, incomplete: true } };
     render(<AccountList accounts={[account]} now={NOW} onOpen={() => undefined} />);
-    expect(row("Personal").getByText("Week, other limits unknown")).toBeDefined();
+    expect(row("Personal").getByText("another limit has no data")).toBeDefined();
     expect(row("Personal").getByText("Paused")).toBeDefined();
   });
 

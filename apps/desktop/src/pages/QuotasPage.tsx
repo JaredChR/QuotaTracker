@@ -2,7 +2,6 @@ import { WifiOff } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import { AccountList } from "../components/AccountList";
-import { Alerts } from "../components/Alerts";
 import { Button, EmptyState, NOTICE } from "../components/ui";
 import type { Overview } from "../generated/Overview";
 
@@ -42,7 +41,6 @@ export function QuotasPage({ overview, now, selected, onOpen, onAdd }: Props) {
           <span>{t("offline.body")}</span>
         </p>
       )}
-      <Alerts overview={overview} now={now} onOpen={onOpen} />
       <AccountList accounts={accounts} now={now} selected={selected} onOpen={onOpen} />
     </>
   );

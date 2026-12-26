@@ -121,7 +121,9 @@ export function useWindowName(): (name: WindowName) => string {
   return (name) => {
     switch (name.kind) {
       case "rolling":
-        return formatDuration(name.minutes * 60_000, i18n.language);
+        return name.minutes % 60 === 0
+          ? t("window.hours", { count: name.minutes / 60 })
+          : formatDuration(name.minutes * 60_000, i18n.language);
       case "weekly":
         return t("window.weekly");
       case "monthly":
@@ -176,10 +178,10 @@ export function ResetCell({ quota, now }: { quota: QuotaView; now: number }) {
       dateTime={new Date(reset.at).toISOString()}
       title={formatMoment(reset.at, now, i18n.language)}
     >
-      <span aria-hidden="true" className="inline-block first-letter:uppercase @max-2xl:hidden">
+      <span aria-hidden="true" className="inline-block first-letter:uppercase @max-3xl:hidden">
         {left === 0 ? moment : t(`list.${kind}`, { duration })}
       </span>
-      <span className="inline-block first-letter:uppercase @2xl:sr-only">
+      <span className="inline-block first-letter:uppercase @3xl:sr-only">
         {left === 0 ? t("list.back", { moment }) : t(`reset.${kind}`, { duration })}
       </span>
     </time>
@@ -281,17 +283,23 @@ export function RowNotes({ account, now }: { account: AccountView; now: number }
   );
 }
 
-/** The short name of the limit that stops an account first, and whether some other limit is unknown. */
+/** The limit that stops an account first, the models it is about, and whether some other limit is unknown. */
 export function DecidingLimit({ account }: { account: AccountView }) {
   const { t } = useTranslation();
   const nameOf = useWindowName();
   const quota = decidingWindow(account);
   if (quota === undefined) return null;
-  const name = [quota.group, nameOf(quota.name)].filter(Boolean).join(", ");
-  return account.summary.incomplete ? t("list.incomplete", { name }) : name;
+  return (
+    <span className="flex flex-wrap items-baseline gap-x-2 text-sm leading-snug">
+      <span className="font-medium">{nameOf(quota.name)}</span>
+      {quota.group !== null && <span className="text-xs text-muted">{quota.group}</span>}
+      {account.summary.incomplete && (
+        <span className="text-xs text-muted">{t("list.incomplete")}</span>
+      )}
+    </span>
+  );
 }
 
-/** The limits of one account, large enough to be the first thing that is seen. */
 /** Whether a limit lasts until its reset, if the use of now goes on. `undefined` when nobody can say. */
 export function useOutlook(
   now: number,

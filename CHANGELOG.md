@@ -27,7 +27,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - Antigravity: reads the limit of each group of models through the official CLI, with the session that already exists.
 - GitHub Copilot: reads the monthly credits through the official CLI, with a separate profile for each account.
 - Alerts when 50, 25 or 10% of a limit is left and when it is used up, when a limit that was almost used up starts again, when a session ends and when
-  an account keeps failing. They appear in Quotas as a card that opens all of them, and as grouped Windows notifications, with quiet hours.
+  an account keeps failing. They appear in a bell on the top bar and as grouped Windows notifications, with quiet hours.
 - Larger text, percentages, bars and buttons. Our own lists, check boxes, switches, calendar and hours.
 - Windows installer for the current user, with the licences of every library. If the user deletes the data,
   uninstalling closes every session.

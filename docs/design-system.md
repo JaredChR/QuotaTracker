@@ -65,7 +65,7 @@ from search summaries of 2026-12-22, not from the full texts. The rules of Googl
 - Every page has the same column, centred and at most 960 px wide, or 760 px in Settings. Its title, its lines and its tables share both edges.
 - Sizes: 24 (title of the page), 20 (a percentage, a fact of the history, title of an open account or a dialog), 16 (section), 15 (name of an account), 14 (body), 13 (notes and headings of columns).
   Weights 400, 500 and 600. Nothing below 13 px, except the letters inside a chart or a logo.
-- Frame: one top bar of 44 px with the logo, the pages, the commands and the window buttons. The page touches the edges
+- Frame: one top bar of 44 px with the logo, the pages, the commands, the bell and the window buttons. The page touches the edges
   of the window. Below 640 px the pages have their own line.
 - Spacing: multiples of 2 px. Radius: 6 px for controls, 8 px for what floats, full for bars, which are 6 px high. A shadow only under
   an open list and the palette. No glass or gradients.
@@ -74,7 +74,7 @@ from search summaries of 2026-12-22, not from the full texts. The rules of Googl
 - Controls are 36 px high, and the parts of a `Segments` 30 px.
 - An open account takes 420 px at the right of the list. In a window narrower than 860 px it takes the place of the list.
   It is not a dialog, so another row can be opened at once. Esc or the cross closes it, and the focus goes back to its row.
-- Rows have columns when the list has 672 px or more. Below that, the reset goes under the bar. The list measures itself,
+- Rows have columns when the list has 768 px or more. Below that, the reset goes under the bar. The list measures itself,
   not the window. Nothing scrolls sideways.
 - Motion: the knob of a switch, the tick of a box and the opening of a list, all under 150 ms, and not when Windows asks for less motion.
 
@@ -86,7 +86,7 @@ the build.
 
 | Component | Rules |
 |---|---|
-| `AccountList` | One row for each account: logo, name, provider, the limit that stops it first, its bar and its reset. Below the provider, only what is out of the ordinary. The whole row opens the account, and the open one stays marked |
+| `AccountList` | One row for each account: logo, name and provider, then the limit that stops it first in a column of its own ("5 hours", "Weekly", "Monthly"), what is left of it, and its reset. A percentage never appears without the name of its limit. Below the provider, only what is out of the ordinary. The whole row opens the account, and the open one stays marked |
 | `ResetCell` | "In 2 hr 14 min" under the heading "Resets", or the moment when the limit is used up, "Today 18:30". A narrow list has no heading, so it says the full sentence, as screen readers hear it |
 | `RowNotes` | What is out of the ordinary in a row: a problem, the age of old values, a source that is not official, a pause |
 | `AccountPanel` | The open account: its title, then three `Tabs`: Limits, History and Account. A problem and a new program that Argos runs are above every view |
@@ -101,7 +101,7 @@ the build.
 | `ProviderLogo` | See "Provider logos" |
 | `ActionRow`, `Status` | A message about an action sits next to its button, on the same centre line, on the side where the button does not move. It leaves after 6 seconds, with a check when all went well. A saved setting says it only to screen readers, because the control already shows it |
 | `Toast` | How a sync ended, over the foot of the page, so that nothing moves. It leaves alone, because the rows keep every problem |
-| `Alerts` | A notification card with the last alert and how many more there are. A click opens all of them; each one opens its account. One alone opens its account at once and has a cross |
+| `Notifications` | A bell in the top bar with the number of alerts that were not cleared, on every page. It opens a list over the page: account, what happened and its age, and a click opens the account. "Clear all" empties it, and an empty list says so. Asked for by the owner on 2026-12-26, instead of a card over the list |
 | `AccountLimits` | One card with a line for each limit: name, what is left, bar, moment of the reset and time until it. An estimate appears only when the limit may run out first |
 | `AccountHistory` | The limit, three facts (highest use, times used up, peak hour), the pace, and two charts |
 | `Section`, `Row` | A group of settings: an icon and a title over a card, with one line for each choice. The control is always at the right, and a short note goes under the name only when the name is not enough |
@@ -151,7 +151,8 @@ column, and every chart has a table with the same values in words.
 
 ## Copy
 
-Short. Labels and choices start with a capital letter; data inside a line does not. The texts are in `apps/desktop/src/i18n`; this file does not
+Short, and as a person would say it: Argos talks to the user ("you just synced"), says what happened and what to do next,
+and keeps every limit, risk and condition exact. No "reset" in Spanish. Labels and choices start with a capital letter; data inside a line does not. The texts are in `apps/desktop/src/i18n`; this file does not
 repeat them.
 
 Strings live in locale files and use i18next plurals. CI fails on missing keys or hardcoded text.

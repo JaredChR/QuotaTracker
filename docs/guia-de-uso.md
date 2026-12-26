@@ -29,10 +29,10 @@ Para la segunda cuenta de un proveedor, entra con la otra cuenta en el navegador
 ## Leer los números
 
 - Cuotas tiene una fila por cuenta, siempre en el mismo lugar. Un clic en la fila la abre, y Esc la cierra.
-- El número de la fila es el límite que frena antes a la cuenta, y al lado está cuándo se restablece.
+- El número de la fila es del límite que aparece en la columna Límite, el que frena antes a la cuenta. La última columna dice cuándo se restablece.
 - **% libre** es lo que queda, y la barra muestra lo mismo. Un límite agotado muestra cuándo vuelve. "Desconocido" es
   desconocido, nunca 0% ni 100%. El panel de la bandeja tiene las mismas filas, y un clic en una cuenta la abre.
-- Una fila no dice nada de la antigüedad cuando sus valores son recientes. "Antiguo" avisa de lo contrario. Si un límite ya se restableció y su valor nuevo no ha llegado, lo dice.
+- Una fila no dice nada de la antigüedad cuando sus valores son recientes. "Sin actualizar desde hace" avisa de lo contrario. Si un límite ya se restableció y su valor nuevo no ha llegado, lo dice.
 
 ## Una cuenta
 
@@ -48,7 +48,7 @@ suscripciones.
 
 ## Alertas
 
-La última aparece como una tarjeta sobre tus cuentas. Un clic las abre todas, y otro en una de ellas abre su cuenta.
+La campana de la barra de arriba muestra cuántas tienes. Haz clic para verlas, y en una de ellas para abrir su cuenta.
 En Ajustes eliges los porcentajes, los resets, los problemas y el horario de silencio. Windows muestra las
 notificaciones solo si Argos se instaló con su instalador.
 

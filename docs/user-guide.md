@@ -29,10 +29,10 @@ For the second account of a provider, sign in with the other account in the brow
 ## Read the numbers
 
 - Quotas has a row for each account, always in the same place. Click a row to open it, and press Esc to close it.
-- The number of a row is the limit that stops the account first, and next to it is when that limit starts again.
+- The number of a row is about the limit in the Limit column, the one that stops the account first. The last column says when it resets.
 - **% left** is what remains, and the bar shows the same. A used up limit shows when it comes back. "Unknown" means unknown,
   never 0% or 100%. The tray panel has the same rows, and a click on an account opens it.
-- A row says nothing about age when its values are recent. "Stale" is old; "reset, waiting for sync" means that a limit started again
+- A row says nothing about age when its values are recent. "Not updated for" warns about old ones; "already reset, waiting for an update" means that a limit started again
   and its new value has not arrived.
 
 ## One account
@@ -48,7 +48,7 @@ subscriptions cost.
 
 ## Alerts
 
-The last one is a card above your accounts. A click opens all of them, and a click on one opens its account.
+The bell in the top bar shows how many you have. Click it to see them, and click one to open its account.
 In Settings you choose the percentages, the resets, the problems and the quiet hours. Windows shows notifications
 only when Argos was installed with its installer.
 

@@ -12,6 +12,7 @@ import { useTranslation } from "react-i18next";
 
 import { AccountPanel } from "./components/AccountPanel";
 import { AddAccount } from "./components/AddAccount";
+import { Notifications } from "./components/Alerts";
 import { type Action, Palette } from "./components/Palette";
 import { Mark } from "./components/Mark";
 import { ProviderLogo } from "./components/ProviderLogo";
@@ -225,12 +226,11 @@ export function App({ initial }: { initial: Preferences }) {
           <Mark />
           {t("app.name")}
         </div>
-        <nav aria-label={t("nav.label")} className="flex max-sm:h-9 max-sm:basis-full sm:ml-3">
+        <nav aria-label={t("nav.label")} className="flex max-sm:h-9 max-sm:flex-1 sm:ml-3">
           {TABS.map((name, index) => (
             <NavButton
               key={name}
               text={t(`nav.${name}`)}
-              news={name === "quotas" ? (overview?.alerts.length ?? 0) : 0}
               digit={index + 1}
               current={name === page.name}
               onClick={() => {
@@ -253,6 +253,7 @@ export function App({ initial }: { initial: Preferences }) {
         >
           <Search aria-hidden="true" size={15} />
         </button>
+        <Notifications overview={overview} now={now} onOpen={open} />
       </header>
       <WindowButtons />
       {/* The open account is a part of the page, also when it takes the place of the list. */}
@@ -391,19 +392,15 @@ function StorageError({ info, now }: { info: AppInfo; now: number }) {
 
 function NavButton({
   text,
-  news,
   digit,
   current,
   onClick,
 }: {
   text: string;
-  /** Alerts that wait on that page. */
-  news: number;
   digit: number;
   current: boolean;
   onClick: () => void;
 }) {
-  const { t } = useTranslation();
   return (
     <button
       type="button"
@@ -414,12 +411,6 @@ function NavButton({
       onClick={onClick}
     >
       {text}
-      {news > 0 && (
-        <span className="rounded-full bg-accent px-1.5 text-xs leading-4.5 font-semibold text-on-accent">
-          <span aria-hidden="true">{news}</span>
-          <span className="sr-only">{t("alerts.count", { count: news })}</span>
-        </span>
-      )}
     </button>
   );
 }

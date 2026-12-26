@@ -125,8 +125,8 @@ function Line({ account, now }: { account: AccountView; now: number }) {
       </div>
       <QuotaBar left={account.summary.left} />
       {quota !== undefined && (
-        <div className="flex flex-wrap justify-between gap-x-3 text-xs text-muted">
-          <span>
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3 text-xs text-muted">
+          <span className="text-text">
             <DecidingLimit account={account} />
           </span>
           <ResetCell quota={quota} now={now} />

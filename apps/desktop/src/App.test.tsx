@@ -49,9 +49,9 @@ const view = (name: string) => {
 };
 const type = (label: string | RegExp, value: string) =>
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
-/** Opens a list of days or hours. jsdom has no popovers, so this says what a browser would say. */
-const pick = (label: string | RegExp) => {
-  const id = screen.getByLabelText(label).getAttribute("popovertarget") ?? "";
+/** Opens what a button opens. jsdom has no popovers, so this says what a browser would say. */
+const pop = (opener: HTMLElement) => {
+  const id = opener.getAttribute("popovertarget") ?? "";
   const box = document.getElementById(id);
   if (box === null) throw new Error("a picker expected");
   const toggle = (newState: string) => {
@@ -64,6 +64,7 @@ const pick = (label: string | RegExp) => {
   toggle("open");
   return within(box);
 };
+const pick = (label: string | RegExp) => pop(screen.getByLabelText(label));
 // jsdom has no layout, so contrast is checked separately on the design tokens.
 const expectAccessible = async () => {
   const { violations } = await axe.run(document.body, {
@@ -132,7 +133,7 @@ describe("App", () => {
   it("shows the empty state in Spanish", async () => {
     await initI18n("es");
     render(<App initial={initial} />);
-    expect(await screen.findByText("Mira cuánta cuota te queda")).toBeDefined();
+    expect(await screen.findByText("Aquí verás cuánto te queda")).toBeDefined();
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
@@ -203,36 +204,29 @@ describe("App", () => {
       alert({ account: "deleted while it was read" }),
     ];
     await start();
-    expect(screen.getByText("10% or less is left of the 5-hour limit")).toBeDefined();
-    expect(screen.queryByText(/started again/)).toBeNull();
-    // The deleted account is not counted.
-    fireEvent.click(button(/show all 3$/));
-    expect(document.activeElement).toBe(button("Show less"));
-    expect(screen.getByText("The weekly limit (Gemini) started again")).toBeDefined();
-    expect(screen.getByText("Its session ended. Sign in again")).toBeDefined();
-    expect(screen.getByRole("heading", { name: "3 alerts" })).toBeDefined();
+    // The page stays quiet, and the bell has the number. The deleted account is not counted.
+    expect(screen.queryByText(/5-hour limit/)).toBeNull();
+    const bell = () => button(/^Notifications/);
+    expect(bell().getAttribute("aria-label")).toBe("Notifications, 3");
+    const box = pop(bell());
+    expect(box.getByText("You have 10% or less left of the 5-hour limit")).toBeDefined();
+    expect(box.getByText("The weekly limit (Gemini) has reset")).toBeDefined();
+    expect(box.getByText("The session ended. Connect the account again")).toBeDefined();
     await expectAccessible();
-    vi.mocked(ipc.dismissAlerts).mockResolvedValue(undefined);
-    fireEvent.click(button("Show less"));
-    expect(screen.queryByText(/started again/)).toBeNull();
-    fireEvent.click(button(/show all 3$/));
     // Each one leads to its account.
-    const [first] = within(screen.getByRole("region", { name: "Alerts" })).getAllByRole("listitem");
+    const [first] = box.getAllByRole("listitem");
     fireEvent.click(within(first ?? document.body).getByRole("button"));
     expect(title()).toBe("Personal");
-    fireEvent.click(button("Dismiss all"));
+    expect(screen.queryByRole("dialog", { name: "Notifications" })).toBeNull();
+    vi.mocked(ipc.dismissAlerts).mockResolvedValue(undefined);
+    fireEvent.click(pop(bell()).getByRole("button", { name: "Clear all" }));
     expect(ipc.dismissAlerts).toHaveBeenCalledOnce();
-    // One alone has nothing to open but its account.
-    alerts = alerts.slice(0, 1);
-    act(changed);
-    fireEvent.click(await screen.findByRole("button", { name: "Dismiss" }));
-    expect(ipc.dismissAlerts).toHaveBeenCalledTimes(2);
-    expect(screen.queryByRole("button", { name: /show all/ })).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole("dialog", { name: "Notifications" }));
     alerts = [];
     act(changed);
-    await waitFor(() => {
-      expect(screen.queryByRole("region", { name: "Alerts" })).toBeNull();
-    });
+    expect(await screen.findByText("No notifications")).toBeDefined();
+    expect(bell().getAttribute("aria-label")).toBe("Notifications");
+    await expectAccessible();
   });
 
   it("saves what the user wants to be told", async () => {
@@ -273,7 +267,7 @@ describe("App", () => {
       expect(check("50%").disabled).toBe(false);
     });
     fireEvent.click(check("50%"));
-    await screen.findByText(/could not/i);
+    await screen.findByText(/couldn't/i);
     expect(check("50%").checked).toBe(true);
   });
 
@@ -297,7 +291,7 @@ describe("App", () => {
     // The browser would reload the page.
     expect(press("r")).toBe(false);
     press("r");
-    expect(await screen.findByText("Some accounts could not sync")).toBeDefined();
+    expect(await screen.findByText("Some accounts couldn't sync")).toBeDefined();
     expect(ipc.syncAccounts).toHaveBeenCalledExactlyOnceWith(null);
   });
 
@@ -323,9 +317,9 @@ describe("App", () => {
       await later();
       expect(screen.queryByText("Up to date")).toBeNull();
       await sync();
-      expect(screen.getByText("Some accounts could not sync")).toBeDefined();
+      expect(screen.getByText("Some accounts couldn't sync")).toBeDefined();
       await later();
-      expect(screen.queryByText("Some accounts could not sync")).toBeNull();
+      expect(screen.queryByText("Some accounts couldn't sync")).toBeNull();
     } finally {
       vi.useRealTimers();
     }
@@ -377,7 +371,7 @@ describe("App", () => {
     await start();
     fireEvent.click(button("Personal"));
     fireEvent.click(button("Sync"));
-    expect(await screen.findByText("Some accounts could not sync")).toBeDefined();
+    expect(await screen.findByText("Some accounts couldn't sync")).toBeDefined();
     expect(ipc.syncAccounts).toHaveBeenLastCalledWith("personal");
   });
 
@@ -464,7 +458,7 @@ describe("adding an account", () => {
     expect(document.querySelector("input[type=password]")).toBeNull();
     await expectAccessible();
     fireEvent.click(button("Enter key"));
-    expect(await screen.findByText(/does not accept this key/)).toBeDefined();
+    expect(await screen.findByText(/doesn't accept this key/)).toBeDefined();
     accounts = all();
     act(changed);
     fireEvent.click(button("Enter key"));
@@ -558,7 +552,7 @@ describe("adding an account", () => {
     fireEvent.click(button("anthropic-claude"));
     expect(button("Sync")).toBeDefined();
     expect(screen.queryByRole("button", { name: /Sign in again|Replace key/ })).toBeNull();
-    expect(panel().getByText(/has no session. Sign in there/)).toBeDefined();
+    expect(panel().getByText(/isn't signed in. Sign in there/)).toBeDefined();
   });
 
   it("shows the history of the open account", async () => {
@@ -617,7 +611,7 @@ describe("adding an account", () => {
     expect(chart.querySelector("[data-readout]")?.textContent).toContain("no data");
     fireEvent.click(screen.getByRole("radio", { name: "Month" }));
     expect(within(chart).getByRole("columnheader", { name: "Month", hidden: true })).toBeDefined();
-    expect(past.getByRole("figure", { name: "Hours of use" })).toBeDefined();
+    expect(past.getByRole("figure", { name: "When you use it" })).toBeDefined();
     await expectAccessible();
 
     type("Limit", "rolling");
@@ -648,7 +642,7 @@ describe("adding an account", () => {
     expect(screen.queryByRole("figure")).toBeNull();
     vi.mocked(ipc.listLimits).mockRejectedValue("storage");
     fireEvent.click(button("Personal"));
-    expect(await view("History").findByText("The history cannot be read.")).toBeDefined();
+    expect(await view("History").findByText("The history couldn't be read.")).toBeDefined();
   });
 
   it("moves through the views of an account with the arrows and keeps what was typed", async () => {
@@ -739,7 +733,7 @@ describe("adding an account", () => {
         name: "Save",
       });
     fireEvent.click(save());
-    expect(await screen.findByText(/Write a price such as/)).toBeDefined();
+    expect(await screen.findByText(/Type a price such as/)).toBeDefined();
     expect(ipc.setSubscription).not.toHaveBeenCalled();
     type("Price", "19.99");
     type("Currency (three letters)", "eur");
@@ -760,7 +754,7 @@ describe("adding an account", () => {
     });
     expect(await screen.findByText(/^Plus, \u20ac19.99 a month, renews on /)).toBeDefined();
     fireEvent.click(button("Edit"));
-    fireEvent.click(button("Remove plan data"));
+    fireEvent.click(button("Remove this data"));
     await waitFor(() => {
       expect(ipc.setSubscription).toHaveBeenLastCalledWith(id, null);
     });
@@ -793,11 +787,11 @@ describe("adding an account", () => {
     vi.mocked(ipc.acceptTool).mockResolvedValue(undefined);
     await start();
     fireEvent.click(button("openai-codex"));
-    expect(await screen.findByText(/another program: C:\/a.exe/)).toBeDefined();
+    expect(await screen.findByText(/a different program: C:\/a.exe/)).toBeDefined();
     await expectAccessible();
-    fireEvent.click(button("I know this change"));
+    fireEvent.click(button("That's fine, I knew"));
     await waitFor(() => {
-      expect(screen.queryByText(/another program/)).toBeNull();
+      expect(screen.queryByText(/a different program/)).toBeNull();
     });
     expect(view("Account").getByText("Program: C:/b.exe")).toBeDefined();
   });
@@ -807,15 +801,15 @@ describe("adding an account", () => {
     vi.mocked(ipc.getUpdates).mockResolvedValue(undecided);
     vi.mocked(ipc.setAutomaticUpdates).mockResolvedValue(undefined);
     const { unmount } = await start();
-    expect(screen.queryByText("Look for new versions once a day?")).toBeNull();
+    expect(screen.queryByText("Want Argos to look for new versions every day?")).toBeNull();
     unmount();
     accounts = all();
     await start();
-    expect(await screen.findByText("Look for new versions once a day?")).toBeDefined();
+    expect(await screen.findByText("Want Argos to look for new versions every day?")).toBeDefined();
     await expectAccessible();
     fireEvent.click(button("No"));
     await waitFor(() => {
-      expect(screen.queryByText("Look for new versions once a day?")).toBeNull();
+      expect(screen.queryByText("Want Argos to look for new versions every day?")).toBeNull();
     });
     expect(ipc.setAutomaticUpdates).toHaveBeenCalledExactlyOnceWith(false);
     expect(ipc.checkUpdates).not.toHaveBeenCalled();
@@ -830,7 +824,7 @@ describe("adding an account", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Look now" }));
     expect(await screen.findByText(/no connection/)).toBeDefined();
     fireEvent.click(button("Look now"));
-    expect(await screen.findByText("There is a new version: 0.2.0")).toBeDefined();
+    expect(await screen.findByText("Version 0.2.0 is ready to install")).toBeDefined();
     await expectAccessible();
     // It stays visible on the other pages.
     press("1");
@@ -917,7 +911,7 @@ describe("one account", () => {
     await openAccount("Personal");
     fireEvent.click(button("Delete account…"));
     fireEvent.click(button("Delete"));
-    expect(await screen.findByText(/still listed/)).toBeDefined();
+    expect(await screen.findByText(/still in the list/)).toBeDefined();
   });
 
   it("offers to delete anyway only when the session cannot be closed", async () => {
@@ -971,7 +965,11 @@ describe("problems", () => {
     vi.mocked(ipc.getAppInfo).mockResolvedValue({ ...info, storage });
     vi.mocked(ipc.listOverview).mockRejectedValue("storage");
     render(<App initial={initial} />);
-    expect(await screen.findByText(/local data|newer version/i)).toBeDefined();
+    expect(
+      await screen.findByText(
+        /^(Argos's data is damaged|Argos can't open its data|This data is from a newer version of Argos)$/,
+      ),
+    ).toBeDefined();
     expect(screen.queryByRole("button", { name: "Start over" }) !== null).toBe(
       storage === "damaged",
     );
@@ -984,17 +982,17 @@ describe("problems", () => {
     vi.mocked(ipc.repairStorage).mockRejectedValue("storage");
     render(<App initial={initial} />);
     fireEvent.click(await screen.findByRole("button", { name: /^Restore the backup from/ }));
-    expect(await screen.findByText("The local data could not be changed.")).toBeDefined();
+    expect(await screen.findByText("Argos's data couldn't be changed.")).toBeDefined();
   });
 
   it("says that there is no connection only when every account says so", async () => {
     accounts = all().map((account) => ({ ...account, error: "offline" }));
     await start();
-    expect(screen.getByText("You see the last values and their age.")).toBeDefined();
+    expect(screen.getByText("For now, you're seeing the last saved data.")).toBeDefined();
     accounts = accounts.map((account, i) => (i === 0 ? { ...account, error: null } : account));
     act(changed);
     await waitFor(() => {
-      expect(screen.queryByText("You see the last values and their age.")).toBeNull();
+      expect(screen.queryByText("For now, you're seeing the last saved data.")).toBeNull();
     });
   });
 });
@@ -1021,14 +1019,14 @@ describe("Settings", () => {
     await start();
     press("2");
     fireEvent.click(screen.getByRole("radio", { name: "Light" }));
-    expect(await screen.findByText(/could not be saved/)).toBeDefined();
+    expect(await screen.findByText(/couldn't be saved/)).toBeDefined();
     expect(screen.getByRole<HTMLInputElement>("radio", { name: "Dark" }).checked).toBe(true);
     const autostart = screen.getByLabelText<HTMLInputElement>(/Start with Windows/);
     await waitFor(() => {
       expect(autostart.disabled).toBe(false);
     });
     fireEvent.click(autostart);
-    expect(await screen.findByText("Windows did not accept the change.")).toBeDefined();
+    expect(await screen.findByText("Windows didn't accept the change.")).toBeDefined();
     expect(autostart.checked).toBe(false);
   });
 });
@@ -1044,7 +1042,9 @@ describe("Popover", () => {
     const line = (name: string) => screen.getByText(name).closest("li")?.textContent;
     expect(line("Personal")).toContain("41% left");
     // A problem does not hide the limit, its reset or the age.
-    expect(line("Claude Pro")).toMatch(/5 hr.*resets in 5\d min.*No connection.*stale, 3 hr/i);
+    expect(line("Claude Pro")).toMatch(
+      /5 hours.*resets in 5\d min.*No connection.*not updated for 3 hr/i,
+    );
     expect(line("Study")).toContain("Used up");
     expect(line("Google")).toContain("Unknown");
     expect(screen.queryByRole("heading", { level: 2 })).toBeNull();
