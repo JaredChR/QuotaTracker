@@ -8,7 +8,7 @@ erDiagram
   account ||--o{ quota_window : has
   account ||--|| sync_status : has
   account ||--o| subscription : has
-  account ||--o| account_rule : has
+  account ||--o| account_rule : "has, unused since ADR-0020"
   quota_window ||--o{ quota_snapshot : records
   quota_window ||--o{ quota_daily : aggregates
   account ||--o{ alert_event : raises

@@ -4,4 +4,4 @@ import type { SubscriptionView } from "./SubscriptionView";
 /**
  * What the user told about an account.
  */
-export type PlanView = { account: string, subscription: SubscriptionView | null, reserve: number, priority: number, };
+export type PlanView = { account: string, subscription: SubscriptionView | null, };

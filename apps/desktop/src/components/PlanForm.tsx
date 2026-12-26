@@ -4,9 +4,9 @@ import { useTranslation } from "react-i18next";
 import type { PlanView } from "../generated/PlanView";
 import type { SubscriptionView } from "../generated/SubscriptionView";
 import { formatMoney, parsePrice, priceText } from "../insights";
-import { listPlans, setAccountRule, setSubscription } from "../ipc";
+import { listPlans, setSubscription } from "../ipc";
 import { useCommand } from "../overview";
-import { ActionRow, Button, Choice, Field, FIELD, FormError, Section, Status } from "./ui";
+import { Button, Choice, Field, FIELD, FormError, Section, Status } from "./ui";
 
 const KINDS = ["paid", "free", "student"] as const;
 const BILLINGS = ["monthly", "yearly"] as const;
@@ -19,8 +19,8 @@ const EMPTY: SubscriptionView = {
   renewsOn: null,
 };
 
-/** What only the user knows about an account: its plan and how to use it. */
-export function PlanSections({ id }: { id: string }) {
+/** What only the user knows about an account: its plan. */
+export function PlanSection({ id }: { id: string }) {
   const { t } = useTranslation();
   const [plan, setPlan] = useState<PlanView>();
   useEffect(() => {
@@ -37,14 +37,9 @@ export function PlanSections({ id }: { id: string }) {
   }, [id]);
   if (plan === undefined) return null;
   return (
-    <>
-      <Section title={t("rule.title")}>
-        <RuleForm plan={plan} />
-      </Section>
-      <Section title={t("plan.title")}>
-        <Plan id={id} subscription={plan.subscription} />
-      </Section>
-    </>
+    <Section title={t("plan.title")}>
+      <Plan id={id} subscription={plan.subscription} />
+    </Section>
   );
 }
 
@@ -107,56 +102,6 @@ function Plan({ id, subscription }: { id: string; subscription: SubscriptionView
         </div>
       )}
     </div>
-  );
-}
-
-function RuleForm({ plan }: { plan: PlanView }) {
-  const { t } = useTranslation();
-  const { busy, error, run } = useCommand();
-  const [reserve, setReserve] = useState(String(plan.reserve));
-  const [priority, setPriority] = useState(String(plan.priority));
-  const [saved, setSaved] = useState(false);
-  const valid = /^\d{1,3}$/.test(reserve.trim()) && Number(reserve) <= 100;
-  return (
-    <form
-      className="flex flex-col gap-3.5"
-      onSubmit={(event) => {
-        event.preventDefault();
-        setSaved(false);
-        run(
-          () => setAccountRule(plan.account, Number(reserve), Number(priority)),
-          () => {
-            setSaved(true);
-          },
-        );
-      }}
-    >
-      <p className="max-w-prose text-muted">{t("rule.help")}</p>
-      <Field label={t("rule.reserve")}>
-        <input
-          className={FIELD}
-          inputMode="numeric"
-          aria-invalid={!valid}
-          value={reserve}
-          onChange={(event) => {
-            setReserve(event.target.value);
-          }}
-        />
-      </Field>
-      <Choice
-        label={t("rule.priority")}
-        value={priority}
-        options={(["1", "2", "3"] as const).map((level) => [level, t(`rule.priorities.${level}`)])}
-        onChange={setPriority}
-      />
-      <FormError text={valid ? error : t("error.invalid_percent")} />
-      <ActionRow>
-        <Button type="submit" disabled={busy || !valid}>
-          {t("plan.save")}
-        </Button>
-        <Status text={saved ? t("settings.saved") : ""} good />
-      </ActionRow>
-    </form>
   );
 }
 

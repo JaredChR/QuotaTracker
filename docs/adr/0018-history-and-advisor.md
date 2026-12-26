@@ -1,6 +1,6 @@
 # ADR-0018: Projection, advisor and export
 
-Status: accepted · 2026-12-22
+Status: accepted · 2026-12-22 · "Advisor" and "Model" replaced by ADR-0020
 
 **Context.** Phase 11 adds statistics, a projection, a recommendation, plans and an export. Each of them can easily say
 more than the data does.

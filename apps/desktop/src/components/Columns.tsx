@@ -65,7 +65,7 @@ export function Columns({
   const shown = columns[at];
   return (
     <figure className="flex min-w-0 flex-col">
-      <figcaption className="flex min-h-7.5 flex-wrap items-center justify-between gap-x-3 gap-y-2">
+      <figcaption className="flex min-h-9 flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <span className="font-semibold">{title}</span>
         {action}
       </figcaption>

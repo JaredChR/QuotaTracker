@@ -5,7 +5,7 @@
 use std::path::PathBuf;
 
 use app_core::{
-    Account, AccountChanges, AccountRepository, AccountRule, Billing, HistoryRepository, PlanKind,
+    Account, AccountChanges, AccountRepository, Billing, HistoryRepository, PlanKind,
     PlanRepository, Price, QuotaRepository, SecretRef, SettingsRepository, StoreError,
     Subscription, SyncErrorKind, parse_day,
 };
@@ -210,10 +210,15 @@ async fn deleting_an_account_leaves_no_rows_and_no_text_in_the_files() {
     f.db.record_failure(id, SyncErrorKind::Timeout, at(T0), None)
         .await
         .unwrap();
-    f.db.set_rule(id, AccountRule::default()).await.unwrap();
     let mut raw = f.raw().await;
     let text = id.to_string();
     sqlx::query("INSERT INTO subscription (account_id, plan) VALUES (?, 'plus')")
+        .bind(&text)
+        .execute(&mut raw)
+        .await
+        .unwrap();
+    // Older versions stored rules, which stay in the file until their account is deleted.
+    sqlx::query("INSERT INTO account_rule (account_id, reserve, priority) VALUES (?, 20, 1)")
         .bind(&text)
         .execute(&mut raw)
         .await
@@ -754,7 +759,7 @@ async fn samples_have_only_known_values_of_one_limit() {
 }
 
 #[tokio::test]
-async fn plans_and_rules_are_replaced_and_checked() {
+async fn plans_are_replaced_and_checked() {
     let f = Fixture::new().await;
     let id = f.account("a").await;
     let mut plan = Subscription {
@@ -784,17 +789,8 @@ async fn plans_and_rules_are_replaced_and_checked() {
     f.db.set_subscription(id, None).await.unwrap();
     assert_eq!(f.db.subscriptions().await.unwrap(), []);
 
-    for (reserve, priority) in [(20, 1), (0, 3)] {
-        let rule = AccountRule { reserve, priority };
-        f.db.set_rule(id, rule).await.unwrap();
-        assert_eq!(f.db.rules().await.unwrap(), [(id, rule)]);
-    }
-    let wrong = AccountRule {
-        reserve: 101,
-        priority: 1,
-    };
-    assert_eq!(f.db.set_rule(id, wrong).await, Err(StoreError::InvalidData));
     let nobody = AccountId::new(uuid::Uuid::nil());
-    let rule = AccountRule::default();
-    assert_eq!(f.db.set_rule(nobody, rule).await, Err(StoreError::NotFound));
+    plan.plan = None;
+    let refused = f.db.set_subscription(nobody, Some(&plan)).await;
+    assert_eq!(refused, Err(StoreError::NotFound));
 }

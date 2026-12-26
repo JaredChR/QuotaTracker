@@ -1,4 +1,4 @@
-//! History, recommendation, plans and export. Everything comes from the local file; nothing asks a provider.
+//! History, plans and export. Everything comes from the local file; nothing asks a provider.
 
 use std::{
     collections::HashMap,
@@ -8,13 +8,11 @@ use std::{
 };
 
 use app_core::{
-    Account, AccountRepository, AccountRule, Billing, Candidate, HistoryRepository, PlanKind,
-    PlanRepository, Price, Projection, QuotaRepository, Reason, Sample, SettingsRepository,
-    Skipped, StoreError, Subscription, advise, parse_day, project, use_by_day, use_by_hour,
+    Account, AccountRepository, Billing, HistoryRepository, PlanKind, PlanRepository, Price,
+    Projection, QuotaRepository, Sample, StoreError, Subscription, parse_day, project, use_by_day,
+    use_by_hour,
 };
-use core_domain::{
-    AccountId, ProviderId, QuotaMeasurement, Scope, WindowKey, count_shared_once, summarize,
-};
+use core_domain::{AccountId, QuotaMeasurement, WindowKey, count_shared_once};
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager, State};
 use time::{Duration, OffsetDateTime, UtcDateTime, UtcOffset};
@@ -26,8 +24,6 @@ use crate::{
     state::{Storage, announce},
 };
 
-/// Preferred provider for each task.
-const SETTING: &str = "advisor";
 /// Period of the figures that summarise a limit.
 const SUMMARY: Duration = Duration::days(30);
 /// Oldest day that a chart shows.
@@ -36,36 +32,6 @@ const HISTORY: Duration = Duration::days(366);
 const DETAIL: Duration = Duration::days(90);
 /// Longer than the longest limit.
 const PERIOD: Duration = Duration::days(32);
-
-/// What the user is going to do.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
-#[cfg_attr(
-    test,
-    derive(ts_rs::TS),
-    ts(export, export_to = "../../src/generated/")
-)]
-#[serde(rename_all = "snake_case")]
-pub(crate) enum Task {
-    General,
-    Planning,
-    Implementation,
-    CodeReview,
-    Debugging,
-    Research,
-}
-
-/// The preferred provider of a task.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[cfg_attr(
-    test,
-    derive(ts_rs::TS),
-    ts(export, export_to = "../../src/generated/")
-)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct Preference {
-    task: Task,
-    provider: String,
-}
 
 /// A limit with what its history says.
 #[derive(Debug, PartialEq, Serialize)]
@@ -133,79 +99,6 @@ pub(crate) struct HistoryView {
     hours: Vec<f64>,
 }
 
-/// Which account to use, and why.
-#[derive(Debug, PartialEq, Serialize)]
-#[cfg_attr(
-    test,
-    derive(ts_rs::TS),
-    ts(export, export_to = "../../src/generated/")
-)]
-pub(crate) struct AdviceView {
-    /// The best account of each provider, best first.
-    best: Vec<ChoiceView>,
-    reasons: Vec<ReasonView>,
-    skipped: Vec<SkippedView>,
-    /// Model groups that some limit is only for.
-    groups: Vec<String>,
-}
-
-#[derive(Debug, PartialEq, Serialize)]
-#[cfg_attr(
-    test,
-    derive(ts_rs::TS),
-    ts(export, export_to = "../../src/generated/")
-)]
-#[serde(rename_all = "camelCase")]
-pub(crate) struct ChoiceView {
-    account: String,
-    left: Option<f64>,
-    #[cfg_attr(test, ts(type = "number | null"))]
-    resets_at: Option<i64>,
-}
-
-#[derive(Debug, PartialEq, Serialize)]
-#[cfg_attr(
-    test,
-    derive(ts_rs::TS),
-    ts(export, export_to = "../../src/generated/")
-)]
-pub(crate) struct SkippedView {
-    account: String,
-    why: SkippedReason,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
-#[cfg_attr(
-    test,
-    derive(ts_rs::TS),
-    ts(export, export_to = "../../src/generated/")
-)]
-#[serde(rename_all = "snake_case")]
-pub(crate) enum SkippedReason {
-    Paused,
-    Unknown,
-    Exhausted,
-    Reserved,
-    /// None of its limits is for the chosen model group.
-    OtherModel,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
-#[cfg_attr(
-    test,
-    derive(ts_rs::TS),
-    ts(export, export_to = "../../src/generated/")
-)]
-#[serde(rename_all = "snake_case")]
-pub(crate) enum ReasonView {
-    Preferred,
-    Priority,
-    Recent,
-    Lasts,
-    MoreLeft,
-    SoonerReset,
-}
-
 /// How the user got a plan.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(
@@ -262,8 +155,6 @@ pub(crate) struct SubscriptionView {
 pub(crate) struct PlanView {
     account: String,
     subscription: Option<SubscriptionView>,
-    reserve: u8,
-    priority: u8,
 }
 
 /// Form of an exported file.
@@ -288,30 +179,6 @@ impl From<Projection> for ProjectionView {
                 from: milliseconds(from),
                 to: to.map(milliseconds),
             },
-        }
-    }
-}
-
-impl From<Reason> for ReasonView {
-    fn from(reason: Reason) -> Self {
-        match reason {
-            Reason::Preferred => Self::Preferred,
-            Reason::Priority => Self::Priority,
-            Reason::Recent => Self::Recent,
-            Reason::Lasts => Self::Lasts,
-            Reason::MoreLeft => Self::MoreLeft,
-            Reason::SoonerReset => Self::SoonerReset,
-        }
-    }
-}
-
-impl From<Skipped> for SkippedReason {
-    fn from(why: Skipped) -> Self {
-        match why {
-            Skipped::Paused => Self::Paused,
-            Skipped::Unknown => Self::Unknown,
-            Skipped::Exhausted => Self::Exhausted,
-            Skipped::Reserved => Self::Reserved,
         }
     }
 }
@@ -472,161 +339,17 @@ async fn history(
     })
 }
 
-async fn preferences(settings: &impl SettingsRepository) -> Result<Vec<Preference>, StoreError> {
-    let text = settings.setting(SETTING).await?;
-    Ok(text
-        .and_then(|text| serde_json::from_str(&text).ok())
-        .unwrap_or_default())
-}
-
-/// Recommends an account for a task. It only orders what is already known.
-#[tauri::command]
-pub(crate) async fn recommend(
-    storage: State<'_, Storage>,
-    task: Task,
-    group: Option<String>,
-) -> Result<AdviceView, CommandError> {
-    let database = &core(&storage)?.database;
-    Ok(advice(database, task, group, UtcDateTime::now()).await?)
-}
-
-async fn advice<S>(
-    database: &S,
-    task: Task,
-    wanted: Option<String>,
-    now: UtcDateTime,
-) -> Result<AdviceView, StoreError>
-where
-    S: AccountRepository
-        + HistoryRepository
-        + PlanRepository
-        + QuotaRepository
-        + SettingsRepository,
-{
-    let measurements = database.latest_measurements().await?;
-    let mut groups: Vec<_> = measurements.iter().filter_map(group).collect();
-    groups.sort();
-    groups.dedup();
-    let rules: HashMap<_, _> = database.rules().await?.into_iter().collect();
-    let mut candidates = Vec::new();
-    let mut other_model = Vec::new();
-    for account in database.list_accounts().await? {
-        let fits = |m: &&QuotaMeasurement| match (&wanted, &m.window().scope) {
-            (Some(wanted), Scope::ModelGroup(own)) => own == wanted,
-            _ => true,
-        };
-        let own: Vec<_> = measurements
-            .iter()
-            .filter(|m| m.account_id() == account.id)
-            .collect();
-        // A limit for a whole product does not say which models it has.
-        if wanted.is_some() && !own.iter().any(|m| group(m) == wanted) {
-            other_model.push(account.id);
-            continue;
-        }
-        let own: Vec<_> = own.into_iter().filter(fits).cloned().collect();
-        let summary = summarize(&own, now);
-        let mut runs_out = false;
-        for m in own
-            .iter()
-            .filter(|m| Some(&m.window().key) == summary.window.as_ref())
-        {
-            let projection = project(&recent_samples(database, m, now).await?, now);
-            runs_out |= matches!(projection, Projection::RunsOut { .. });
-        }
-        candidates.push(Candidate {
-            account_id: account.id,
-            provider: account.provider_id,
-            summary,
-            paused: account.paused,
-            runs_out,
-            rule: rules.get(&account.id).copied().unwrap_or_default(),
-        });
-    }
-    let preferred = preferences(database)
-        .await?
-        .into_iter()
-        .find(|p| p.task == task)
-        .and_then(|p| ProviderId::new(p.provider).ok());
-    let advice = advise(&candidates, preferred.as_ref());
-    let choice = |id: &AccountId| {
-        let candidate = candidates.iter().find(|c| c.account_id == *id)?;
-        Some(ChoiceView {
-            account: id.to_string(),
-            left: match candidate.summary.availability {
-                core_domain::Availability::Available { percent_left } => {
-                    Some(percent(percent_left))
-                }
-                _ => None,
-            },
-            resets_at: candidate.summary.resets_at.map(milliseconds),
-        })
-    };
-    let skip = |(id, why): (AccountId, SkippedReason)| SkippedView {
-        account: id.to_string(),
-        why,
-    };
-    Ok(AdviceView {
-        best: advice.best.iter().filter_map(choice).collect(),
-        reasons: advice.reasons.into_iter().map(Into::into).collect(),
-        skipped: advice
-            .skipped
-            .into_iter()
-            .map(|(id, why)| (id, why.into()))
-            .chain(
-                other_model
-                    .into_iter()
-                    .map(|id| (id, SkippedReason::OtherModel)),
-            )
-            .map(skip)
-            .collect(),
-        groups,
-    })
-}
-
-/// Returns the preferred provider of each task.
-#[tauri::command]
-pub(crate) async fn get_advisor(
-    storage: State<'_, Storage>,
-) -> Result<Vec<Preference>, CommandError> {
-    Ok(preferences(&core(&storage)?.database).await?)
-}
-
-/// Stores the preferred provider of each task.
-#[tauri::command]
-pub(crate) async fn set_advisor(
-    storage: State<'_, Storage>,
-    preferences: Vec<Preference>,
-) -> Result<(), CommandError> {
-    let mut seen = Vec::new();
-    for preference in &preferences {
-        ProviderId::new(preference.provider.clone()).map_err(|_| CommandError::NotFound)?;
-        if seen.contains(&preference.task) {
-            return Err(CommandError::Duplicate);
-        }
-        seen.push(preference.task);
-    }
-    let text = serde_json::to_string(&preferences).map_err(|_| CommandError::Storage)?;
-    Ok(core(&storage)?.database.set_setting(SETTING, &text).await?)
-}
-
 async fn plans<S>(database: &S) -> Result<Vec<PlanView>, StoreError>
 where
     S: AccountRepository + PlanRepository,
 {
     let mut subscriptions: HashMap<_, _> = database.subscriptions().await?.into_iter().collect();
-    let rules: HashMap<_, _> = database.rules().await?.into_iter().collect();
     let accounts = database.list_accounts().await?;
     Ok(accounts
         .into_iter()
-        .map(|account| {
-            let rule = rules.get(&account.id).copied().unwrap_or_default();
-            PlanView {
-                account: account.id.to_string(),
-                subscription: subscriptions.remove(&account.id).map(Into::into),
-                reserve: rule.reserve,
-                priority: rule.priority,
-            }
+        .map(|account| PlanView {
+            account: account.id.to_string(),
+            subscription: subscriptions.remove(&account.id).map(Into::into),
         })
         .collect())
 }
@@ -649,27 +372,6 @@ pub(crate) async fn set_subscription(
     let database = &core(&storage)?.database;
     database
         .set_subscription(parse_id(&id)?, subscription.as_ref())
-        .await?;
-    announce(&app);
-    Ok(())
-}
-
-/// Stores how much of an account to keep and how soon to use it.
-#[tauri::command]
-pub(crate) async fn set_account_rule(
-    app: AppHandle,
-    storage: State<'_, Storage>,
-    id: String,
-    reserve: u8,
-    priority: u8,
-) -> Result<(), CommandError> {
-    let rule = AccountRule { reserve, priority };
-    if !rule.is_valid() {
-        return Err(CommandError::InvalidPercent);
-    }
-    core(&storage)?
-        .database
-        .set_rule(parse_id(&id)?, rule)
         .await?;
     announce(&app);
     Ok(())
@@ -789,7 +491,7 @@ pub(crate) async fn export_history(
 #[cfg(test)]
 mod tests {
     use app_core::{ManualEntry, ManualWindow, manual_measurements};
-    use core_domain::{Alias, PoolId};
+    use core_domain::{Alias, PoolId, ProviderId};
     use storage::Database;
 
     use super::*;
@@ -860,59 +562,6 @@ mod tests {
             .unwrap();
         assert_eq!(past.days.len(), 1);
         assert_eq!((past.hours[0], past.hours[1]), (30.0, 30.0));
-    }
-
-    #[tokio::test]
-    async fn the_advice_uses_the_rules_of_the_user() {
-        let f = Fixture::new().await;
-        let a = f.add("gemini-web", "A", &[(0, 40)]).await;
-        let b = f.add("gemini-web", "B", &[(0, 60)]).await;
-        let ask = async |group: Option<&str>| {
-            advice(&f.db, Task::Research, group.map(Into::into), NOW)
-                .await
-                .unwrap()
-        };
-        let first = ask(None).await;
-        assert_eq!(first.best[0].account, b.to_string());
-        assert_eq!(
-            (first.best[0].left, &first.reasons[..]),
-            (Some(60.0), &[ReasonView::MoreLeft][..])
-        );
-
-        let rule = AccountRule {
-            reserve: 60,
-            priority: 1,
-        };
-        f.db.set_rule(b, rule).await.unwrap();
-        let second = ask(None).await;
-        assert_eq!(second.best[0].account, a.to_string());
-        assert_eq!(second.skipped[0].why, SkippedReason::Reserved);
-
-        // No limit says that it is for this model.
-        let third = ask(Some("Gemini")).await;
-        assert!(third.best.is_empty() && third.groups.is_empty());
-        assert_eq!(third.skipped[1].why, SkippedReason::OtherModel);
-
-        let c = f.add("manual", "C", &[(0, 5)]).await;
-        let setting = r#"[{"task":"research","provider":"manual"}]"#;
-        f.db.set_setting(SETTING, setting).await.unwrap();
-        let fourth = ask(None).await;
-        assert_eq!(fourth.best[0].account, c.to_string());
-        assert_eq!(fourth.reasons, [ReasonView::Preferred]);
-        f.db.set_setting(SETTING, "damaged").await.unwrap();
-        assert_eq!(preferences(&f.db).await.unwrap(), []);
-    }
-
-    #[tokio::test]
-    async fn an_account_that_runs_out_goes_after_one_that_lasts() {
-        let f = Fixture::new().await;
-        let falling = [(0, 90), (30, 60), (60, 30)];
-        f.add("gemini-web", "A", &falling).await;
-        let calm = f.add("manual", "B", &[(60, 20)]).await;
-        let now = NOW + Duration::minutes(60);
-        let advice = advice(&f.db, Task::General, None, now).await.unwrap();
-        assert_eq!(advice.best[0].account, calm.to_string());
-        assert_eq!(advice.reasons, [ReasonView::Lasts]);
     }
 
     #[tokio::test]

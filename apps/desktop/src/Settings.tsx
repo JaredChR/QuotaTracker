@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { AdvisorSettings } from "./components/Advisor";
 import { AlertSettings } from "./components/AlertSettings";
 import { Choice, FormError, Section, Switch } from "./components/ui";
 import { UpdateSettings, type useUpdates } from "./components/Updates";
@@ -58,9 +57,6 @@ export function Settings({ preferences, updates, version, now, onChange }: Props
       </Section>
       <Section title={t("alerts.title")}>
         <AlertSettings />
-      </Section>
-      <Section title={t("advisor.title")}>
-        <AdvisorSettings />
       </Section>
       <Section title={t("settings.start")}>
         <Autostart />

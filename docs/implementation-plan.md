@@ -21,6 +21,7 @@ diff; en/es complete; keyboard accessible; docs and CHANGELOG updated; ADR for r
 | 9 | Notifications | 7 | Must | M |
 | 10 | Audit, performance, packaging, updater | 8, 9 | Must | L |
 | 11 | v1.x features | 10 | Should | XL |
+| 12 | Two screens, without recommendations | 11 | Must | XL |
 
 ## 1. Project and CI
 - **Goal:** empty app that builds, with every quality gate active.
@@ -84,3 +85,20 @@ diff; en/es complete; keyboard accessible; docs and CHANGELOG updated; ADR for r
 
 ## 11. v1.x
 History and Analytics, Smart Account Advisor, reset calendar, subscription costs, CSV/JSON export.
+
+## 12. Two screens, without recommendations
+- **Goal:** what is left and when it comes back, at a glance. The rest is one click away. Asked for by the owner on
+  2026-12-26. The target is `design-system.md` and `docs/wireframes`.
+- The owner reviews each step:
+  - **12a Design (approved 2026-12-26):** principles, wireframes, sizes, bars, switch, and the new row, which only the gallery shows.
+  - **12b No recommendations:** remove the advisor from the page, IPC, capabilities, isolation and Rust. ADR-0020
+    replaces that part of ADR-0018. The saved rules stay in the database, unused, so no migration deletes data.
+  - **12c Quotas:** two pages; Overview and Accounts become one list in a fixed order.
+  - **12d Open account:** limits, history, subscription and management next to the list; no Insights page. An account
+    without history never shows the history of another one.
+  - **12e Add account and Settings:** a dialog in two steps; settings by purpose; shorter texts in both languages.
+  - **12f Tray panel:** the same rows and order as Quotas.
+  - **12g Validation:** axe, keyboard, Narrator, high contrast, 100-200% scale, smallest window, packaged app, user guides.
+- **Risks:** hiding a warning while removing text. Stale, incomplete, paused, failed and unknown always stay in sight.
+- **Accept:** two pages; one click to the analysis of an account; one percentage for each account in the list; nothing
+  recommends; axe finds nothing at 1000 x 720 and at 420 x 480; no data is lost.

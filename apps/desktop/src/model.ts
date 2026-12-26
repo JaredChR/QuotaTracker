@@ -68,30 +68,16 @@ export function statusOf(left: number | null): Status {
   return level === "warn" || level === "critical" ? "low" : level;
 }
 
-/** The recommended account first, then what can be used, and then what comes back soonest. */
-export function inOrder(accounts: AccountView[], best?: string): AccountView[] {
-  const rest = accounts.filter(({ id }) => id !== best);
-  return [
-    ...accounts.filter(({ id }) => id === best),
-    ...(["available", "low", "exhausted", "unknown"] as const).flatMap((status) => {
-      const list = rest.filter(({ summary }) => statusOf(summary.left) === status);
-      return status === "exhausted" ? list.sort(byReturn) : list;
-    }),
-  ];
+/** Always the same place for each account, so that a sync never moves a row. */
+export function byProvider(accounts: AccountView[]): AccountView[] {
+  const place = ({ provider }: AccountView) => {
+    const index = PROVIDERS.indexOf(provider);
+    return index < 0 ? PROVIDERS.length : index;
+  };
+  return [...accounts].sort(
+    (a, b) => place(a) - place(b) || a.alias.localeCompare(b.alias) || (a.id < b.id ? -1 : 1),
+  );
 }
-
-/** The account that comes back first among the ones that are used up. */
-export function nextBack(accounts: AccountView[], now: number): AccountView | undefined {
-  return accounts
-    .filter(
-      ({ summary }) => statusOf(summary.left) === "exhausted" && (summary.resetsAt ?? 0) > now,
-    )
-    .sort(byReturn)[0];
-}
-
-/** Soonest first, and last the ones that nobody knows. */
-export const byReturn = (a: AccountView, b: AccountView): number =>
-  (a.summary.resetsAt ?? Infinity) - (b.summary.resetsAt ?? Infinity) || 0;
 
 interface LimitColumn {
   kind: WindowName["kind"];

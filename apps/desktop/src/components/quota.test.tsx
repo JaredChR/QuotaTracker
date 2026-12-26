@@ -76,33 +76,16 @@ describe("quota", () => {
     expect(manual.getByText("resets in about 4 days")).toBeDefined();
   });
 
-  it("puts what comes back soonest first", () => {
-    const [first, second] = SAMPLE(NOW);
-    if (first === undefined || second === undefined) throw new Error("two accounts expected");
-    const used = (account: typeof first, hours: number) => ({
-      ...account,
-      summary: { ...account.summary, left: 0, resetsAt: NOW + hours * 3_600_000 },
-    });
-    render(
-      <AccountTable
-        accounts={[used(first, 5), used(second, 2)]}
-        now={NOW}
-        onOpen={() => undefined}
-      />,
-    );
-    const names = screen.getAllByTitle("Used up, it cannot be used yet");
-    expect(names.map(({ textContent }) => textContent)).toEqual([second.alias, first.alias]);
-  });
-
   it("has an eye for each account and keeps equal limits in one column", () => {
     renderAll();
     const eyes = screen.getAllByRole("img").map((eye) => eye.getAttribute("aria-label"));
-    expect(eyes).toEqual([
-      ...Array.from({ length: 4 }, () => "Has quota left"),
-      ...Array.from({ length: 2 }, () => "Running low"),
+    const [open, low, used, unknown] = [
+      "Has quota left",
+      "Running low",
       "Used up, it cannot be used yet",
-      ...Array.from({ length: 2 }, () => "Nobody knows what is left"),
-    ]);
+      "Nobody knows what is left",
+    ];
+    expect(eyes).toEqual([unknown, open, open, used, open, unknown, low, low, open]);
     // The moment, because a used up limit is about when it comes back.
     expect(row("Study").getByText(/^today \d/)).toBeDefined();
     const cells = (name: string) =>

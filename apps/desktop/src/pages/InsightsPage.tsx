@@ -350,7 +350,7 @@ function History({
               />
             ) : (
               <div>
-                <p className="flex min-h-7.5 items-center font-semibold">
+                <p className="flex min-h-9 items-center font-semibold">
                   {t("insights.hoursTitle")}
                 </p>
                 <p className="mt-1 text-muted">{t("insights.noHours")}</p>

@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 
 import type { AccountView } from "../generated/AccountView";
 import type { QuotaView } from "../generated/QuotaView";
-import { connectionOf, inOrder, limitColumns, statusOf } from "../model";
+import { byProvider, connectionOf, limitColumns, statusOf } from "../model";
 import { formatDuration } from "../time";
 import { Eye } from "./Eye";
 import { ProviderLogo } from "./ProviderLogo";
@@ -22,12 +22,10 @@ interface Props {
   accounts: AccountView[];
   now: number;
   onOpen: (id: string) => void;
-  /** The recommended account, which goes first. */
-  best?: string | undefined;
 }
 
 /** Every account with one column for each kind of limit, so that the same limits can be compared. */
-export function AccountTable({ accounts, now, onOpen, best }: Props) {
+export function AccountTable({ accounts, now, onOpen }: Props) {
   const { t, i18n } = useTranslation();
   const columns = limitColumns(accounts);
   return (
@@ -49,7 +47,7 @@ export function AccountTable({ accounts, now, onOpen, best }: Props) {
         </tr>
       </thead>
       <tbody>
-        {inOrder(accounts, best).map((account) => (
+        {byProvider(accounts).map((account) => (
           <Row
             key={account.id}
             account={account}

@@ -1,7 +1,6 @@
 //! Use cases, sync engine and the ports that infrastructure implements.
 
 mod accounts;
-mod advisor;
 mod alerts;
 mod history;
 mod identity;
@@ -16,7 +15,6 @@ pub use accounts::{
     AccountError, AccountService, DeletionError, DeletionReport, DeletionStep, NewAccount,
     Revocation,
 };
-pub use advisor::{AccountRule, Advice, Candidate, Reason, Skipped, advise};
 pub use alerts::{Alert, AlertKind, AlertRules, QuietHours, THRESHOLDS, find_alerts, is_current};
 pub use history::{DailyUse, Projection, Sample, parse_day, project, use_by_day, use_by_hour};
 pub use identity::Identity;

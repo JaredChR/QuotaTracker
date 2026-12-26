@@ -12,8 +12,6 @@ import { decidingWindow } from "../model";
 interface Props {
   overview: Overview;
   now: number;
-  /** The recommended account. */
-  best: string | undefined;
   onOpen: (id: string) => void;
   onAdd: () => void;
 }
@@ -33,8 +31,8 @@ export function NoAccounts({ onAdd }: { onAdd: () => void }) {
   );
 }
 
-/** Answers "which account can I use now, and when does the rest come back?" without a click. */
-export function OverviewPage({ overview, now, best, onOpen, onAdd }: Props) {
+/** What is left in every account and when it comes back, without a click. */
+export function OverviewPage({ overview, now, onOpen, onAdd }: Props) {
   const { accounts } = overview;
   const { t } = useTranslation();
   if (accounts.length === 0) return <NoAccounts onAdd={onAdd} />;
@@ -50,7 +48,7 @@ export function OverviewPage({ overview, now, best, onOpen, onAdd }: Props) {
         </p>
       )}
       <Alerts overview={overview} now={now} onOpen={onOpen} />
-      <AccountTable accounts={accounts} now={now} best={best} onOpen={onOpen} />
+      <AccountTable accounts={accounts} now={now} onOpen={onOpen} />
     </>
   );
 }

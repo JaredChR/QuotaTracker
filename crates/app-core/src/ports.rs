@@ -3,7 +3,7 @@ use std::{future::Future, io, path::PathBuf};
 use core_domain::{AccountId, Alias, ProviderId, QuotaMeasurement, WindowKey};
 use time::{Date, UtcDateTime};
 
-use crate::{AccountRule, Alert, DailyUse, Sample, Secret, SecretRef, Subscription};
+use crate::{Alert, DailyUse, Sample, Secret, SecretRef, Subscription};
 
 /// An account that the user added. It never holds a credential.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -208,7 +208,7 @@ pub trait HistoryRepository {
     ) -> impl Future<Output = Result<Vec<Sample>, StoreError>> + Send;
 }
 
-/// Stores what the user tells about the plan and the use of each account.
+/// Stores what the user tells about the plan of each account.
 pub trait PlanRepository {
     /// Every subscription that the user described.
     fn subscriptions(
@@ -219,16 +219,6 @@ pub trait PlanRepository {
         &self,
         id: AccountId,
         subscription: Option<&Subscription>,
-    ) -> impl Future<Output = Result<(), StoreError>> + Send;
-    /// Every rule that the user set.
-    fn rules(
-        &self,
-    ) -> impl Future<Output = Result<Vec<(AccountId, AccountRule)>, StoreError>> + Send;
-    /// Replaces the rule of an account.
-    fn set_rule(
-        &self,
-        id: AccountId,
-        rule: AccountRule,
     ) -> impl Future<Output = Result<(), StoreError>> + Send;
 }
 

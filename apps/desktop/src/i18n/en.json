@@ -136,6 +136,12 @@
     "age": "Updated",
     "none": "does not have this limit"
   },
+  "list": {
+    "available": "Available",
+    "resets": "Resets",
+    "in": "in {{duration}}",
+    "about": "in about {{duration}}"
+  },
   "accounts": {
     "name": "Account",
     "state": "State",
@@ -351,49 +357,6 @@
     "changed": "Before, Argos ran another program: {{path}}. If you did not change it, check it before you go on.",
     "accept": "I know this change"
   },
-  "advisor": {
-    "title": "Recommendation",
-    "task": "Best for",
-    "model": "with the model",
-    "anyModel": "Any",
-    "tasks": {
-      "general": "General chat",
-      "planning": "Planning",
-      "implementation": "Implementation",
-      "code_review": "Code review",
-      "debugging": "Debugging",
-      "research": "Research"
-    },
-    "skipped": "Not recommended: {{account}}, {{why}}",
-    "reasons": {
-      "preferred": "You prefer this provider for this task.",
-      "priority": "You gave it more priority.",
-      "recent": "Its values are more recent.",
-      "lasts": "At the current rate, the other one can be used up before its reset.",
-      "more_left": "It has more left than your other account of this provider.",
-      "sooner_reset": "It resets sooner, so you lose less by using it."
-    },
-    "why": {
-      "paused": "paused",
-      "unknown": "nobody knows what is left",
-      "exhausted": "used up",
-      "reserved": "only your reserve is left",
-      "other_model": "has no limit for that model"
-    },
-    "help": "The provider that goes first for each task. Argos recommends with fixed rules on this PC and never switches accounts.",
-    "noPreference": "No preference"
-  },
-  "rule": {
-    "title": "When to recommend it",
-    "help": "Below the reserve, Argos stops recommending this account.",
-    "reserve": "Reserve (%)",
-    "priority": "Priority",
-    "priorities": {
-      "1": "Use first",
-      "2": "Normal",
-      "3": "Use last"
-    }
-  },
   "plan": {
     "title": "Plan",
     "help": "No provider reports this, so you type it. Everything is optional.",
@@ -493,16 +456,5 @@
     "low": "Running low",
     "exhausted": "Used up, it cannot be used yet",
     "unknown": "Nobody knows what is left"
-  },
-  "answer": {
-    "use": "Use {{account}}",
-    "low": "Use {{account}}, but little is left",
-    "reserve": "Only your reserve is left in {{account}}",
-    "reserves": "Only your reserves are left",
-    "wait": "The next one back is {{account}}",
-    "back": "Back in {{duration}}, {{moment}}.",
-    "next": "The next one back is {{account}}, in {{duration}}, {{moment}}.",
-    "nothing": "There is no account to recommend",
-    "why": "Why"
   }
 }

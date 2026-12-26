@@ -8,7 +8,6 @@ import { createRoot } from "react-dom/client";
 
 import { App } from "../src/App";
 import type { AccountView } from "../src/generated/AccountView";
-import type { AdviceView } from "../src/generated/AdviceView";
 import type { AlertView } from "../src/generated/AlertView";
 import type { HistoryView } from "../src/generated/HistoryView";
 import type { LimitView } from "../src/generated/LimitView";
@@ -41,7 +40,7 @@ const all = SAMPLE(now).map((account): AccountView => {
     observedAt: null,
   };
 });
-// Mostly used up accounts, which is when the user needs an answer.
+// Mostly used up accounts.
 const tired = [0, 1, 4].flatMap((index) => {
   const account = all[index];
   const last = account?.windows.at(-1);
@@ -65,15 +64,6 @@ const alert: AlertView = {
   limit: { kind: "rolling", minutes: 300 },
   group: null,
   at: now - 720_000,
-};
-const advice: AdviceView = {
-  best: [
-    { account: id(0), left: 41, resetsAt: now + 3 * DAY + 30_000 },
-    { account: id(4), left: 64, resetsAt: now + 9 * DAY + 30_000 },
-  ],
-  reasons: ["preferred", "more_left"],
-  skipped: [{ account: id(1), why: "exhausted" }],
-  groups: ["Gemini Models"],
 };
 const limits: LimitView[] = accounts.slice(0, 5).flatMap(({ id: account, windows }, i) =>
   windows.map(({ id: window, name, group, left }) => ({
@@ -110,8 +100,6 @@ const plans: PlanView[] = accounts.map(({ id: account }, i) => ({
           billing: "monthly",
           renewsOn: "2026-12-28",
         },
-  reserve: 10,
-  priority: 2,
 }));
 
 const answers: Record<string, unknown> = {
@@ -121,21 +109,9 @@ const answers: Record<string, unknown> = {
     paused: false,
     alerts: query.has("alerts") ? [alert, { ...alert, at: alert.at - 60_000, percent: 75 }] : [],
   },
-  recommend: query.has("tired")
-    ? {
-        best: [],
-        reasons: [],
-        skipped: [
-          ...tired.map(({ id: account }) => ({ account, why: "exhausted" as const })),
-          { account: id(4), why: "reserved" as const },
-        ],
-        groups: [],
-      }
-    : advice,
   list_limits: limits,
   limit_history: history,
   list_plans: plans,
-  get_advisor: [{ task: "general", provider: "openai-codex" }],
   get_alert_settings: {
     notify: true,
     thresholds: [75, 90, 100],

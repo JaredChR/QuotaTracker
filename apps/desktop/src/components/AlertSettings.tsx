@@ -69,7 +69,7 @@ export function AlertSettings() {
         {THRESHOLDS.map((percent) => (
           <label
             key={percent}
-            className="flex min-h-7.5 cursor-pointer items-center gap-2.5 rounded-md border border-line px-3"
+            className="flex min-h-9 cursor-pointer items-center gap-2.5 rounded-md border border-line px-3 hover:border-line-strong has-checked:border-line-strong has-checked:bg-card"
           >
             <input
               type="checkbox"

@@ -17,7 +17,7 @@ export function Button({ look, className = "", children, ...rest }: ButtonProps)
   return (
     <button
       type="button"
-      className={`inline-flex min-h-7.5 cursor-pointer items-center justify-center gap-2 rounded-md border px-3 py-1 font-medium disabled:cursor-default disabled:border-line disabled:bg-transparent disabled:text-muted ${LOOKS[look ?? "default"]} ${className}`}
+      className={`inline-flex min-h-9 cursor-pointer items-center justify-center gap-2 rounded-md border px-3 py-1 font-medium disabled:cursor-default disabled:border-line disabled:bg-transparent disabled:text-muted ${LOOKS[look ?? "default"]} ${className}`}
       {...rest}
     >
       {children}
@@ -188,7 +188,7 @@ export function Field({ label, children }: { label: string; children: ReactNode 
   );
 }
 
-export const INPUT = "min-h-7.5 max-w-full rounded-md border border-line-strong bg-bg px-2.5";
+export const INPUT = "min-h-9 max-w-full rounded-md border border-line-strong bg-bg px-2.5";
 
 /** An input next to its label. They all have one width, so that their edges line up. */
 export const FIELD = `${INPUT} w-52`;
@@ -289,7 +289,7 @@ export function Segments<T extends string>({
         {options.map(([option, text]) => (
           <label
             key={option}
-            className="relative flex min-h-6 cursor-pointer items-center rounded-sm px-3 text-muted hover:text-text has-checked:bg-raised has-checked:font-medium has-checked:text-text has-focus-visible:outline-2 has-focus-visible:outline-accent"
+            className="relative flex min-h-7.5 cursor-pointer items-center rounded-sm px-3 text-muted hover:text-text has-checked:bg-raised has-checked:font-medium has-checked:text-text has-focus-visible:outline-2 has-focus-visible:outline-accent"
           >
             <input
               type="radio"

@@ -19,7 +19,7 @@
   --quota-critical: light-dark(#a03410, #ff9a6c);
   --quota-exhausted: light-dark(#ab1f38, #ff8585);
   --quota-unknown: light-dark(#5a5c65, #a5a7b0);
-  /* Only the iris of an open eye, as in the icon of the app. */
+  /* The green of Argos: the iris of the eye and what the user has chosen or turned on. */
   --iris: light-dark(#13795a, #5ee0a8);
 }
 
@@ -46,13 +46,20 @@
   /* Both fonts come with Windows 11. */
   --font-display: "Segoe UI Variable Display", "Segoe UI", sans-serif;
   --font-mono: "Cascadia Mono", Consolas, monospace;
+  /* Notes, text, the name of an account and its percentage. */
+  --text-xs: 13px;
+  --text-xs--line-height: 18px;
+  --text-sm: 14px;
+  --text-sm--line-height: 20px;
+  --text-name: 15px;
+  --text-quota: 20px;
 }
 
 body {
   background: var(--bg);
   color: var(--text);
   font:
-    13px/1.45 "Segoe UI Variable Text",
+    14px/1.45 "Segoe UI Variable Text",
     "Segoe UI",
     sans-serif;
   font-variant-numeric: tabular-nums;
@@ -112,42 +119,48 @@ dialog input:focus-visible {
     gap: 10px;
     white-space: nowrap;
   }
-  select:hover,
-  select:open {
-    border-color: var(--accent);
-  }
   select::picker-icon {
     content: "";
+    flex: none;
     width: 7px;
     height: 7px;
-    margin: 0 2px 4px auto;
+    margin: 0 3px 4px auto;
     border: solid var(--muted);
-    border-width: 0 1.5px 1.5px 0;
+    border-width: 0 1.75px 1.75px 0;
+    border-radius: 1px;
     rotate: 45deg;
+  }
+  select:hover::picker-icon {
+    border-color: var(--text);
   }
   select:open::picker-icon {
     margin-bottom: -4px;
+    border-color: var(--iris);
     rotate: 225deg;
   }
   ::picker(select) {
     position-area: block-end span-inline-start;
+    min-width: anchor-size(width);
     max-height: 320px;
     margin-block: 6px;
-    padding: 6px;
+    padding: 5px;
     border: 1px solid var(--line-strong);
-    border-radius: 8px;
+    border-radius: 10px;
     background: var(--bg);
     color: var(--text);
-    box-shadow: 0 10px 28px rgb(0 0 0 / 35%);
+    box-shadow: 0 12px 32px rgb(0 0 0 / 32%);
   }
   option {
     display: flex;
     align-items: center;
     gap: 24px;
-    min-height: 30px;
+    min-height: 34px;
     padding: 4px 10px;
-    border-radius: 5px;
+    border-radius: 6px;
     cursor: pointer;
+  }
+  option + option {
+    margin-top: 2px;
   }
   option:hover,
   option:focus-visible {
@@ -158,8 +171,11 @@ dialog input:focus-visible {
     box-shadow: inset 0 0 0 2px var(--accent);
   }
   option:checked {
-    color: var(--accent);
+    background: var(--card);
     font-weight: 600;
+  }
+  option:checked:hover {
+    background: var(--raised);
   }
   option::checkmark {
     content: "";
@@ -167,13 +183,14 @@ dialog input:focus-visible {
     width: 5px;
     height: 9px;
     margin: -3px 3px 0 auto;
-    border: solid var(--accent);
+    border: solid var(--iris);
     border-width: 0 2px 2px 0;
+    border-radius: 1px;
     rotate: 45deg;
   }
   optgroup {
     color: var(--muted);
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 400;
   }
   optgroup:not(:first-of-type) {
@@ -184,18 +201,30 @@ dialog input:focus-visible {
   optgroup option {
     color: var(--text);
     padding-left: 6px;
-    font-size: 13px;
+    font-size: 14px;
   }
 }
 
-/* An eye: closed when it is off, and open, with iris and pupil, when it is on. */
+/* Fields share their look. A list looks like a button, because nobody types in it. */
+select {
+  background: var(--card);
+}
+select:hover,
+select:focus-visible {
+  border-color: var(--text);
+}
+select:open {
+  border-color: var(--iris);
+}
+
+/* The usual switch: the knob goes to the right when it is on. */
 .switch {
   appearance: none;
   display: grid;
   flex: none;
   align-items: center;
-  width: 42px;
-  height: 24px;
+  width: 40px;
+  height: 22px;
   padding: 0 3px;
   border: 1px solid var(--line-strong);
   border-radius: 12px;
@@ -204,24 +233,18 @@ dialog input:focus-visible {
 }
 .switch::before {
   content: "";
-  width: 16px;
-  height: 4px;
-  border-radius: 8px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
   background: var(--muted);
 }
 .switch:checked {
-  border-color: var(--accent);
-  background: var(--accent);
+  border-color: var(--iris);
+  background: var(--iris);
 }
 .switch:checked::before {
-  height: 16px;
   translate: 18px 0;
-  background: radial-gradient(
-    circle,
-    var(--on-accent) 0 2.5px,
-    var(--accent) 3px 4.5px,
-    var(--on-accent) 5px
-  );
+  background: var(--on-accent);
 }
 .switch:enabled:hover {
   border-color: var(--accent);
@@ -230,37 +253,73 @@ dialog input:focus-visible {
   opacity: 0.6;
 }
 
+/* The tick grows from the middle when the box is chosen. */
 .check {
   appearance: none;
   display: grid;
   flex: none;
   place-items: center;
-  width: 18px;
-  height: 18px;
-  border: 1px solid var(--line-strong);
-  border-radius: 5px;
-  background: var(--raised);
+  width: 20px;
+  height: 20px;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 6px;
+  background: var(--bg);
   cursor: inherit;
 }
-.check:checked {
-  border-color: var(--accent);
-  background: var(--accent);
+.check:enabled:hover {
+  border-color: var(--text);
 }
-.check:checked::before {
+.check::before {
   content: "";
-  width: 5px;
-  height: 9px;
+  width: 6px;
+  height: 10px;
   margin-top: -2px;
   border: solid var(--on-accent);
   border-width: 0 2px 2px 0;
+  border-radius: 1px;
   rotate: 45deg;
+  scale: 0;
+}
+.check:checked {
+  border-color: var(--iris);
+  background: var(--iris);
+}
+.check:checked:enabled:hover {
+  border-color: var(--text);
+}
+.check:checked::before {
+  scale: 1;
+}
+.check:disabled {
+  opacity: 0.6;
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .switch::before {
+    transition: translate 140ms;
+  }
+  .check,
+  .switch {
     transition:
-      translate 140ms,
-      height 140ms;
+      background 120ms,
+      border-color 120ms;
+  }
+  .check::before {
+    transition: scale 140ms cubic-bezier(0.3, 1.6, 0.6, 1);
+  }
+  select::picker-icon {
+    transition: rotate 140ms;
+  }
+  ::picker(select) {
+    transition:
+      opacity 120ms,
+      translate 120ms;
+  }
+  @starting-style {
+    ::picker(select):popover-open {
+      opacity: 0;
+      translate: 0 -4px;
+    }
   }
 }
 

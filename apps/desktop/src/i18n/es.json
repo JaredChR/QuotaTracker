@@ -136,6 +136,12 @@
     "age": "Actualizado",
     "none": "no tiene este límite"
   },
+  "list": {
+    "available": "Disponible",
+    "resets": "Se restablece",
+    "in": "en {{duration}}",
+    "about": "en unos {{duration}}"
+  },
   "accounts": {
     "name": "Cuenta",
     "state": "Estado",
@@ -352,49 +358,6 @@
     "changed": "Antes, Argos ejecutaba otro programa: {{path}}. Si tú no lo cambiaste, compruébalo antes de seguir.",
     "accept": "Conozco este cambio"
   },
-  "advisor": {
-    "title": "Recomendación",
-    "task": "Mejor para",
-    "model": "con el modelo",
-    "anyModel": "Cualquiera",
-    "tasks": {
-      "general": "Conversación general",
-      "planning": "Planificación",
-      "implementation": "Implementación",
-      "code_review": "Revisión de código",
-      "debugging": "Depuración",
-      "research": "Investigación"
-    },
-    "skipped": "No recomendada: {{account}}, {{why}}",
-    "reasons": {
-      "preferred": "Prefieres este proveedor para esta tarea.",
-      "priority": "Le diste más prioridad.",
-      "recent": "Sus valores son más recientes.",
-      "lasts": "Al ritmo actual, la otra puede agotarse antes de su reset.",
-      "more_left": "Le queda más que a tu otra cuenta de este proveedor.",
-      "sooner_reset": "Se restablece antes, así que pierdes menos al usarla."
-    },
-    "why": {
-      "paused": "en pausa",
-      "unknown": "no se sabe cuánto queda",
-      "exhausted": "agotada",
-      "reserved": "solo queda tu reserva",
-      "other_model": "no tiene un límite para ese modelo"
-    },
-    "help": "El proveedor que va primero en cada tarea. Argos recomienda con reglas fijas en este PC y nunca cambia de cuenta.",
-    "noPreference": "Sin preferencia"
-  },
-  "rule": {
-    "title": "Cuándo recomendarla",
-    "help": "Por debajo de la reserva, Argos deja de recomendar esta cuenta.",
-    "reserve": "Reserva (%)",
-    "priority": "Prioridad",
-    "priorities": {
-      "1": "Usar primero",
-      "2": "Normal",
-      "3": "Usar al final"
-    }
-  },
   "plan": {
     "title": "Plan",
     "help": "Ningún proveedor informa esto, así que lo escribes tú. Todo es opcional.",
@@ -496,16 +459,5 @@
     "low": "Queda poco",
     "exhausted": "Agotada, no se puede usar todavía",
     "unknown": "No se sabe cuánto queda"
-  },
-  "answer": {
-    "use": "Usa {{account}}",
-    "low": "Usa {{account}}, pero queda poco",
-    "reserve": "Solo queda tu reserva en {{account}}",
-    "reserves": "Solo quedan tus reservas",
-    "wait": "La próxima en volver es {{account}}",
-    "back": "Vuelve en {{duration}}, {{moment}}.",
-    "next": "La próxima en volver es {{account}}, en {{duration}}, {{moment}}.",
-    "nothing": "No hay ninguna cuenta para recomendar",
-    "why": "Por qué"
   }
 }

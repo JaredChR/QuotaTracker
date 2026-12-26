@@ -44,7 +44,7 @@ it.each([
     if (contrast(color("line-strong"), color(background)) < 3)
       failures.push(`line-strong on ${background}`);
   }
-  for (const button of ["accent", "accent-strong"])
+  for (const button of ["accent", "accent-strong", "iris"])
     if (contrast(color("on-accent"), color(button)) < 4.5) failures.push(`text of ${button}`);
   expect(failures).toEqual([]);
 });

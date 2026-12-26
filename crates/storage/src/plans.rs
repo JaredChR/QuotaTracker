@@ -1,6 +1,4 @@
-use app_core::{
-    AccountRule, Billing, PlanKind, PlanRepository, Price, StoreError, Subscription, parse_day,
-};
+use app_core::{Billing, PlanKind, PlanRepository, Price, StoreError, Subscription, parse_day};
 use core_domain::AccountId;
 
 use crate::{Database, domain_error, store_error};
@@ -86,44 +84,5 @@ impl PlanRepository for Database {
             }
         };
         result.map(drop).map_err(|e| store_error(&e))
-    }
-
-    async fn rules(&self) -> Result<Vec<(AccountId, AccountRule)>, StoreError> {
-        let rows = sqlx::query!(
-            r#"SELECT account_id, reserve AS "reserve: u8", priority AS "priority: u8" FROM account_rule"#
-        )
-        .fetch_all(&self.reader)
-        .await
-        .map_err(|e| store_error(&e))?;
-        rows.into_iter()
-            .map(|row| {
-                let rule = AccountRule {
-                    reserve: row.reserve,
-                    priority: row.priority,
-                };
-                Ok((
-                    AccountId::parse(&row.account_id).map_err(domain_error)?,
-                    rule,
-                ))
-            })
-            .collect()
-    }
-
-    async fn set_rule(&self, id: AccountId, rule: AccountRule) -> Result<(), StoreError> {
-        if !rule.is_valid() {
-            return Err(StoreError::InvalidData);
-        }
-        let id = id.to_string();
-        sqlx::query!(
-            "INSERT INTO account_rule (account_id, reserve, priority) VALUES (?, ?, ?)
-             ON CONFLICT (account_id) DO UPDATE SET reserve = excluded.reserve, priority = excluded.priority",
-            id,
-            rule.reserve,
-            rule.priority
-        )
-        .execute(&self.writer)
-        .await
-        .map_err(|e| store_error(&e))?;
-        Ok(())
     }
 }

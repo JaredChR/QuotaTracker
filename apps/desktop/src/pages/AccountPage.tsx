@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 
 import { Button, Field, FIELD, FormError, PageTitle, Section, Status } from "../components/ui";
 import { ManualForm } from "../components/ManualForm";
-import { PlanSections } from "../components/PlanForm";
+import { PlanSection } from "../components/PlanForm";
 import { ProviderLogo } from "../components/ProviderLogo";
 import { AccountLimits, AccountNote, SourceBadge } from "../components/quota";
 import { WaitingForBrowser } from "../components/SignIn";
@@ -102,7 +102,7 @@ export function AccountPage({ account, now, syncing, status, onSync, onHistory, 
           <Readings account={account} />
         </Section>
       )}
-      <PlanSections id={id} />
+      <PlanSection id={id} />
       <Section title={t("account.name")}>
         <Rename key={alias} account={account} />
       </Section>

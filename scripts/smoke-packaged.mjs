@@ -92,7 +92,7 @@ const checks = {
   "page has a heading": await evaluate("document.querySelector('h1')?.innerText.length > 0"),
   "version arrived through IPC":
     (await evaluate("window.__TAURI_INTERNALS__.invoke('app_info').then((info) => info.version)")) === version,
-  "styles are applied": await evaluate("getComputedStyle(document.body).fontSize === '13px'"),
+  "styles are applied": await evaluate("getComputedStyle(document.body).fontSize === '14px'"),
   "nothing overflows the window": await evaluate("document.documentElement.scrollHeight <= innerHeight"),
   "the theme follows the preference": await evaluate(`(async () => {
     const color = async (theme) => {

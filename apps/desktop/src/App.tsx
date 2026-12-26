@@ -2,7 +2,6 @@ import { Plus, RefreshCw, Search } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { Why, useAdvisor, useAnswer } from "./components/Advisor";
 import { type Action, Palette } from "./components/Palette";
 import { Mark } from "./components/Mark";
 import { useProviderName } from "./components/quota";
@@ -37,9 +36,7 @@ export function App({ initial }: { initial: Preferences }) {
   const updates = useUpdates();
   const { overview, failed } = useOverview(now);
   const { syncing, message, good, stays, sync } = useSync();
-  const advisor = useAdvisor(overview);
   const accounts = overview?.accounts ?? [];
-  const answer = useAnswer(accounts, advisor, now);
   const main = useRef<HTMLElement>(null);
   const ready = overview !== undefined;
 
@@ -104,7 +101,6 @@ export function App({ initial }: { initial: Preferences }) {
 
   const account =
     page.name === "account" ? overview?.accounts.find(({ id }) => id === page.id) : undefined;
-  const answers = page.name === "overview" && accounts.length > 0;
   // These two know more about themselves, so they write their own title.
   const ownTitle = account !== undefined || (page.name === "add" && ready);
   const actions: Action[] = [
@@ -190,23 +186,7 @@ export function App({ initial }: { initial: Preferences }) {
       >
         <div className="mx-auto flex max-w-240 flex-col gap-6 pt-8 pb-10 max-sm:pt-4">
           {!ownTitle && (
-            <PageTitle
-              title={
-                (answers ? answer?.title : undefined) ??
-                t(`nav.${page.name === "account" ? "accounts" : page.name}`)
-              }
-              note={
-                answers &&
-                answer !== undefined && (
-                  <div className="mt-1 text-sm text-muted">
-                    {answer.note !== "" && (
-                      <p className="mr-2 inline-block first-letter:uppercase">{answer.note}</p>
-                    )}
-                    <Why accounts={accounts} advisor={advisor} now={now} />
-                  </div>
-                )
-              }
-            >
+            <PageTitle title={t(`nav.${page.name === "account" ? "accounts" : page.name}`)}>
               <Status text={message} good={good} stays={stays} />
               {(page.name === "overview" || page.name === "accounts") &&
                 overview?.accounts.some(({ manual }) => !manual) === true && (
@@ -242,7 +222,9 @@ export function App({ initial }: { initial: Preferences }) {
               </Button>
             </div>
           )}
-          {page.name !== "settings" && <UpdateNotice updates={updates} ask={answers} />}
+          {page.name !== "settings" && (
+            <UpdateNotice updates={updates} ask={page.name === "overview" && accounts.length > 0} />
+          )}
           {page.name === "settings" ? (
             <Settings
               preferences={preferences}
@@ -254,13 +236,7 @@ export function App({ initial }: { initial: Preferences }) {
           ) : overview === undefined ? (
             !failed && <p role="status">{t("load.loading")}</p>
           ) : page.name === "overview" ? (
-            <OverviewPage
-              overview={overview}
-              now={now}
-              best={advisor.advice?.best[0]?.account}
-              onOpen={open}
-              onAdd={add}
-            />
+            <OverviewPage overview={overview} now={now} onOpen={open} onAdd={add} />
           ) : page.name === "insights" ? (
             <InsightsPage overview={overview} now={now} start={page.history} onAdd={add} />
           ) : page.name === "add" ? (

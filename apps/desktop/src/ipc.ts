@@ -7,15 +7,12 @@ import type { AppInfo } from "./generated/AppInfo";
 import type { ManualValue } from "./generated/ManualValue";
 import type { Overview } from "./generated/Overview";
 import type { Preferences } from "./generated/Preferences";
-import type { AdviceView } from "./generated/AdviceView";
 import type { AlertSettings } from "./generated/AlertSettings";
 import type { ExportFormat } from "./generated/ExportFormat";
 import type { HistoryView } from "./generated/HistoryView";
 import type { LimitView } from "./generated/LimitView";
 import type { PlanView } from "./generated/PlanView";
-import type { Preference } from "./generated/Preference";
 import type { SubscriptionView } from "./generated/SubscriptionView";
-import type { Task } from "./generated/Task";
 import type { SignInCode } from "./generated/SignInCode";
 import type { SyncResult } from "./generated/SyncResult";
 import type { ToolView } from "./generated/ToolView";
@@ -98,17 +95,9 @@ export const dismissAlerts = () => invoke<undefined>("dismiss_alerts");
 export const listLimits = () => invoke<LimitView[]>("list_limits");
 export const limitHistory = (account: string, window: string) =>
   invoke<HistoryView>("limit_history", { account, window });
-/** Without `group`, for any model. */
-export const recommend = (task: Task, group: string | null) =>
-  invoke<AdviceView>("recommend", { task, group });
-export const getAdvisor = () => invoke<Preference[]>("get_advisor");
-export const setAdvisor = (preferences: Preference[]) =>
-  invoke<undefined>("set_advisor", { preferences });
 /** What the user told about each account. */
 export const listPlans = () => invoke<PlanView[]>("list_plans");
 export const setSubscription = (id: string, subscription: SubscriptionView | null) =>
   invoke<undefined>("set_subscription", { id, subscription });
-export const setAccountRule = (id: string, reserve: number, priority: number) =>
-  invoke<undefined>("set_account_rule", { id, reserve, priority });
 /** Writes a file in the Downloads folder and returns its path. */
 export const exportHistory = (format: ExportFormat) => invoke<string>("export_history", { format });

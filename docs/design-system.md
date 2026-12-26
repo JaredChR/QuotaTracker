@@ -1,19 +1,25 @@
 # Design system
 
-A calm, neutral table that gives the answer first, chosen by the owner on 2026-12-22 after a review by a critic. Five
-rules keep it apart from any generated dashboard:
+A calm utility that is opened, read and closed in seconds. The owner asked for less noise on 2026-12-26, which replaces
+the table that gave an answer first. Five rules:
 
-1. The title of the overview is the answer, "Use Codex Personal", not the name of the page.
-2. Each account is one eye. Its lid says whether the account can be used. This is the mark of Argos, and the eye never
-   stands for anything else in the content.
-3. Accounts are rows of one table, not a grid of equal cards. The same limits share a column, so they can be compared.
-4. In each row one number is large: the limit that stops the account first.
-5. Greys only. Colour means "little left" or "a problem", or belongs to the logo of a provider. The exceptions are the
-   logo of Argos and the green iris of an open eye.
+1. Three depths: **look** (what is left and when it comes back), **consult** (every limit and the history of one account)
+   and **manage** (connection, subscription, name). Each one is a click below the one before.
+2. Two pages, Quotas and Settings. An account opens next to the list, and adding one is a dialog over it.
+3. One row and one percentage for each account: the limit that stops it first. Never a total of several accounts, because
+   their limits are not equivalent.
+4. Argos informs and does not recommend. Rows keep a fixed order, by provider and name, so a sync never moves them.
+5. Text appears when it is needed. All is well needs no words; stale, incomplete, paused, failed and unknown always do.
+   Terms, permissions and deletion are never hidden.
 
-Lines and space separate things. Only controls, messages and what floats have a frame.
+Greys only. Colour means "little left" or "a problem", or belongs to the logo of a provider. The green of Argos marks the
+logo and what the user has chosen or turned on, and never an amount of quota. Lines and space
+separate things. Only controls, messages and what floats have a frame.
 
-The wireframes in `docs/wireframes` still define the content of each screen, not its look.
+`docs/wireframes/index.html` has every screen, state, theme and window size with these colours and sizes.
+
+**In progress:** Phase 12 of `implementation-plan.md` moves the app to this design step by step. Components marked
+*leaves* below still work and disappear in the step in brackets.
 
 ## Colour tokens
 
@@ -29,15 +35,15 @@ Defined once in `apps/desktop/src/styles.css`. `src/tokens.test.ts` reads that f
 | `line-strong` | `#74767F` | `#858791` | Edges of inputs, unknown bar, columns of a chart |
 | `text` | `#1B1C1F` | `#ECECEE` | Main text |
 | `muted` | `#5A5C65` | `#A5A7B0` | Secondary text |
-| `accent` | `#26272C` | `#ECECEE` | Main action, focus, switch that is on |
+| `accent` | `#26272C` | `#ECECEE` | Main action, focus |
 | `accent-strong` | `#000000` | `#FFFFFF` | Main action under the pointer |
-| `on-accent` | `#FFFFFF` | `#1A1B1E` | Text on `accent` |
+| `on-accent` | `#FFFFFF` | `#1A1B1E` | Text on `accent`, tick on `iris` |
 | `quota-ok` | `#4D4F59` | `#C9CBD3` | Bar with more than 25% left |
 | `quota-warn` | `#7A4F00` | `#E9B04C` | 11-25% left |
 | `quota-critical` | `#A03410` | `#FF9A6C` | 1-10% left and problems |
 | `quota-exhausted` | `#AB1F38` | `#FF8585` | Nothing left |
 | `quota-unknown` | `#5A5C65` | `#A5A7B0` | Unknown |
-| `iris` | `#13795A` | `#5EE0A8` | Only the iris of an open eye, as in the icon of the app |
+| `iris` | `#13795A` | `#5EE0A8` | Iris of an open eye, checked box, switch that is on, chosen option, list that is open |
 
 Text must reach 4.5:1 and meaningful graphics 3:1 on `side`, `bg`, `card` and `raised`. A percentage takes a colour
 only when little is left, so that colour always means something.
@@ -47,7 +53,7 @@ reports it as `prefers-color-scheme`, and `light-dark()` picks the colour, so ti
 
 ## Provider logos
 
-`ProviderLogo` draws the mark of each provider without a frame, always next to its name in text, and never as a
+`ProviderLogo` draws the mark of each provider without a frame, always next to its name in text, never replaced by a letter, and never as a
 decoration of the app itself. The files come from Lobe Icons 1.107.0 (MIT, `src/logos/LICENSE`) and are part of the
 build: nothing is downloaded. Marks of one colour follow the text; the others keep their own colours. They belong to
 their owners, and the README says that Argos is not affiliated with them. The owner chose on 2026-12-22
@@ -60,16 +66,21 @@ from search summaries of 2026-12-22, not from the full texts. The rules of Googl
 - Family: Segoe UI Variable, which comes with Windows 11, then Segoe UI. Cascadia Mono only for codes and settings.
   No font downloads.
 - Every page has the same column, centred and at most 960 px wide. Its title, its lines and its tables share both edges.
-- Sizes, from the first thing to read to the last: 26 (what a chart says and the limits of one
-  account), 24 (title of the page), 16 (section, and the number that decides), 13 semibold (part of a section), 13 (body), 12 grey (headings of columns, notes). Weights 400, 500
-  and 600. Nothing below 12 px.
+- Sizes: 26 (limits of one account and what a chart says), 24 (title of the page), 20 (percentage of a row, title of an
+  open account or a dialog), 16 (section), 15 (name of an account), 14 (body), 13 (notes and headings of columns).
+  Weights 400, 500 and 600. Nothing below 13 px, except the letters inside a chart or a logo.
 - Frame: one top bar of 44 px with the logo, the pages, the commands and the window buttons. The page touches the edges
   of the window. Below 640 px the pages have their own line.
-- Spacing: multiples of 2 px. Radius: 6 px for controls, 8 px for what floats, none for bars. A shadow only under
+- Spacing: multiples of 2 px. Radius: 6 px for controls, 8 px for what floats, full for bars, which are 6 px high. A shadow only under
   an open list and the palette. No glass or gradients.
 - Icons: Lucide, 11-17 px, with text, except the window buttons and the one of the commands, which have a hint. The menu
   has only words.
-- Motion: only the knob of a switch, and not when Windows asks for less motion.
+- Controls are 36 px high, and the parts of a `Segments` 30 px.
+- An open account takes 420 px at the right of the list. In a window narrower than 860 px it takes the place of the list.
+  It is not a dialog, so another row can be opened at once. Esc or the cross closes it, and the focus goes back to its row.
+- Rows have columns when the list has 672 px or more. Below that, the reset goes under the bar. The list measures itself,
+  not the window. Nothing scrolls sideways.
+- Motion: the knob of a switch, the tick of a box and the opening of a list, all under 150 ms, and not when Windows asks for less motion.
 
 ## Components
 
@@ -79,25 +90,25 @@ the build.
 
 | Component | Rules |
 |---|---|
-| `Eye` | Open with more than 25% left, half closed with 1-25%, closed when used up, dashed when nobody knows. It has a name for screen readers, and the hint of the row says the same. It never stands for a percentage |
-| `QuotaBar` | Shows the share that is **left**, like the text next to it, "68% left". Unknown: hatched, no fill. Exhausted: empty, with its text. A limit that does not decide is darker and only has a colour to warn |
+| `AccountList` | One row for each account: logo, name, provider, the limit that stops it first, its bar and its reset. Below the provider, only what is out of the ordinary. The whole row opens the account, and the open one stays marked |
+| `ResetCell` | "In 2 hr 14 min" under the heading "Resets", or the moment when the limit is used up, "Today 18:30". Screen readers hear the full sentence |
+| `Eye` | *Leaves (12c).* Open with more than 25% left, half closed with 1-25%, closed when used up, dashed when nobody knows. It has a name for screen readers, and the hint of the row says the same. It never stands for a percentage |
+| `QuotaBar` | 6 px high. Shows the share that is **left**, like the text next to it, "68% left". Unknown: hatched, no fill. Exhausted: empty, with its text. A limit that does not decide is darker and only has a colour to warn |
 | `QuotaText` | Percent left, rounded down. "<1%" when almost nothing is left; "Used up" only at zero. In the table, only the number that decides is large and says "left" |
 | `ResetCountdown` | "resets in 2 hr 14 min"; the tooltip has the local day and time. Updates once a minute. Approximate values say "about". In the table an icon replaces the words, which screen readers still get, and a used up limit shows the moment instead, "Fri 22:10" |
 | `FreshnessBadge` | "4 min ago", "stale, 3 hr ago", "reset, waiting for sync", "never synced" |
 | `SourceBadge` | Icon and text: Official, Manual, Estimated. A row shows it only when the source is not official |
 | `ProviderLogo` | See "Provider logos" |
-| `AccountTable` | One row for each account and one column for each kind of limit. The recommended account goes first, then what has quota, what runs low, what is used up, soonest back first, and what nobody knows. A dash means that the account does not have that limit. A group of models has its name only when the account has several; the page of the account always names it. The other limits of a used up account have no colour, because they cannot be used. The whole row opens the account. Below 768 px the age moves under the name |
-| `useAnswer` | The title of the overview and of the tray panel, with one line below: the account to use, the reserve that is left, or the next account that comes back. It says when the value is stale. It never adds or compares limits |
-| `Why` | Opens the reasons, the other options, and the choices of task and model. The task only appears when the user prefers some provider, because without one it changes nothing |
+| `AccountTable` | *Leaves (12c).* One row for each account and one column for each kind of limit. Same order as `AccountList`. A dash means that the account does not have that limit. A group of models has its name only when the account has several; the page of the account always names it. The other limits of a used up account have no colour, because they cannot be used. The whole row opens the account. Below 768 px the age moves under the name |
 | `ActionRow`, `Status` | A message about an action sits next to its button, on the same centre line, on the side where the button does not move. It leaves after 6 seconds, with a check when all went well. Only a failure or a pause that the provider asked for stays until the next sync. A saved setting says it only to screen readers, because the control already shows it |
 | `Alerts` | The last alert in one line. The rest opens with a click |
 | `AccountLimits` | The limits of one account, with large numbers |
 | `Section` | A title on the left and its content on the right, with a line above. The title shares the baseline of the first line. `wide` puts the title above, for tables and charts |
 | `PageTitle` | The title of a page, one line about it and its actions at the right. A page always opens at its top |
 | `WindowButtons` | The three window buttons, drawn by the page. They touch the top right corner, 46 by 44 px each. The logo and the empty part of the top bar move the window, and a double click maximizes it. The snap menu of Windows opens with Win+Z, not from the button |
-| `Choice` | A native list with our look (`appearance: base-select`), so keyboard and screen readers work as in Windows. An older WebView2 shows its own look. `inline` makes it part of a sentence |
+| `Choice` | A native list with our look (`appearance: base-select`): filled as a button, with an arrow that turns, and a green tick next to the chosen option. Keyboard and screen readers work as in Windows. An older WebView2 shows its own look. `inline` makes it part of a sentence |
 | `Segments` | Two to four short options, all in sight. Longer lists use `Choice`, with a heading for each provider when it lists accounts |
-| `Switch` | On or off, saved at once. It is an eye: closed when off, open with iris and pupil when on |
+| `Switch` | On or off, saved at once. The usual look, with the knob at the right and in green when on. `.check` is a box of 20 px with a tick that grows, for several options at once |
 | Scroll bars | Thin, `line-strong`, and `muted` under the pointer. Without arrows |
 | `ManualForm` | Percent left and optional reset for each limit. Empty limits are not saved |
 | `Palette` | Pages, actions and accounts by name. Ignores accents and case. Esc or a click outside closes it |

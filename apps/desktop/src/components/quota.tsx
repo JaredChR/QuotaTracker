@@ -46,10 +46,10 @@ export function QuotaBar({
 }) {
   const level = levelOf(left);
   if (left === null || level === "unknown")
-    return <div aria-hidden="true" className="quota-unknown-bar h-1" />;
+    return <div aria-hidden="true" className="quota-unknown-bar h-1.5 rounded-full" />;
   const width = Math.min(100, Math.max(0, left));
   return (
-    <div aria-hidden="true" className="quota-bar h-1 bg-raised">
+    <div aria-hidden="true" className="quota-bar h-1.5 overflow-hidden rounded-full bg-raised">
       <div
         className={`quota-fill h-full ${width > 0 ? "min-w-0.5" : ""} ${quiet || (!decides && level === "ok") ? "bg-line-strong" : FILL[level]}`}
         style={{ width: `${String(width)}%` }}
@@ -105,7 +105,7 @@ export function QuotaText({
       <span aria-hidden="true">
         {size === "large" ? (
           <>
-            <span className="font-display text-base leading-7 font-semibold">{number}</span>
+            <span className="font-display text-quota leading-7 font-semibold">{number}</span>
             <span className="text-xs">{` ${words.join(" ")}`}</span>
           </>
         ) : (
@@ -197,6 +197,33 @@ export function ResetCountdown({
           <span className="sr-only">{text}</span>
         </>
       )}
+    </time>
+  );
+}
+
+/** In a list the heading already says "resets", so only the time left is shown, or the moment for a used up limit. */
+export function ResetCell({ quota, now }: { quota: QuotaView; now: number }) {
+  const { t, i18n } = useTranslation();
+  const { reset, left } = quota;
+  if (reset === null || reset.at <= now)
+    return (
+      <span className="inline-block text-muted first-letter:uppercase">
+        <ResetCountdown quota={quota} now={now} />
+      </span>
+    );
+  const duration = formatDuration(reset.at - now, i18n.language);
+  const kind = reset.approximate ? "about" : "in";
+  return (
+    <time
+      dateTime={new Date(reset.at).toISOString()}
+      title={formatMoment(reset.at, now, i18n.language)}
+    >
+      <span aria-hidden="true" className="inline-block first-letter:uppercase">
+        {left === 0
+          ? formatMoment(reset.at, now, i18n.language, true)
+          : t(`list.${kind}`, { duration })}
+      </span>
+      <span className="sr-only">{t(`reset.${kind}`, { duration })}</span>
     </time>
   );
 }

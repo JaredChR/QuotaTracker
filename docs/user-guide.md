@@ -28,8 +28,7 @@ For the second account of a provider, sign in with the other account in the brow
 
 ## Read the numbers
 
-- The title of the overview is the answer: the account to use now or, when none is left, the one that comes back next.
-- Below there is a row for each account and a column for each limit. Click a row to open it.
+- The overview has a row for each account and a column for each limit. Click a row to open it.
 - The eye of each account says whether you can use it: open, it has quota; half closed, little is left; closed, it is used
   up; dashed, nobody knows.
 - The large number is the limit that stops the account first.
@@ -38,11 +37,6 @@ For the second account of a provider, sign in with the other account in the brow
   back. A dash means that the account does not have that limit. "Unknown" means unknown, never 0% or 100%.
 - Each account shows the age of its values. "Stale" is old; "reset, waiting for sync" means that a limit started again
   and its new value has not arrived.
-
-## Which account to use
-
-The title of the overview names the recommended account. "Why" shows the reasons and the other options. In Settings you
-choose the provider that goes first for each task; then "Why" also lets you say what you are going to do. On the page of an account you set its reserve and its priority. Argos never switches accounts.
 
 ## Insights
 

@@ -2,7 +2,6 @@ import { RefreshCw } from "lucide-react";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 
-import { useAdvisor, useAnswer } from "./components/Advisor";
 import { Eye } from "./components/Eye";
 import { Mark } from "./components/Mark";
 import { ProviderLogo } from "./components/ProviderLogo";
@@ -16,20 +15,18 @@ import {
 import { Button, EmptyState, ErrorState, Status, WHOLE_ROW } from "./components/ui";
 import type { AccountView } from "./generated/AccountView";
 import { hidePopover, openDashboard, setMonitoringPaused } from "./ipc";
-import { inOrder, problemOf } from "./model";
+import { byProvider, problemOf } from "./model";
 import { useOverview, useSync } from "./overview";
 import { DecidingWindow } from "./pages/OverviewPage";
 import { useNow } from "./time";
 
-/** The small window next to the tray icon: the account to use now, and one line for each account, with its tightest limit. */
+/** The small window next to the tray icon: one line for each account, with its tightest limit. */
 export function Popover() {
   const { t } = useTranslation();
   const now = useNow();
   const { overview, failed } = useOverview(now);
   const { syncing, message, good, stays, sync } = useSync();
-  const advisor = useAdvisor(overview);
   const accounts = overview?.accounts ?? [];
-  const answer = useAnswer(accounts, advisor, now);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -78,16 +75,8 @@ export function Popover() {
             <EmptyState title={t("empty.title")} body={t("empty.body")} />
           </div>
         )}
-        {answer !== undefined && accounts.length > 0 && (
-          <div className="px-3.5 pt-1.5 pb-3">
-            <h2 className="font-display text-lg leading-tight font-semibold">{answer.title}</h2>
-            <p className="mt-0.5 inline-block text-muted first-letter:uppercase empty:hidden">
-              {answer.note}
-            </p>
-          </div>
-        )}
-        <ul className="border-t border-line empty:hidden">
-          {inOrder(accounts, advisor.advice?.best[0]?.account).map((account) => (
+        <ul>
+          {byProvider(accounts).map((account) => (
             <Line key={account.id} account={account} now={now} />
           ))}
         </ul>
