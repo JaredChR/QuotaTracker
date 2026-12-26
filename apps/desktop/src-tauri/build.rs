@@ -1,6 +1,8 @@
 //! Declares the IPC commands, so that each one needs an explicit permission.
 
 fn main() {
+    // Tauri does not look at them, and a build would keep the icon of the one before.
+    println!("cargo::rerun-if-changed=icons");
     let manifest = tauri_build::AppManifest::new().commands(&[
         "app_info",
         "get_preferences",
