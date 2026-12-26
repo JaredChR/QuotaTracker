@@ -1,8 +1,8 @@
 import { Check, ChevronRight, CircleAlert } from "lucide-react";
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import type { ComponentProps, KeyboardEvent, ReactNode } from "react";
 import { useEffect, useId, useState } from "react";
 
-interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+interface ButtonProps extends ComponentProps<"button"> {
   /** The main action of the page, or one without a frame for actions that repeat. */
   look?: "primary" | "plain" | undefined;
 }
@@ -83,6 +83,8 @@ export function PageTitle({ title, children }: { title: string; children?: React
   );
 }
 
+export const CARD = "divide-y divide-line rounded-lg border border-line bg-side";
+
 /** A group of settings: a title and a card with one `Row` for each choice. */
 export function Section({
   title,
@@ -101,7 +103,7 @@ export function Section({
         </span>
         {title}
       </h2>
-      <div className="divide-y divide-line rounded-lg border border-line bg-side">{children}</div>
+      <div className={CARD}>{children}</div>
     </section>
   );
 }
@@ -133,13 +135,93 @@ function Caption({
   );
 }
 
-/** A part of an open account that is always in sight. */
-export function Part({ title, children }: { title: string; children: ReactNode }) {
+/** Views of the same thing. A view is made when it is first opened, and keeps what was typed after that. */
+export function Tabs<T extends string>({
+  label,
+  options,
+  children,
+  between,
+}: {
+  label: string;
+  options: [T, string][];
+  children: (option: T) => ReactNode;
+  /** News that every view shows. */
+  between: ReactNode;
+}) {
+  const id = useId();
+  const [value, setValue] = useState(options[0]?.[0]);
+  const [visited, setVisited] = useState([value]);
+  const choose = (option: T) => {
+    setValue(option);
+    if (!visited.includes(option)) setVisited([...visited, option]);
+  };
+  const onKeyDown = (event: KeyboardEvent, index: number) => {
+    const last = options.length - 1;
+    const to = { ArrowLeft: index - 1, ArrowRight: index + 1, Home: 0, End: last }[event.key];
+    const next = options[to === undefined ? -1 : (to + options.length) % options.length]?.[0];
+    if (next === undefined) return;
+    event.preventDefault();
+    choose(next);
+    document.getElementById(`${id}-${next}`)?.focus();
+  };
   return (
-    <section className="flex min-w-0 flex-col gap-3.5 border-t border-line pt-4 pb-4">
-      <h2 className="font-display text-base leading-snug font-semibold">{title}</h2>
-      {children}
-    </section>
+    <>
+      <div
+        role="tablist"
+        aria-label={label}
+        className="flex rounded-md border border-line bg-side p-0.5"
+      >
+        {options.map(([option, text], index) => (
+          <button
+            key={option}
+            type="button"
+            role="tab"
+            id={`${id}-${option}`}
+            aria-selected={option === value}
+            aria-controls={visited.includes(option) ? `${id}-${option}-view` : undefined}
+            tabIndex={option === value ? 0 : -1}
+            className="min-h-7.5 flex-1 cursor-pointer rounded-sm px-3 text-muted hover:text-text aria-selected:bg-raised aria-selected:font-medium aria-selected:text-text"
+            onClick={() => {
+              choose(option);
+            }}
+            onKeyDown={(event) => {
+              onKeyDown(event, index);
+            }}
+          >
+            {text}
+          </button>
+        ))}
+      </div>
+      {between}
+      {options.map(
+        ([option]) =>
+          visited.includes(option) && (
+            <div
+              key={option}
+              role="tabpanel"
+              // The keyboard also reaches a view without controls, to scroll it.
+              tabIndex={0}
+              id={`${id}-${option}-view`}
+              aria-labelledby={`${id}-${option}`}
+              hidden={option !== value}
+              className="flex min-w-0 flex-col gap-5 [[hidden]]:hidden"
+            >
+              {children(option)}
+            </div>
+          ),
+      )}
+    </>
+  );
+}
+
+/** How a sync ended, over the foot of the page, so that nothing moves. The rows keep every problem. */
+export function Toast(status: ComponentProps<typeof Status>) {
+  return (
+    <div className="pointer-events-none fixed inset-x-4 bottom-5 z-30 flex justify-center">
+      <div className="rounded-lg border border-line-strong bg-bg px-4 py-2.5 shadow-lg has-[[role=status]:empty]:sr-only">
+        <Status {...status} />
+      </div>
+    </div>
   );
 }
 
@@ -227,11 +309,14 @@ export function FormError({ text }: { text: string | undefined }) {
 /** A list with one chosen option. */
 export function Choice<T extends string>({
   label,
+  hidden = false,
   value,
   options,
   onChange,
 }: {
   label: string;
+  /** Only screen readers need the label, and the list takes the whole line. */
+  hidden?: boolean;
   value: T;
   options: [T, string][];
   onChange: (value: T) => void;
@@ -239,10 +324,12 @@ export function Choice<T extends string>({
   const id = useId();
   return (
     <div className={ROW}>
-      <label htmlFor={id}>{label}</label>
+      <label htmlFor={id} className={hidden ? "sr-only" : undefined}>
+        {label}
+      </label>
       <select
         id={id}
-        className={`${FIELD} cursor-pointer`}
+        className={`${hidden ? `${INPUT} w-full` : FIELD} cursor-pointer`}
         value={value}
         onChange={(event) => {
           const chosen = options.find(([option]) => option === event.target.value);

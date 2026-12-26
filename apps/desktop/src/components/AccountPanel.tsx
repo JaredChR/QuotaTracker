@@ -1,5 +1,4 @@
 import { RefreshCw, X } from "lucide-react";
-import type { ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -7,33 +6,34 @@ import type { AccountView } from "../generated/AccountView";
 import { deleteAccount, recordManual, replaceKey, signInAgain, updateAccount } from "../ipc";
 import { automatic, connectionOf, limitsOf } from "../model";
 import { useCommand } from "../overview";
-import { AccountHistory } from "./AccountHistory";
+import { AccountHistory, useLimits } from "./AccountHistory";
 import { ManualForm } from "./ManualForm";
-import { PlanFold } from "./PlanForm";
+import { PlanRow } from "./PlanForm";
 import { ProviderLogo } from "./ProviderLogo";
 import { AccountLimits, AccountNote, SourceBadge, SyncProblemText } from "./quota";
 import { WaitingForBrowser } from "./SignIn";
 import { ToolChanged, useTool } from "./Tool";
-import { Button, Field, FIELD, Fold, FormError, Status, Switch } from "./ui";
+import { Button, CARD, Field, Fold, FormError, INPUT, Row, Status, Switch, Tabs } from "./ui";
 
 interface Props {
   account: AccountView;
   now: number;
   syncing: boolean;
-  /** How the last sync of this account ended. */
-  status: ReactNode;
   onSync: (id: string) => void;
   onClose: () => void;
   onDeleted: () => void;
 }
 
-/** One account next to the list: every limit, then its history, then what is rarely needed. */
-export function AccountPanel({ account, now, syncing, status, onSync, onClose, onDeleted }: Props) {
+const VIEWS = ["limits", "history", "manage"] as const;
+
+/** One account next to the list: its limits, its history, and what is rarely needed. */
+export function AccountPanel({ account, now, syncing, onSync, onClose, onDeleted }: Props) {
   const { t } = useTranslation();
   const connection = useCommand(account.provider);
   const kind = connectionOf(account.provider);
   const browser = kind === "browser";
   const tool = useTool(browser || kind === "existing" ? account.provider : undefined);
+  const limits = useLimits(account, now);
   const { id, alias, paused, manual } = account;
   // It is the first thing to do when the connection ended, and a rare one otherwise.
   const ended = account.error === "auth_expired";
@@ -55,9 +55,9 @@ export function AccountPanel({ account, now, syncing, status, onSync, onClose, o
   return (
     <section
       aria-labelledby="account-title"
-      className="w-105 shrink-0 scroll-pt-24 overflow-y-auto border-l border-line px-6 pb-8 [scrollbar-gutter:stable] max-[859px]:w-full max-[859px]:border-l-0"
+      className="w-105 shrink-0 overflow-y-auto border-l border-line px-6 pb-8 [scrollbar-gutter:stable] max-[859px]:w-full max-[859px]:border-l-0"
     >
-      <header className="sticky top-0 z-20 -mx-6 flex items-start gap-3 bg-bg px-6 pt-5 pb-3">
+      <header className="flex items-start gap-3 pt-5 pb-4">
         <span className="mt-1">
           <ProviderLogo provider={account.provider} />
         </span>
@@ -81,7 +81,11 @@ export function AccountPanel({ account, now, syncing, status, onSync, onClose, o
               onSync(id);
             }}
           >
-            <RefreshCw aria-hidden="true" size={15} />
+            <RefreshCw
+              aria-hidden="true"
+              size={15}
+              className={syncing ? "motion-safe:animate-spin" : ""}
+            />
           </Button>
         )}
         <Button
@@ -93,43 +97,73 @@ export function AccountPanel({ account, now, syncing, status, onSync, onClose, o
           <X aria-hidden="true" size={16} />
         </Button>
       </header>
-      <div className="flex flex-col gap-4 pt-1">
-        {status}
-        {account.error !== null && (
-          <div className="flex flex-col items-start gap-3 rounded-md border border-critical p-3">
-            <SyncProblemText account={account} />
-            {ended && connect}
-          </div>
-        )}
-        <ToolChanged provider={account.provider} {...tool} />
-        <AccountLimits account={account} now={now} />
-        {manual && (
-          <Fold title={t("manual.title")}>
-            <Readings account={account} />
-          </Fold>
-        )}
-        <AccountHistory account={account} now={now} />
-        <div>
-          <PlanFold id={id} now={now} />
-          <Fold title={t("account.manage")}>
-            <Rename key={alias} account={account} />
-            {!manual && <Automatic account={account} />}
-            <div className="flex flex-col items-start gap-2 border-t border-line pt-3.5">
-              <h3 className="font-semibold">{t("account.source")}</h3>
-              <SourceBadge source={account.source} />
-              <p className="text-muted">{t(`account.sourceOf.${automatic(account.provider)}`)}</p>
-              {tool.tool !== undefined && (
-                <p className="text-xs break-all text-muted">
-                  {t("tool.path", { path: tool.tool.path })}
-                </p>
+      <div className="flex flex-col gap-4">
+        <Tabs
+          label={t("account.views")}
+          options={VIEWS.map((view) => [view, t(`account.view.${view}`)])}
+          between={
+            <>
+              {account.error !== null && (
+                <div className="flex flex-col items-start gap-3 rounded-lg border border-critical px-4 py-3">
+                  <SyncProblemText account={account} />
+                  {ended && connect}
+                </div>
               )}
-              {!ended && connect}
-            </div>
-            <div className="border-t border-line pt-3.5">
-              <Delete account={account} onDeleted={onDeleted} />
-            </div>
-          </Fold>
-        </div>
+              <ToolChanged provider={account.provider} {...tool} />
+            </>
+          }
+        >
+          {(view) => {
+            if (view === "limits")
+              return (
+                <>
+                  <AccountLimits
+                    account={account}
+                    limits={typeof limits === "object" ? limits : []}
+                    now={now}
+                  />
+                  {manual && (
+                    <Fold title={t("manual.title")}>
+                      <Readings account={account} />
+                    </Fold>
+                  )}
+                </>
+              );
+            if (view === "history")
+              return <AccountHistory limits={limits} decides={account.summary.window} now={now} />;
+            return (
+              <div className={CARD}>
+                <PlanRow id={id} now={now} />
+                <Row>
+                  <Rename key={alias} account={account} />
+                </Row>
+                {!manual && (
+                  <Row>
+                    <Automatic account={account} />
+                  </Row>
+                )}
+                <Row>
+                  <div className="flex items-center justify-between gap-4">
+                    <h2>{t("account.source")}</h2>
+                    <SourceBadge source={account.source} />
+                  </div>
+                  <p className="text-xs text-muted">
+                    {t(`account.sourceOf.${automatic(account.provider)}`)}
+                  </p>
+                  {tool.tool !== undefined && (
+                    <p className="text-xs break-all text-muted">
+                      {t("tool.path", { path: tool.tool.path })}
+                    </p>
+                  )}
+                  {!ended && connect}
+                </Row>
+                <Row>
+                  <Delete account={account} onDeleted={onDeleted} />
+                </Row>
+              </div>
+            );
+          }}
+        </Tabs>
       </div>
     </section>
   );
@@ -185,17 +219,19 @@ function Rename({ account }: { account: AccountView }) {
   const { t } = useTranslation();
   const { busy, error, run } = useCommand();
   const [alias, setAlias] = useState(account.alias);
+  const changed = alias.trim() !== account.alias;
   return (
     <form
-      className="flex flex-col items-start gap-3.5"
+      className="flex flex-col gap-2"
       onSubmit={(event) => {
         event.preventDefault();
+        if (!changed) return;
         run(() => updateAccount(account.id, alias, account.paused));
       }}
     >
       <Field label={t("account.newName")}>
         <input
-          className={FIELD}
+          className={`${INPUT} w-full`}
           maxLength={60}
           value={alias}
           onChange={(event) => {
@@ -204,9 +240,11 @@ function Rename({ account }: { account: AccountView }) {
         />
       </Field>
       <FormError text={error} />
-      <Button type="submit" disabled={busy || alias.trim() === account.alias}>
-        {t("account.rename")}
-      </Button>
+      {changed && (
+        <Button type="submit" className="self-start" disabled={busy}>
+          {t("account.rename")}
+        </Button>
+      )}
     </form>
   );
 }
@@ -231,9 +269,10 @@ function Delete({ account, onDeleted }: { account: AccountView; onDeleted: () =>
   const body = t(`delete.about.${automatic(account.provider)}`);
   if (!asking)
     return (
-      <div ref={start} className="flex flex-col items-start gap-2">
-        <p className="max-w-prose text-muted">{body}</p>
+      <div ref={start}>
         <Button
+          look="plain"
+          className="-ml-3 text-critical"
           onClick={() => {
             setAsking(true);
           }}

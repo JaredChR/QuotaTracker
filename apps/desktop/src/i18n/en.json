@@ -147,21 +147,26 @@
     "paused": "Paused",
     "noData": "No data yet",
     "replaceKey": "Change key",
-    "source": "Where the data comes from",
+    "source": "Source",
     "newName": "Account name",
     "rename": "Save name",
     "signInAgain": "Sign in again",
     "sourceOf": {
-      "opencode-go": "The official OpenCode Go usage address, with the key of this account. The key is in Windows Credential Manager.",
+      "opencode-go": "Official usage address. The key is in Windows Credential Manager.",
       "manual": "You typed these values. Argos does not update them.",
-      "openai-codex": "The official Codex CLI, with a session only for this account. The CLI keeps it in Windows Credential Manager.",
-      "anthropic-claude": "The official command /usage of Claude Code, with the session that you already have there. It counts all your use of Claude: web, phone, desktop app and Claude Code.",
-      "github-copilot": "The official Copilot CLI, with a profile only for this account. The CLI repeats an answer for a while; Argos shows its real age.",
-      "google-antigravity": "The official command agy usage, with the session that you already have in Antigravity. Each group of models has its own limit."
+      "openai-codex": "Official Codex CLI, with a session only for this account.",
+      "anthropic-claude": "Official /usage command, with the session of Claude Code. It counts all your use of Claude.",
+      "github-copilot": "Official Copilot CLI, with a profile only for this account.",
+      "google-antigravity": "Official agy usage command, with the session of Antigravity."
     },
     "close": "Close account",
     "auto": "Automatic sync",
-    "manage": "Manage account"
+    "views": "Parts of the account",
+    "view": {
+      "limits": "Limits",
+      "history": "History",
+      "manage": "Account"
+    }
   },
   "sync": {
     "action": "Sync",
@@ -321,8 +326,10 @@
     "left": "Tell me when a limit has left",
     "nothing": "Nothing",
     "less": "Show less",
-    "all": "Show all {{count}}",
-    "quietHelp": "No Windows notifications during these hours."
+    "all": "show all {{count}}",
+    "quietHelp": "No Windows notifications during these hours.",
+    "dismissAll": "Dismiss all",
+    "more": "{{count}} more"
   },
   "notice": {
     "used": "{{percent}}% or less is left of the {{limit}}",
@@ -367,7 +374,7 @@
     "remove": "Remove plan data",
     "removed": "Removed",
     "badPrice": "Write a price such as 20 or 19.99, and a currency such as USD.",
-    "none": "You have not written your plan yet.",
+    "none": "Not written",
     "add": "Add",
     "edit": "Edit",
     "each": {
@@ -378,17 +385,14 @@
   },
   "insights": {
     "limit": "Limit",
-    "exhausted": "Times used up, 30 days",
-    "outlookHelp": "It extends the use of the current period. The wider the range, the less certain it is.",
+    "exhausted": "Used up",
     "projection": {
-      "unknown": "Not enough recent data",
-      "lasts": "Lasts until the reset",
+      "lasts": "lasts until the reset",
       "maybe": "Could run out from {{from}}",
       "runsOut": "Runs out between {{from}} and {{to}}"
     },
     "percent": "{{percent}}%",
     "noHistory": "No history yet.",
-    "history": "Usage history",
     "step": "Group by",
     "steps": {
       "day": "Day",
@@ -396,17 +400,10 @@
       "month": "Month"
     },
     "use": "Use",
-    "useTitle": "Highest use",
-    "useNote": {
-      "day": "the highest value, {{date}}",
-      "week": "the highest value, week of {{date}}",
-      "month": "the highest value, {{date}}"
-    },
+    "useTitle": "Use",
     "noData": "no data",
     "hoursTitle": "Hours of use",
-    "hoursNote": "the busiest hour, {{percent}} of the total",
     "hour": "Hour",
-    "noHours": "There is not enough data yet to show your peak hours.",
     "table": "Show as a table",
     "plans": "Subscription spending",
     "noPlans": "Write the price in the subscription of each account.",
@@ -423,8 +420,12 @@
     "never": "Never",
     "timesOnly_one": "{{count}} time",
     "timesOnly_other": "{{count}} times",
-    "estimate": "Estimate",
-    "hoursHelp": "The last 90 days, in the time of this PC."
+    "hoursHelp": "Last 90 days",
+    "lastMonth": "in 30 days",
+    "highest": "Highest use",
+    "peakHour": "Peak hour",
+    "ofUse": "{{percent}} of the use",
+    "pace": "At this pace"
   },
   "status": {
     "available": "Has quota left",

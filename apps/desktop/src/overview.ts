@@ -44,24 +44,20 @@ export function useOverview(now: number): { overview: Overview | undefined; fail
 /** Starts syncs and says in one sentence how they ended. */
 export function useSync(): {
   syncing: boolean;
-  /** The account of the last sync, if it was only one. */
-  target: string | undefined;
   message: string;
   /** The message says that everything is up to date. */
   good: boolean;
-  /** Something went wrong, so the message stays until the next sync. Any other one is soon out of date. */
+  /** The sync goes on. Any other message is soon out of date, and the rows keep every problem. */
   stays: boolean;
   sync: (id?: string) => void;
 } {
   const { t } = useTranslation();
   const [syncing, setSyncing] = useState(false);
-  const [target, setTarget] = useState<string>();
   const [result, setResult] = useState<ReturnType<typeof worst> | "running">();
   const sync = useCallback(
     (id?: string) => {
       if (syncing) return;
       setSyncing(true);
-      setTarget(id);
       setResult("running");
       syncAccounts(id ?? null)
         .then(
@@ -79,14 +75,14 @@ export function useSync(): {
     [syncing],
   );
   const message = result === undefined ? "" : t(`sync.${result}`);
-  return { syncing, target, message, good: result === "updated", stays: STAYS.has(result), sync };
+  return {
+    syncing,
+    message,
+    good: result === "updated",
+    stays: result === "running",
+    sync,
+  };
 }
-
-const STAYS = new Set<SyncResult | "nothing" | "running" | undefined>([
-  "running",
-  "failed",
-  "rate_limited",
-]);
 
 /** What the user most needs to know about several results. */
 export function worst(results: SyncResult[]): SyncResult | "nothing" {

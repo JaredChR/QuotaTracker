@@ -147,21 +147,26 @@
     "paused": "En pausa",
     "noData": "Aún no hay datos",
     "replaceKey": "Cambiar clave",
-    "source": "De dónde sale el dato",
+    "source": "Origen",
     "newName": "Nombre de la cuenta",
     "rename": "Guardar nombre",
     "signInAgain": "Iniciar sesión de nuevo",
     "sourceOf": {
-      "opencode-go": "La dirección oficial de uso de OpenCode Go, con la clave de esta cuenta. La clave está en el Administrador de credenciales de Windows.",
+      "opencode-go": "Dirección oficial de uso. La clave está en el Administrador de credenciales de Windows.",
       "manual": "Tú escribiste estos valores. Argos no los actualiza.",
-      "openai-codex": "La CLI oficial de Codex, con una sesión solo para esta cuenta. La CLI la guarda en el Administrador de credenciales de Windows.",
-      "anthropic-claude": "El comando oficial /usage de Claude Code, con la sesión que ya tienes en ese programa. Cuenta todo tu uso de Claude: web, teléfono, app de escritorio y Claude Code.",
-      "github-copilot": "La CLI oficial de Copilot, con un perfil solo para esta cuenta. La CLI repite una respuesta durante un rato; Argos muestra su antigüedad real.",
-      "google-antigravity": "El comando oficial agy usage, con la sesión que ya tienes en Antigravity. Cada grupo de modelos tiene su propio límite."
+      "openai-codex": "CLI oficial de Codex, con una sesión solo para esta cuenta.",
+      "anthropic-claude": "Comando oficial /usage, con la sesión de Claude Code. Cuenta todo tu uso de Claude.",
+      "github-copilot": "CLI oficial de Copilot, con un perfil solo para esta cuenta.",
+      "google-antigravity": "Comando oficial agy usage, con la sesión de Antigravity."
     },
     "close": "Cerrar cuenta",
     "auto": "Sincronización automática",
-    "manage": "Administrar cuenta"
+    "views": "Partes de la cuenta",
+    "view": {
+      "limits": "Límites",
+      "history": "Historial",
+      "manage": "Cuenta"
+    }
   },
   "sync": {
     "action": "Sincronizar",
@@ -322,8 +327,10 @@
     "left": "Avisar cuando a un límite le quede",
     "nothing": "Nada",
     "less": "Ver menos",
-    "all": "Ver las {{count}}",
-    "quietHelp": "Sin notificaciones de Windows a esas horas."
+    "all": "ver las {{count}}",
+    "quietHelp": "Sin notificaciones de Windows a esas horas.",
+    "dismissAll": "Descartar todas",
+    "more": "{{count}} más"
   },
   "notice": {
     "used": "Queda el {{percent}}% o menos del {{limit}}",
@@ -368,7 +375,7 @@
     "remove": "Quitar datos del plan",
     "removed": "Quitados",
     "badPrice": "Escribe un precio como 20 o 19,99 y una moneda como USD.",
-    "none": "Aún no escribiste tu plan.",
+    "none": "Sin escribir",
     "add": "Agregar",
     "edit": "Editar",
     "each": {
@@ -379,17 +386,14 @@
   },
   "insights": {
     "limit": "Límite",
-    "exhausted": "Veces agotado, 30 días",
-    "outlookHelp": "Prolonga el uso del período actual. Cuanto más amplio el rango, menos segura es.",
+    "exhausted": "Agotado",
     "projection": {
-      "unknown": "Faltan datos recientes",
-      "lasts": "Alcanza hasta el reset",
+      "lasts": "alcanza hasta el reset",
       "maybe": "Podría agotarse desde {{from}}",
       "runsOut": "Se agota entre {{from}} y {{to}}"
     },
     "percent": "{{percent}}%",
     "noHistory": "Aún no hay historial.",
-    "history": "Historial de uso",
     "step": "Agrupar por",
     "steps": {
       "day": "Día",
@@ -397,17 +401,10 @@
       "month": "Mes"
     },
     "use": "Uso",
-    "useTitle": "Uso máximo",
-    "useNote": {
-      "day": "el valor más alto, {{date}}",
-      "week": "el valor más alto, semana del {{date}}",
-      "month": "el valor más alto, {{date}}"
-    },
+    "useTitle": "Uso",
     "noData": "sin datos",
     "hoursTitle": "Horas de uso",
-    "hoursNote": "la hora de más uso, {{percent}} del total",
     "hour": "Hora",
-    "noHours": "Aún faltan datos para mostrar tus horas pico.",
     "table": "Ver como tabla",
     "plans": "Gastos de suscripciones",
     "noPlans": "Escribe el precio en la suscripción de cada cuenta.",
@@ -426,8 +423,12 @@
     "timesOnly_one": "{{count}} vez",
     "timesOnly_many": "{{count}} veces",
     "timesOnly_other": "{{count}} veces",
-    "estimate": "Estimación",
-    "hoursHelp": "Los últimos 90 días, en la hora de este PC."
+    "hoursHelp": "Últimos 90 días",
+    "lastMonth": "en 30 días",
+    "highest": "Uso más alto",
+    "peakHour": "Hora pico",
+    "ofUse": "{{percent}} del uso",
+    "pace": "A este ritmo"
   },
   "status": {
     "available": "Con cuota",

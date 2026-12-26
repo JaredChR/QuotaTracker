@@ -12,7 +12,7 @@ use app_core::{
     Projection, QuotaRepository, Sample, StoreError, Subscription, parse_day, project, use_by_day,
     use_by_hour,
 };
-use core_domain::{AccountId, QuotaMeasurement, WindowKey, count_shared_once};
+use core_domain::{AccountId, QuotaMeasurement, WindowKey};
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager, State};
 use time::{Duration, OffsetDateTime, UtcDateTime, UtcOffset};
@@ -247,7 +247,11 @@ async fn recent_samples(
         .await
 }
 
-async fn limits<S>(database: &S, now: UtcDateTime) -> Result<Vec<LimitView>, StoreError>
+async fn limits<S>(
+    database: &S,
+    account: AccountId,
+    now: UtcDateTime,
+) -> Result<Vec<LimitView>, StoreError>
 where
     S: HistoryRepository + QuotaRepository,
 {
@@ -255,8 +259,11 @@ where
         .daily_use(now.saturating_sub(SUMMARY).date())
         .await?;
     let mut views = Vec::new();
-    // A limit that several accounts share is one limit.
-    for m in count_shared_once(database.latest_measurements().await?) {
+    for m in database.latest_measurements().await? {
+        // Reading the samples is slow, so the other accounts are not read.
+        if m.account_id() != account {
+            continue;
+        }
         let own = || {
             days.iter()
                 .filter(|d| d.account_id == m.account_id() && d.window == m.window().key)
@@ -274,12 +281,14 @@ where
     Ok(views)
 }
 
-/// Returns every limit with a summary of its last 30 days.
+/// Returns every limit of an account with a summary of its last 30 days.
 #[tauri::command]
 pub(crate) async fn list_limits(
     storage: State<'_, Storage>,
+    account: String,
 ) -> Result<Vec<LimitView>, CommandError> {
-    Ok(limits(&core(&storage)?.database, UtcDateTime::now()).await?)
+    let id = parse_id(&account)?;
+    Ok(limits(&core(&storage)?.database, id, UtcDateTime::now()).await?)
 }
 
 /// Returns the history of one limit.
@@ -456,7 +465,15 @@ fn write_new(dir: &Path, stem: &str, extension: &str, text: &str) -> std::io::Re
         };
         let path = dir.join(format!("{stem}{suffix}.{extension}"));
         match File::create_new(&path) {
-            Ok(mut file) => return file.write_all(text.as_bytes()).map(|()| path),
+            Ok(mut file) => {
+                let written = file.write_all(text.as_bytes());
+                drop(file);
+                if written.is_err() {
+                    // Half a file looks like a good one.
+                    let _ = std::fs::remove_file(&path);
+                }
+                return written.map(|()| path);
+            }
             Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {}
             Err(error) => return Err(error),
         }
@@ -547,7 +564,7 @@ mod tests {
             .add("gemini-web", "A", &[(0, 90), (30, 60), (60, 30)])
             .await;
         let now = NOW + Duration::minutes(60);
-        let all = limits(&f.db, now).await.unwrap();
+        let all = limits(&f.db, id, now).await.unwrap();
         assert_eq!(
             (all.len(), all[0].peak, all[0].exhausted),
             (1, Some(70.0), 0)
@@ -565,8 +582,9 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn a_shared_limit_is_listed_once() {
+    async fn a_shared_limit_is_listed_once_in_each_account() {
         let f = Fixture::new().await;
+        let mut ids = Vec::new();
         for alias in ["A", "B"] {
             let id = f.add("manual", alias, &[(0, 40)]).await;
             let own = f.db.latest_measurements().await.unwrap();
@@ -583,8 +601,13 @@ mod tests {
             );
             let shared = [shared.unwrap()];
             f.db.record_success(id, &shared, NOW, None).await.unwrap();
+            ids.push(id);
         }
-        assert_eq!(limits(&f.db, NOW).await.unwrap().len(), 1);
+        for id in ids {
+            let own = limits(&f.db, id, NOW).await.unwrap();
+            assert_eq!(own.len(), 1);
+            assert_eq!(own[0].account, id.to_string());
+        }
     }
 
     #[tokio::test]

@@ -5,18 +5,22 @@ import {
   HardDrive,
   Pause,
   PencilLine,
+  RotateCcw,
+  TrendingDown,
   TriangleAlert,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import type { AccountView } from "../generated/AccountView";
 import type { FreshnessView } from "../generated/FreshnessView";
+import type { LimitView } from "../generated/LimitView";
 import type { QuotaView } from "../generated/QuotaView";
 import type { SourceView } from "../generated/SourceView";
 import type { WindowName } from "../generated/WindowName";
 import { type Level, decidingWindow, levelOf, problemOf, providerName } from "../model";
 import { formatDuration, formatMoment } from "../time";
 import { ProviderLogo } from "./ProviderLogo";
+import { CARD } from "./ui";
 
 const TEXT: Record<Level, string> = {
   ok: "",
@@ -288,36 +292,86 @@ export function DecidingLimit({ account }: { account: AccountView }) {
 }
 
 /** The limits of one account, large enough to be the first thing that is seen. */
-export function AccountLimits({ account, now }: { account: AccountView; now: number }) {
+/** Whether a limit lasts until its reset, if the use of now goes on. `undefined` when nobody can say. */
+export function useOutlook(
+  now: number,
+): (projection: LimitView["projection"]) => string | undefined {
   const { t, i18n } = useTranslation();
+  const moment = (at: number) => formatMoment(at, now, i18n.language);
+  return (projection) => {
+    if (projection.kind === "unknown") return undefined;
+    if (projection.kind === "lasts") return t("insights.projection.lasts");
+    const from = moment(projection.from);
+    return projection.to === null
+      ? t("insights.projection.maybe", { from })
+      : t("insights.projection.runsOut", { from, to: moment(projection.to) });
+  };
+}
+
+/** Every limit of one account: what is left, when it comes back, and a warning if it may not last. */
+export function AccountLimits({
+  account,
+  limits,
+  now,
+}: {
+  account: AccountView;
+  /** What the history says about each one, once it is read. */
+  limits: LimitView[];
+  now: number;
+}) {
+  const { t } = useTranslation();
   const nameOf = useLimitName();
+  const outlookOf = useOutlook(now);
   if (account.windows.length === 0)
     return account.error === null && <p className="text-muted">{t("account.noData")}</p>;
   return (
-    <ul className="flex flex-col gap-5">
-      {account.windows.map((quota) => (
-        <li key={quota.id} className="flex flex-col gap-2">
-          <div className="flex flex-wrap items-end justify-between gap-x-4">
-            <div className="min-w-0">
-              <h2 className="font-semibold">{nameOf(quota)}</h2>
-              {quota.left !== null && (
-                <p className="text-xs text-muted">
-                  <span className="inline-block first-letter:uppercase">
-                    <ResetCountdown quota={quota} now={now} />
-                  </span>
-                  {quota.reset !== null &&
-                    quota.reset.at > now &&
-                    `, ${formatMoment(quota.reset.at, now, i18n.language)}`}
-                </p>
-              )}
+    <ul className={CARD}>
+      {account.windows.map((quota) => {
+        const projection = limits.find(({ window }) => window === quota.id)?.projection;
+        return (
+          <li key={quota.id} className="flex flex-col gap-2 px-4 py-3.5">
+            <div className="flex items-baseline justify-between gap-4">
+              <h2 className="min-w-0 font-medium">{nameOf(quota)}</h2>
+              <QuotaText left={quota.left} large />
             </div>
-            <span className="font-display text-[26px] leading-tight">
-              <QuotaText left={quota.left} />
-            </span>
-          </div>
-          <QuotaBar left={quota.left} />
-        </li>
-      ))}
+            <QuotaBar left={quota.left} />
+            <LimitReset quota={quota} now={now} />
+            {projection?.kind === "runs_out" && quota.left !== 0 && (
+              <p className="flex items-start gap-1.5 text-xs text-warn">
+                <TrendingDown aria-hidden="true" size={14} className="mt-0.5 shrink-0" />
+                {outlookOf(projection)}
+              </p>
+            )}
+          </li>
+        );
+      })}
     </ul>
+  );
+}
+
+/** The moment of a reset at the left and the time until it at the right. */
+function LimitReset({ quota, now }: { quota: QuotaView; now: number }) {
+  const { t, i18n } = useTranslation();
+  const { reset } = quota;
+  if (reset === null || reset.at <= now)
+    return (
+      <p className="text-xs text-muted first-letter:uppercase">
+        <ResetCountdown quota={quota} now={now} />
+      </p>
+    );
+  const duration = formatDuration(reset.at - now, i18n.language);
+  const moment = formatMoment(reset.at, now, i18n.language);
+  const kind = reset.approximate ? "about" : "in";
+  return (
+    <p className="text-xs text-muted">
+      <span className="sr-only">{`${t(`reset.${kind}`, { duration })}, ${moment}`}</span>
+      <span aria-hidden="true" className="flex items-center justify-between gap-3">
+        <span className="flex items-center gap-1.5">
+          <RotateCcw size={13} />
+          <span className="inline-block first-letter:uppercase">{moment}</span>
+        </span>
+        {t(`list.${kind}`, { duration })}
+      </span>
+    </p>
   );
 }

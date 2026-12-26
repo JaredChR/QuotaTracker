@@ -134,12 +134,13 @@ for `codex` 0.175.0 (0.8 s), `copilot` 1.0.103 (2.4 s) and `agy` 1.6.1 (8.2 s), 
 - Jitter of ±10%. Accounts that are due together start 2 s apart.
 - One sync per account; a second request joins it and gets the same result.
 - 30 s cooldown per account, also for manual syncs.
-- Backoff: 1, 2, 4, 8 min, multiplied by a random factor from 0.5 to 1. `Retry-After` wins when it is longer,
+- Backoff: 1, 2, 4, 8 min, multiplied by a random factor from 0.5 to 1. `Retry-After` wins when it is longer (24 h at most),
   and manual syncs respect it too.
 - Circuit breaker: from the fifth consecutive failure on, one attempt every 30 to 60 min. `UnexpectedFormat`
   waits 30 min from the first failure. The state is only the stored failure count and next attempt, so a restart
   does not reset it.
-- `AuthExpired`, `CliMissing`, `CliOutdated` and `NotEntitled` stop retries until the user acts.
+- `AuthExpired` and `NotEntitled` stop retries until the user acts. `CliMissing` and `CliOutdated` are tried again after
+  30 min, because a program can be locked by its own update or be slow when Windows starts.
 - A sync is scheduled 60 s after the next known reset, if that comes before the interval ends.
 - The schedule is read again at least every minute, so sleep and clock changes need no special event.
 - A panic or a hang in one adapter becomes a failure of that account and does not affect the others.
@@ -209,15 +210,20 @@ zone. Durations are computed from UTC instants, so daylight saving changes canno
 Spike: empty Tauri 2.13.1 release build, one run, 2026-12-21. It is a floor, not a forecast.
 Phases 6 and 7: release build without accounts, `scripts/smoke-shell.ps1`, one run each, 2026-12-21 and 2026-12-22.
 
-| Metric | Budget | Spike | Phase 6 | Phase 7 | Phase 10 | New design |
-|---|---|---|---|---|---|---|
-| Tray only, working set | < 50 MB | 20.6 MB | 15.7 MB | 17.3 MB | 17.6 MB | 17.9 MB |
-| Dashboard open, private memory of the process tree | < 250 MB | 150.7 MB | 235 MB, with the popover hidden but still loaded | 224 MB, same case | 225 MB, same case | 205-218.5 MB in three runs, with the popover closed (211-221 MB before the list design) |
-| Idle CPU | < 0.5% average | 0.000% over 10 s | 0% of one core over 8 s | 0% | 0% | 0% |
-| Cold start to tray ready | < 1.5 s | not measured | 0.15 s | 0.19 s | not repeated | 0.15 s |
-| Installer | < 15 MB | 1.9 MB for the empty Phase 1 app | not measured | not measured | 4.8 MB; 5.2 MB with the updater | 5.2 MB |
-| UI interaction | < 100 ms | not applicable | not measured | not measured | not measured | not measured |
-| Database after one year | < 50 MB | 18.4 MB, synthetic worst case | unchanged | unchanged | unchanged | unchanged |
+| Metric | Budget | Spike | Phase 6 | Phase 7 | Phase 10 | New design | 12h |
+|---|---|---|---|---|---|---|---|
+| Tray only, working set | < 50 MB | 20.6 MB | 15.7 MB | 17.3 MB | 17.6 MB | 17.9 MB | 17.6 MB |
+| Dashboard open, private memory of the process tree | < 250 MB | 150.7 MB | 235 MB, with the popover hidden but still loaded | 224 MB, same case | 225 MB, same case | 205-218.5 MB in three runs, with the popover closed (211-221 MB before the list design) | 226.6 MB, one run |
+| Idle CPU | < 0.5% average | 0.000% over 10 s | 0% of one core over 8 s | 0% | 0% | 0% | 0% |
+| Cold start to tray ready | < 1.5 s | not measured | 0.15 s | 0.19 s | not repeated | 0.15 s | 0.4 s, with other builds running |
+| Installer | < 15 MB | 1.9 MB for the empty Phase 1 app | not measured | not measured | 4.8 MB; 5.2 MB with the updater | 5.2 MB | not measured |
+| UI interaction | < 100 ms | not applicable | not measured | not measured | not measured | not measured | not measured |
+| Database after one year | < 50 MB | 18.4 MB, synthetic worst case | unchanged | unchanged | unchanged | unchanged | unchanged |
+
+12h, 2026-12-26: the executable went from 19.0 to 14.3 MB without `dynamic-acl` and the commands of Tauri that no window may
+use (`removeUnusedCommands`). An open account reads only its own history, and again only after a new value or 10 minutes: in a
+synthetic worst case of 26 MB, reading the limits took 478 ms for six accounts and 76 ms for one. `panic = "abort"` is not an
+option, because the sync engine contains the panic of an adapter.
 
 The dashboard budget uses **private memory**. Adding the working sets of all seven processes gave
 334.4 MB because pages shared by WebView2 are counted several times. CLI processes during a sync are

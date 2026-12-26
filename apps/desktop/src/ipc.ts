@@ -92,7 +92,7 @@ export const setAlertSettings = (settings: AlertSettings) =>
 export const dismissAlerts = () => invoke<undefined>("dismiss_alerts");
 
 /** Every limit with a summary of its last 30 days. */
-export const listLimits = () => invoke<LimitView[]>("list_limits");
+export const listLimits = (account: string) => invoke<LimitView[]>("list_limits", { account });
 export const limitHistory = (account: string, window: string) =>
   invoke<HistoryView>("limit_history", { account, window });
 /** What the user told about each account. */

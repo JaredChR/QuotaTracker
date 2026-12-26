@@ -100,6 +100,9 @@ History and Analytics, Smart Account Advisor, reset calendar, subscription costs
   - **12f Tray panel (done):** the same rows and order as Quotas.
   - **12g Validation (2026-12-26):** axe and overflow in 71 views, real keys and focus, high contrast, 200% scale, smallest
     window, packaged app and user guides. Pending: Narrator, which only a person can judge.
+  - **12h Before the first release (2026-12-26):** alerts as a notification card, the open account in three views, a logo
+    that is clear when small, less reading of the history, and the findings of a security audit. axe and overflow in 110
+    views. Not tested: Windows Narrator, and a real install, update and uninstall of this version.
 - **Risks:** hiding a warning while removing text. Stale, incomplete, paused, failed and unknown always stay in sight.
 - **Accept:** two pages; one click to the analysis of an account; one percentage for each account in the list; nothing
   recommends; axe finds nothing at 1000 x 720 and at 420 x 480; no data is lost.

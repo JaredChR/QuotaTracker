@@ -6,79 +6,62 @@ import type { HistoryView } from "../generated/HistoryView";
 import type { LimitView } from "../generated/LimitView";
 import { type Step, bucketsOf, isToday, withoutEmptyStart } from "../insights";
 import { limitHistory, listLimits } from "../ipc";
-import { formatMoment, nearDay } from "../time";
+import { nearDay } from "../time";
 import { type Column, Columns } from "./Columns";
-import { useLimitName } from "./quota";
-import { Choice, Fold, FormError, Part, Segments } from "./ui";
+import { useLimitName, useOutlook } from "./quota";
+import { CARD, Choice, FormError, Segments } from "./ui";
 
 const STEPS = ["day", "week", "month"] as const satisfies Step[];
 
-/** What the recorded values of one account say. It never shows the values of another one. */
-export function AccountHistory({ account, now }: { account: AccountView; now: number }) {
-  const { t } = useTranslation();
-  const { id } = account;
-  const [limits, setLimits] = useState<LimitView[]>();
-  const [failed, setFailed] = useState(false);
+/** What the recorded values say about each limit of one account. It never has the ones of another account. */
+export function useLimits(
+  { id, observedAt }: AccountView,
+  now: number,
+): LimitView[] | "failed" | undefined {
+  // Reading a long history takes a while, so it is not done each minute.
+  const age = Math.floor(now / 600_000);
+  const [limits, setLimits] = useState<LimitView[] | "failed">();
   useEffect(() => {
     let current = true;
-    listLimits().then(
+    listLimits(id).then(
       (all) => {
-        if (!current) return;
-        setFailed(false);
-        setLimits(all.filter((limit) => limit.account === id));
+        if (current) setLimits(all.filter((limit) => limit.account === id));
       },
       () => {
-        if (current) setFailed(true);
+        if (current) setLimits("failed");
       },
     );
     return () => {
       current = false;
     };
-    // The account is a new object after each change, and then its history can be new too.
-  }, [account, id]);
-  if (limits === undefined || failed)
-    return failed ? (
-      <Part title={t("insights.history")}>
-        <FormError text={t("error.history")} />
-      </Part>
-    ) : null;
-  if (limits.length === 0)
-    return (
-      <Part title={t("insights.history")}>
-        <p className="text-muted">{t("insights.noHistory")}</p>
-      </Part>
-    );
-  return (
-    <>
-      <Use limits={limits} decides={account.summary.window} now={now} />
-      <Fold title={t("insights.estimate")}>
-        <Estimate limits={limits} now={now} />
-      </Fold>
-    </>
-  );
+    // A new value adds to the history, and the estimate gets old.
+  }, [id, observedAt, age]);
+  return limits;
 }
 
-function Use({
+/** The use of one limit over time. */
+export function AccountHistory({
   limits,
   decides,
   now,
 }: {
-  limits: LimitView[];
+  limits: ReturnType<typeof useLimits>;
   /** The limit that stops the account first, which is the first one to look at. */
   decides: string | null;
   now: number;
 }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const nameOf = useLimitName();
   const [chosen, setChosen] = useState<string>();
-  const [step, setStep] = useState<Step>("day");
   const [history, setHistory] = useState<HistoryView | "failed">();
+  const known = typeof limits === "object" ? limits : [];
   const limit =
-    limits.find(({ window }) => window === chosen) ??
-    limits.find(({ window }) => window === decides) ??
-    limits[0];
-  const { account, window } = limit ?? { account: "", window: "" };
+    known.find(({ window }) => window === chosen) ??
+    known.find(({ window }) => window === decides) ??
+    known[0];
+  const { account, window } = limit ?? {};
   useEffect(() => {
+    if (account === undefined || window === undefined) return;
     let current = true;
     limitHistory(account, window).then(
       (value) => {
@@ -91,10 +74,31 @@ function Use({
     return () => {
       current = false;
     };
-    // `limits` is new after each change, and then the history can be too.
+    // `limits` is new after each value, and then the history is too.
   }, [account, window, limits]);
-  if (limit === undefined) return null;
+  if (limits === undefined) return null;
+  if (limits === "failed" || history === "failed") return <FormError text={t("error.history")} />;
+  if (limit === undefined) return <p className="text-muted">{t("insights.noHistory")}</p>;
+  return (
+    <>
+      {known.length > 1 && (
+        <Choice
+          hidden
+          label={t("insights.limit")}
+          value={limit.window}
+          options={known.map((l) => [l.window, nameOf(l)])}
+          onChange={setChosen}
+        />
+      )}
+      {history !== undefined && <Use limit={limit} history={history} now={now} />}
+    </>
+  );
+}
 
+function Use({ limit, history, now }: { limit: LimitView; history: HistoryView; now: number }) {
+  const { t, i18n } = useTranslation();
+  const outlookOf = useOutlook(now);
+  const [step, setStep] = useState<Step>("day");
   const percent = (value: number) => t("insights.percent", { percent: Math.round(value) });
   const date = new Intl.DateTimeFormat(i18n.language, {
     timeZone: "UTC",
@@ -102,8 +106,7 @@ function Use({
       ? ({ month: "short", year: "2-digit" } as const)
       : ({ day: "numeric", month: "short" } as const)),
   });
-  const known = history === "failed" ? undefined : history;
-  const use = withoutEmptyStart(bucketsOf(known?.days ?? [], step, now)).map(
+  const use = withoutEmptyStart(bucketsOf(history.days, step, now)).map(
     ({ start, used, exhausted }): Column => ({
       key: start,
       label: isToday(start, step, now) ? nearDay(0, i18n.language) : date.format(start),
@@ -119,120 +122,108 @@ function Use({
     undefined,
   );
   const every = Math.ceil(use.length / 5);
+
+  const total = history.hours.reduce((sum, value) => sum + value, 0);
+  const shares = history.hours.map((value) => (total > 0 ? (value / total) * 100 : 0));
+  const top = Math.max(0, ...shares);
+  const hourOf = (hour: number) => `${String(hour).padStart(2, "0")}:00`;
+  // A round number above the highest column, so that the axis can be read.
+  const ceiling = Math.max(10, Math.ceil(top / 10) * 10);
+  const outlook = outlookOf(limit.projection);
   return (
     <>
-      <Part title={t("insights.history")}>
-        {limits.length > 1 && (
-          <Choice
-            label={t("insights.limit")}
-            value={limit.window}
-            options={limits.map((l) => [l.window, nameOf(l)])}
-            onChange={setChosen}
+      <div className={CARD}>
+        <dl className="grid grid-cols-3 divide-x divide-line">
+          <Fact
+            name={t("insights.highest")}
+            value={highest === undefined ? undefined : percent(highest.value ?? 0)}
+            note={highest?.label}
           />
-        )}
-        {history === "failed" && <FormError text={t("error.history")} />}
-        {known !== undefined && (
-          <>
-            <Columns
-              title={t("insights.useTitle")}
-              headline={highest === undefined ? t("quota.unknown") : percent(highest.value ?? 0)}
-              note={
-                highest === undefined ? "" : t(`insights.useNote.${step}`, { date: highest.label })
-              }
-              action={
-                <Segments
-                  hidden
-                  label={t("insights.step")}
-                  value={step}
-                  options={STEPS.map((s) => [s, t(`insights.steps.${s}`)])}
-                  onChange={setStep}
-                />
-              }
-              heading={t(`insights.steps.${step}`)}
-              columns={use}
-              main={highest?.key}
-              max={100}
-              scale={[percent(100), percent(50), percent(0)]}
-              labelled={(index) => (use.length - 1 - index) % every === 0}
-            />
-            <p className="flex justify-between gap-3">
-              <span className="text-muted">{t("insights.exhausted")}</span>
-              {limit.exhausted === 0
+          <Fact
+            name={t("insights.exhausted")}
+            value={
+              limit.exhausted === 0
                 ? t("insights.never")
-                : t("insights.timesOnly", { count: limit.exhausted })}
-            </p>
-          </>
+                : t("insights.timesOnly", { count: limit.exhausted })
+            }
+            note={t("insights.lastMonth")}
+          />
+          <Fact
+            name={t("insights.peakHour")}
+            value={total > 0 ? hourOf(shares.indexOf(top)) : undefined}
+            note={t("insights.ofUse", { percent: percent(top) })}
+          />
+        </dl>
+        {outlook !== undefined && (
+          <p className="flex flex-wrap justify-between gap-x-3 px-3.5 py-2.5">
+            <span className="text-muted">{t("insights.pace")}</span>
+            <span className={limit.projection.kind === "runs_out" ? "text-warn" : ""}>
+              {outlook}
+            </span>
+          </p>
         )}
-      </Part>
-      {known !== undefined && (
-        <Fold title={t("insights.hoursTitle")}>
-          <Hours hours={known.hours} />
-        </Fold>
+      </div>
+      <Columns
+        title={t("insights.useTitle")}
+        action={
+          <Segments
+            hidden
+            label={t("insights.step")}
+            value={step}
+            options={STEPS.map((s) => [s, t(`insights.steps.${s}`)])}
+            onChange={setStep}
+          />
+        }
+        heading={t(`insights.steps.${step}`)}
+        columns={use}
+        main={highest?.key}
+        max={100}
+        scale={[percent(100), percent(50), percent(0)]}
+        labelled={(index) => (use.length - 1 - index) % every === 0}
+      />
+      {total > 0 && (
+        <Columns
+          title={t("insights.hoursTitle")}
+          action={<span className="text-xs text-muted">{t("insights.hoursHelp")}</span>}
+          heading={t("insights.hour")}
+          columns={shares.map((value, hour) => ({
+            key: hour,
+            label: hourOf(hour),
+            value,
+            text: percent(value),
+          }))}
+          main={shares.indexOf(top)}
+          max={ceiling}
+          scale={[percent(ceiling), percent(ceiling / 2), percent(0)]}
+          labelled={(index) => index % 6 === 0}
+        />
       )}
     </>
   );
 }
 
-function Hours({ hours }: { hours: number[] }) {
+/** One number with what it is about. */
+function Fact({
+  name,
+  value,
+  note,
+}: {
+  name: string;
+  value: string | undefined;
+  note: string | undefined;
+}) {
   const { t } = useTranslation();
-  const total = hours.reduce((sum, value) => sum + value, 0);
-  if (total <= 0) return <p className="text-muted">{t("insights.noHours")}</p>;
-  const percent = (value: number) => t("insights.percent", { percent: Math.round(value) });
-  const hourOf = (hour: number) => `${String(hour).padStart(2, "0")}:00`;
-  const shares = hours.map((value) => (value / total) * 100);
-  const top = Math.max(0, ...shares);
-  // A round number above the highest column, so that the axis can be read.
-  const ceiling = Math.max(10, Math.ceil(top / 10) * 10);
   return (
-    <>
-      <Columns
-        title={t("insights.hoursTitle")}
-        headline={hourOf(shares.indexOf(top))}
-        note={t("insights.hoursNote", { percent: percent(top) })}
-        heading={t("insights.hour")}
-        columns={shares.map((value, hour) => ({
-          key: hour,
-          label: hourOf(hour),
-          value,
-          text: percent(value),
-        }))}
-        main={shares.indexOf(top)}
-        max={ceiling}
-        scale={[percent(ceiling), percent(ceiling / 2), percent(0)]}
-        labelled={(index) => index % 6 === 0}
-      />
-      <p className="text-xs text-muted">{t("insights.hoursHelp")}</p>
-    </>
-  );
-}
-
-const OUTLOOK = { unknown: "text-muted", lasts: "", runs_out: "text-warn" };
-
-/** Whether each limit lasts until its reset, if the use of now goes on. */
-function Estimate({ limits, now }: { limits: LimitView[]; now: number }) {
-  const { t, i18n } = useTranslation();
-  const nameOf = useLimitName();
-  const outlook = ({ projection }: LimitView) => {
-    if (projection.kind !== "runs_out") return t(`insights.projection.${projection.kind}`);
-    const from = formatMoment(projection.from, now, i18n.language);
-    return projection.to === null
-      ? t("insights.projection.maybe", { from })
-      : t("insights.projection.runsOut", {
-          from,
-          to: formatMoment(projection.to, now, i18n.language),
-        });
-  };
-  return (
-    <>
-      <dl className="flex flex-col gap-3">
-        {limits.map((limit) => (
-          <div key={limit.window}>
-            <dt className="text-xs text-muted">{nameOf(limit)}</dt>
-            <dd className={OUTLOOK[limit.projection.kind]}>{outlook(limit)}</dd>
-          </div>
-        ))}
-      </dl>
-      <p className="text-xs text-muted">{t("insights.outlookHelp")}</p>
-    </>
+    <div className="min-w-0 px-3.5 py-3">
+      <dt className="text-xs text-muted">{name}</dt>
+      {value === undefined ? (
+        <dd className="leading-7 text-muted first-letter:uppercase">{t("insights.noData")}</dd>
+      ) : (
+        <>
+          <dd className="font-display text-quota leading-7 font-semibold">{value}</dd>
+          <dd className="text-xs text-muted">{note}</dd>
+        </>
+      )}
+    </div>
   );
 }

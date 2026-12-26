@@ -8,8 +8,8 @@ switches accounts and never sends a prompt.
 ## Install
 
 Run the installer. It needs no administrator rights. The first versions have no publisher signature, so Windows
-SmartScreen can warn you. Download it only from the releases of the project, and compare its SHA-256 with the published
-one if you have doubts.
+SmartScreen can warn you. Download it only from the releases of the project, and compare its SHA-256 with the one in
+`SHA256SUMS.txt` on the same page if you have doubts.
 
 ## Add your accounts
 
@@ -37,17 +37,18 @@ For the second account of a provider, sign in with the other account in the brow
 
 ## One account
 
-- **Limits**: every limit of the account, with its reset.
-- **Usage history**: the highest use by day, week or month. **Hours of use** and **Estimate** open with a click. The
-  estimate says whether each limit lasts at the current rate.
-- **Subscription**: the plan and price that you type.
-- **Manage account**: its name, automatic sync, where the data comes from, its connection, and deleting it.
+It has three parts:
+
+- **Limits**: what is left in each one and when it starts again. It warns if one may run out first at the current rate.
+- **History**: the highest use, the times it was used up, your peak hour, and the use by day, week or month.
+- **Account**: the subscription that you type, the name, automatic sync, where the data comes from, and deleting it.
 
 Settings, Data exports a CSV or JSON file to Downloads, without the names of your accounts, and adds up what your
 subscriptions cost.
 
 ## Alerts
 
+The last one is a card above your accounts. A click opens all of them, and a click on one opens its account.
 In Settings you choose the percentages, the resets, the problems and the quiet hours. Windows shows notifications
 only when Argos was installed with its installer.
 

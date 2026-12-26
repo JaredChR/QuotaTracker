@@ -42,6 +42,11 @@ const unfold = async (name: string) => {
   fold.open = true;
   return within(fold);
 };
+/** Goes to another view of the open account. */
+const view = (name: string) => {
+  fireEvent.click(panel().getByRole("tab", { name }));
+  return within(panel().getByRole("tabpanel", { name }));
+};
 const type = (label: string | RegExp, value: string) =>
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
 /** Opens a list of days or hours. jsdom has no popovers, so this says what a browser would say. */
@@ -200,14 +205,29 @@ describe("App", () => {
     await start();
     expect(screen.getByText("10% or less is left of the 5-hour limit")).toBeDefined();
     expect(screen.queryByText(/started again/)).toBeNull();
-    fireEvent.click(button("Show all 4"));
+    // The deleted account is not counted.
+    fireEvent.click(button(/show all 3$/));
+    expect(document.activeElement).toBe(button("Show less"));
     expect(screen.getByText("The weekly limit (Gemini) started again")).toBeDefined();
     expect(screen.getByText("Its session ended. Sign in again")).toBeDefined();
-    expect(screen.getByText("4 alerts")).toBeDefined();
+    expect(screen.getByRole("heading", { name: "3 alerts" })).toBeDefined();
     await expectAccessible();
     vi.mocked(ipc.dismissAlerts).mockResolvedValue(undefined);
-    fireEvent.click(button("Dismiss"));
+    fireEvent.click(button("Show less"));
+    expect(screen.queryByText(/started again/)).toBeNull();
+    fireEvent.click(button(/show all 3$/));
+    // Each one leads to its account.
+    const [first] = within(screen.getByRole("region", { name: "Alerts" })).getAllByRole("listitem");
+    fireEvent.click(within(first ?? document.body).getByRole("button"));
+    expect(title()).toBe("Personal");
+    fireEvent.click(button("Dismiss all"));
     expect(ipc.dismissAlerts).toHaveBeenCalledOnce();
+    // One alone has nothing to open but its account.
+    alerts = alerts.slice(0, 1);
+    act(changed);
+    fireEvent.click(await screen.findByRole("button", { name: "Dismiss" }));
+    expect(ipc.dismissAlerts).toHaveBeenCalledTimes(2);
+    expect(screen.queryByRole("button", { name: /show all/ })).toBeNull();
     alerts = [];
     act(changed);
     await waitFor(() => {
@@ -281,7 +301,7 @@ describe("App", () => {
     expect(ipc.syncAccounts).toHaveBeenCalledExactlyOnceWith(null);
   });
 
-  it("shows good news for a moment, and bad news until the next sync", async () => {
+  it("says how a sync ended for a moment, because the rows keep the problems", async () => {
     accounts = all();
     vi.mocked(ipc.syncAccounts)
       .mockResolvedValueOnce(["updated"])
@@ -303,8 +323,9 @@ describe("App", () => {
       await later();
       expect(screen.queryByText("Up to date")).toBeNull();
       await sync();
-      await later();
       expect(screen.getByText("Some accounts could not sync")).toBeDefined();
+      await later();
+      expect(screen.queryByText("Some accounts could not sync")).toBeNull();
     } finally {
       vi.useRealTimers();
     }
@@ -350,15 +371,14 @@ describe("App", () => {
     expect(panel().getByText(/Claude and GPT/)).toBeDefined();
   });
 
-  it("says in the open account how its sync ended", async () => {
+  it("syncs only the open account", async () => {
     accounts = all();
     vi.mocked(ipc.syncAccounts).mockResolvedValue(["failed"]);
     await start();
     fireEvent.click(button("Personal"));
     fireEvent.click(button("Sync"));
-    expect(await panel().findByText("Some accounts could not sync")).toBeDefined();
+    expect(await screen.findByText("Some accounts could not sync")).toBeDefined();
     expect(ipc.syncAccounts).toHaveBeenLastCalledWith("personal");
-    expect(screen.getAllByText("Some accounts could not sync")).toHaveLength(1);
   });
 
   it("finds an account by name in the commands", async () => {
@@ -574,36 +594,38 @@ describe("adding an account", () => {
     });
     await start();
     fireEvent.click(button("Personal"));
-    const [chart] = await screen.findAllByRole("figure");
-    if (chart === undefined) throw new Error("a chart expected");
+    // Only the limit that may not last has a warning.
+    expect(await panel().findAllByText(/Could run out from/)).toHaveLength(1);
+    const past = view("History");
+    const chart = await past.findByRole("figure", { name: "Use" });
     // It starts with the limit that stops the account first.
     expect(ipc.limitHistory).toHaveBeenLastCalledWith("personal", "weekly");
-    expect(panel().getByText("3 times")).toBeDefined();
+    expect(ipc.listLimits).toHaveBeenLastCalledWith("personal");
+    const fact = (name: string) => past.getByText(name).parentElement?.textContent;
+    expect(fact("Highest use")).toMatch(/59%today$/);
+    expect(fact("Used up")).toMatch(/3 times/);
+    expect(fact("Peak hour")).toMatch(/09:0075% of the use/);
+    expect(past.getByText(/Could run out from/)).toBeDefined();
     const table = within(chart).getByRole("table", { hidden: true });
     const rows = within(table).getAllByRole("row", { hidden: true });
     // The heading and a week, although only today has a value.
     expect(rows).toHaveLength(8);
     expect(rows.at(-1)?.textContent).toContain("59%, used up 2 times");
     expect(rows.at(-2)?.textContent).toContain("no data");
-    expect(chart.querySelector("strong")?.textContent).toBe("59%");
     expect(chart.querySelectorAll(".no-data")).toHaveLength(1);
     fireEvent.pointerEnter(chart.querySelector("[data-column]") ?? document.body);
     expect(chart.querySelector("[data-readout]")?.textContent).toContain("no data");
     fireEvent.click(screen.getByRole("radio", { name: "Month" }));
-    expect(within(chart).getByText(/^the highest value/)).toBeDefined();
-
-    const hours = await unfold("Hours of use");
-    expect(hours.getByRole("figure").querySelector("strong")?.textContent).toBe("09:00");
-    const estimate = await unfold("Estimate");
-    expect(estimate.getByText(/Could run out from/)).toBeDefined();
-    expect(estimate.getByText("Not enough recent data")).toBeDefined();
+    expect(within(chart).getByRole("columnheader", { name: "Month", hidden: true })).toBeDefined();
+    expect(past.getByRole("figure", { name: "Hours of use" })).toBeDefined();
     await expectAccessible();
 
     type("Limit", "rolling");
     await waitFor(() => {
       expect(ipc.limitHistory).toHaveBeenLastCalledWith("personal", "rolling");
     });
-    expect(panel().getByText("Never")).toBeDefined();
+    expect(fact("Used up")).toMatch(/Never/);
+    expect(past.queryByText("At this pace")).toBeNull();
   });
 
   it("never shows the history of another account", async () => {
@@ -621,12 +643,30 @@ describe("adding an account", () => {
     ]);
     await start();
     fireEvent.click(button("Study"));
-    expect(await panel().findByText("No history yet.")).toBeDefined();
+    expect(await view("History").findByText("No history yet.")).toBeDefined();
     expect(ipc.limitHistory).not.toHaveBeenCalled();
     expect(screen.queryByRole("figure")).toBeNull();
     vi.mocked(ipc.listLimits).mockRejectedValue("storage");
     fireEvent.click(button("Personal"));
-    expect(await panel().findByText("The history cannot be read.")).toBeDefined();
+    expect(await view("History").findByText("The history cannot be read.")).toBeDefined();
+  });
+
+  it("moves through the views of an account with the arrows and keeps what was typed", async () => {
+    accounts = all();
+    await start();
+    fireEvent.click(button("Study"));
+    const tab = (name: string) => panel().getByRole("tab", { name });
+    fireEvent.keyDown(tab("Limits"), { key: "ArrowLeft" });
+    expect(document.activeElement).toBe(tab("Account"));
+    expect(tab("Account").getAttribute("aria-selected")).toBe("true");
+    type("Account name", "Half a na");
+    fireEvent.keyDown(tab("Account"), { key: "Home" });
+    expect(document.activeElement).toBe(tab("Limits"));
+    // The other views are out of sight, but not forgotten.
+    expect(panel().getAllByRole("tabpanel")).toHaveLength(1);
+    view("Account");
+    expect(screen.getByLabelText<HTMLInputElement>("Account name").value).toBe("Half a na");
+    await expectAccessible();
   });
 
   it("closes the account with Esc and goes back to its row", async () => {
@@ -638,7 +678,7 @@ describe("adding an account", () => {
     // Another row opens at once, without closing the first.
     fireEvent.click(button("Personal"));
     expect(title()).toBe("Personal");
-    const name = panel().getByLabelText("Account name");
+    const name = view("Account").getByLabelText("Account name");
     fireEvent.keyDown(name, { key: "Escape" });
     expect(title()).toBe("Personal");
     press("k");
@@ -689,17 +729,16 @@ describe("adding an account", () => {
     vi.mocked(ipc.setSubscription).mockResolvedValue(undefined);
     await start();
     fireEvent.click(button(first?.alias ?? ""));
-    await unfold("Subscription");
-    fireEvent.click(button("Add"));
+    view("Account");
+    fireEvent.click(await screen.findByRole("button", { name: "Add" }));
     expect(document.activeElement).toBe(screen.getByLabelText("Name of the plan"));
     type("Name of the plan", "Plus");
     type("Price", "19.999");
-    const save = (name: string) =>
-      within(screen.getByRole("heading", { name }).closest("details") ?? document.body).getByRole(
-        "button",
-        { name: "Save" },
-      );
-    fireEvent.click(save("Subscription"));
+    const save = () =>
+      within(screen.getByRole("group", { name: "Subscription" })).getByRole("button", {
+        name: "Save",
+      });
+    fireEvent.click(save());
     expect(await screen.findByText(/Write a price such as/)).toBeDefined();
     expect(ipc.setSubscription).not.toHaveBeenCalled();
     type("Price", "19.99");
@@ -708,7 +747,7 @@ describe("adding an account", () => {
     fireEvent.click(renewal.getByRole("button", { current: "date" }));
     const today = toLocalInput(Date.now()).slice(0, 10);
     await expectAccessible();
-    fireEvent.click(save("Subscription"));
+    fireEvent.click(save());
     await waitFor(() => {
       expect(ipc.setSubscription).toHaveBeenCalledWith(id, {
         plan: "Plus",
@@ -760,8 +799,7 @@ describe("adding an account", () => {
     await waitFor(() => {
       expect(screen.queryByText(/another program/)).toBeNull();
     });
-    const manage = await unfold("Manage account");
-    expect(manage.getByText("Program: C:/b.exe")).toBeDefined();
+    expect(view("Account").getByText("Program: C:/b.exe")).toBeDefined();
   });
 
   it("asks once about the daily check, and only with accounts", async () => {
@@ -853,7 +891,7 @@ describe("one account", () => {
     accounts = all();
     await start();
     fireEvent.click(button(name));
-    await unfold("Manage account");
+    view("Account");
   };
 
   it("asks before deleting and puts the focus on Cancel", async () => {
@@ -889,7 +927,7 @@ describe("one account", () => {
     accounts = all().map((account) => ({ ...account, provider: "openai-codex" }));
     await start();
     fireEvent.click(button("Personal"));
-    await unfold("Manage account");
+    view("Account");
     fireEvent.click(button("Sign in again"));
     expect(await screen.findByText(/a different account/)).toBeDefined();
     fireEvent.click(button("Delete account…"));
@@ -922,7 +960,7 @@ describe("one account", () => {
     fireEvent.click(button(/^Gemini web/));
     const values = await unfold("Update values");
     expect(values.getAllByLabelText(/% left$/)).toHaveLength(2);
-    await unfold("Manage account");
+    view("Account");
     expect(screen.queryByRole("button", { name: "Change key" })).toBeNull();
     await expectAccessible();
   });

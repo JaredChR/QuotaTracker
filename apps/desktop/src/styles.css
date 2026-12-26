@@ -343,6 +343,12 @@ select:open {
     outline: 2px solid Highlight;
     outline-offset: -2px;
   }
+  /* The focus is always on the chosen tab, so an outline would hide the one of the focus. */
+  [role="tab"][aria-selected="true"] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
   .switch,
   .check {
     appearance: auto;

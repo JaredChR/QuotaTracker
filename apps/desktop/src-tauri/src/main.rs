@@ -20,7 +20,7 @@ use secrets::CredentialManager;
 use tauri::{App, AppHandle, Manager, RunEvent, async_runtime::JoinHandle};
 use tauri_plugin_autostart::MacosLauncher;
 
-use crate::state::Storage;
+use crate::{preferences::Preferences, state::Storage};
 
 /// Starts only the tray icon. Used when Windows starts the app.
 const TRAY_ONLY: &str = "--tray";
@@ -123,6 +123,8 @@ fn place(identifier: &str) -> Option<(PathBuf, CredentialManager)> {
 fn start(app: &App) -> tauri::Result<()> {
     let (data, credentials) = place(&app.config().identifier).ok_or(tauri::Error::UnknownPath)?;
     let handle = app.handle();
+    // Checking a large database takes a while, and the icon does not need it.
+    shell::create_tray(handle, ipc::locale(Preferences::default()))?;
     let storage = tauri::async_runtime::block_on(Storage::open(data, credentials));
     let mut tasks = Vec::new();
     if let Ok(core) = &storage.core {
@@ -139,8 +141,7 @@ fn start(app: &App) -> tauri::Result<()> {
         }
     });
     let chosen = tauri::async_runtime::block_on(ipc::current_preferences(&app.state::<Storage>()));
-    handle.set_theme(chosen.theme.native());
-    shell::create_tray(handle, ipc::locale(chosen))?;
+    shell::apply(handle, chosen.theme, ipc::locale(chosen))?;
     if !std::env::args().any(|arg| arg == TRAY_ONLY) {
         shell::open_dashboard(handle)?;
     }

@@ -9,7 +9,7 @@ cuenta ni envía un prompt.
 
 Ejecuta el instalador. No necesita permisos de administrador. Las primeras versiones no tienen firma de editor, así que
 Windows SmartScreen puede avisarte. Descárgalo solo de las versiones publicadas del proyecto y, si tienes dudas, compara
-su SHA-256 con el publicado.
+su SHA-256 con el de `SHA256SUMS.txt`, en la misma página.
 
 ## Agregar tus cuentas
 
@@ -36,17 +36,19 @@ Para la segunda cuenta de un proveedor, entra con la otra cuenta en el navegador
 
 ## Una cuenta
 
-- **Límites**: todos los de la cuenta, con su reset.
-- **Historial de uso**: el uso máximo por día, semana o mes. **Horas de uso** y **Estimación** se abren con un clic. La
-  estimación dice si cada límite alcanza al ritmo actual.
-- **Suscripción**: el plan y el precio que escribes.
-- **Administrar cuenta**: su nombre, la sincronización automática, de dónde sale el dato, su conexión y cómo eliminarla.
+Tiene tres partes:
+
+- **Límites**: lo que queda en cada uno y cuándo se restablece. Avisa si uno puede agotarse antes al ritmo actual.
+- **Historial**: el uso más alto, las veces que se agotó, tu hora pico y el uso por día, semana o mes.
+- **Cuenta**: la suscripción que escribes, el nombre, la sincronización automática, de dónde sale el dato y cómo
+  eliminarla.
 
 En Ajustes, Datos exporta un archivo CSV o JSON a Descargas, sin los nombres de tus cuentas, y suma lo que cuestan tus
 suscripciones.
 
 ## Alertas
 
+La última aparece como una tarjeta sobre tus cuentas. Un clic las abre todas, y otro en una de ellas abre su cuenta.
 En Ajustes eliges los porcentajes, los resets, los problemas y el horario de silencio. Windows muestra las
 notificaciones solo si Argos se instaló con su instalador.
 

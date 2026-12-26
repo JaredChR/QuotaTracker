@@ -63,8 +63,7 @@ from search summaries of 2026-12-22, not from the full texts. The rules of Googl
 - Family: Segoe UI Variable, which comes with Windows 11, then Segoe UI. Cascadia Mono only for codes and settings.
   No font downloads.
 - Every page has the same column, centred and at most 960 px wide, or 760 px in Settings. Its title, its lines and its tables share both edges.
-- Sizes: 26 (limits of one account and what a chart says), 24 (title of the page), 20 (percentage of a row, title of an
-  open account or a dialog), 16 (section), 15 (name of an account), 14 (body), 13 (notes and headings of columns).
+- Sizes: 24 (title of the page), 20 (a percentage, a fact of the history, title of an open account or a dialog), 16 (section), 15 (name of an account), 14 (body), 13 (notes and headings of columns).
   Weights 400, 500 and 600. Nothing below 13 px, except the letters inside a chart or a logo.
 - Frame: one top bar of 44 px with the logo, the pages, the commands and the window buttons. The page touches the edges
   of the window. Below 640 px the pages have their own line.
@@ -90,18 +89,21 @@ the build.
 | `AccountList` | One row for each account: logo, name, provider, the limit that stops it first, its bar and its reset. Below the provider, only what is out of the ordinary. The whole row opens the account, and the open one stays marked |
 | `ResetCell` | "In 2 hr 14 min" under the heading "Resets", or the moment when the limit is used up, "Today 18:30". A narrow list has no heading, so it says the full sentence, as screen readers hear it |
 | `RowNotes` | What is out of the ordinary in a row: a problem, the age of old values, a source that is not official, a pause |
-| `AccountPanel` | The open account. Its title and its buttons stay in sight. Order: problem, limits, history, then closed parts. A new program that Argos runs is always a visible warning |
+| `AccountPanel` | The open account: its title, then three `Tabs`: Limits, History and Account. A problem and a new program that Argos runs are above every view |
 | `AddAccount` | A dialog of two steps: the provider, then the name and the connection. The providers are in two groups: the ones that Argos reads and the ones whose values the user writes. Terms and permissions are always in sight; "How it works" opens. Closing it cancels a sign-in that waits for the browser. A click outside does not close it |
-| `Part`, `Fold` | The parts of an open account: always in sight, or closed until asked for |
+| `Tabs` | Views of one thing, with the look of `Segments`. The arrows, Home and End move. A view is made when it is first opened, and keeps what was typed |
+| `Fold` | A part that is closed until asked for |
 | `QuotaBar` | 6 px high. Shows the share that is **left**, like the text next to it, "68% left". Unknown: hatched, no fill. Exhausted: empty, with its text. |
 | `QuotaText` | Percent left, rounded down. "<1%" when almost nothing is left; "Used up" only at zero. In a list the number is large |
 | `ResetCountdown` | "resets in 2 hr 14 min"; the tooltip has the local day and time. Updates once a minute. Approximate values say "about". |
 | `FreshnessBadge` | "4 min ago", "stale, 3 hr ago", "reset, waiting for sync", "never synced" |
 | `SourceBadge` | Icon and text: Official, Manual, Estimated. A row shows it only when the source is not official |
 | `ProviderLogo` | See "Provider logos" |
-| `ActionRow`, `Status` | A message about an action sits next to its button, on the same centre line, on the side where the button does not move. It leaves after 6 seconds, with a check when all went well. Only a failure or a pause that the provider asked for stays until the next sync. A saved setting says it only to screen readers, because the control already shows it |
-| `Alerts` | The last alert in one line. The rest opens with a click |
-| `AccountLimits` | The limits of one account, with large numbers |
+| `ActionRow`, `Status` | A message about an action sits next to its button, on the same centre line, on the side where the button does not move. It leaves after 6 seconds, with a check when all went well. A saved setting says it only to screen readers, because the control already shows it |
+| `Toast` | How a sync ended, over the foot of the page, so that nothing moves. It leaves alone, because the rows keep every problem |
+| `Alerts` | A notification card with the last alert and how many more there are. A click opens all of them; each one opens its account. One alone opens its account at once and has a cross |
+| `AccountLimits` | One card with a line for each limit: name, what is left, bar, moment of the reset and time until it. An estimate appears only when the limit may run out first |
+| `AccountHistory` | The limit, three facts (highest use, times used up, peak hour), the pace, and two charts |
 | `Section`, `Row` | A group of settings: an icon and a title over a card, with one line for each choice. The control is always at the right, and a short note goes under the name only when the name is not enough |
 | `PageTitle` | The title of a page and its actions at the right. A page always opens at its top |
 | `WindowButtons` | The three window buttons, drawn by the page. They touch the top right corner, 46 by 44 px each. The logo and the empty part of the top bar move the window, and a double click maximizes it. The snap menu of Windows opens with Win+Z, not from the button |
@@ -142,8 +144,8 @@ contrast is supported through `forced-colors`.
 
 ## Charts
 
-One series in grey, so there is no legend. `Columns` starts with what the chart says, "85%, the highest value", and that
-column has the `accent` colour. A column is at most 24 px wide and the scale has three lines. Steps without data are one
+One series in grey, so there is no legend. The facts above say what matters, and the
+highest column has the `accent` colour. A column is at most 24 px wide and the scale has three lines. Steps without data are one
 striped area that says so, never a zero, and the chart starts near the first value. The pointer shows the value of a
 column, and every chart has a table with the same values in words.
 
@@ -156,11 +158,11 @@ Strings live in locale files and use i18next plurals. CI fails on missing keys o
 
 ## Logo
 
-The green eye is the icon of the app in Windows. Inside the window, `Mark` draws the same eye without its background, and
-with a pupil that follows the theme.
+The green eye is the icon of the app in Windows. Inside the window, `Mark` draws the simple eye without its background, on whole
+pixels, and with a pupil that follows the theme.
 
 An eye, for Argos, the watchman of many eyes. Its iris is a quota gauge of eight parts and its pupil is a block
 cursor. Colours: `#5ee0a8`, `#1f4736`, `#d9fbea` and `#070a08`.
-`apps/desktop/icon.svg` is the source from 24 px, so the taskbar shows it; `icon-small.svg` has a plain ring for the 16 and
-20 px of the tray. Both make
-`src-tauri/icons`; the ICO has 16, 20, 24, 32, 40, 48, 64 and 256 px.
+`icon-small.svg` is the same eye with only its outline and its pupil. It is the source up to 40 px, where the iris was a
+blur: the tray, the taskbar and the lists of the Explorer. Its pupil has whole pixels at each size. `icon.svg` is the
+source from 48 px. Both make `src-tauri/icons`; the ICO has 16, 20, 24, 32, 40, 48, 64 and 256 px.

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 export interface Column {
@@ -13,18 +13,15 @@ export interface Column {
 
 interface Props {
   title: string;
-  /** What the chart says, before anyone reads it. */
-  headline: string;
-  note: string;
-  /** A control that changes only this chart. */
-  action?: ReactNode;
+  /** At the right of the title: a control that changes only this chart, or what it covers. */
+  action: ReactNode;
   columns: Column[];
   max: number;
   /** Texts of the axis, from top to bottom. */
   scale: [string, string, string];
   /** Heading of the first column of the table. */
   heading: string;
-  /** The column that the headline is about. */
+  /** The highest column. */
   main: number | undefined;
   /** Whether the column in this place has its label below. */
   labelled: (index: number) => boolean;
@@ -45,37 +42,23 @@ function gapsOf(columns: Column[]): { start: number; length: number }[] {
 }
 
 /** Columns with one colour. The table below has every value in words. */
-export function Columns({
-  title,
-  headline,
-  note,
-  action,
-  columns,
-  max,
-  scale,
-  heading,
-  main,
-  labelled,
-}: Props) {
+export function Columns({ title, action, columns, max, scale, heading, main, labelled }: Props) {
   const { t } = useTranslation();
+  const id = useId();
   const [pointed, setPointed] = useState<number>();
   const share = (value: number | null) => (value === null || max <= 0 ? 0 : value / max);
   const centre = (index: number) => (index + 0.5) / columns.length;
   const at = columns.findIndex(({ key }) => key === pointed);
   const shown = columns[at];
   return (
-    <figure className="flex min-w-0 flex-col">
-      <figcaption
-        className={`flex flex-wrap items-center justify-between gap-x-3 gap-y-2 ${action === undefined ? "" : "min-h-9"}`}
-      >
-        <span className={action === undefined ? "sr-only" : ""}>{title}</span>
+    <figure aria-labelledby={id} className="flex min-w-0 flex-col">
+      <figcaption className="flex min-h-9 flex-wrap items-center justify-between gap-x-3 gap-y-1">
+        <h2 id={id} className="font-semibold">
+          {title}
+        </h2>
         {action}
       </figcaption>
-      <p className="mt-1 flex flex-wrap items-baseline gap-x-2">
-        <strong className="font-display text-[26px] leading-tight font-semibold">{headline}</strong>
-        <span className="text-xs text-muted">{note}</span>
-      </p>
-      <div aria-hidden="true" className="mt-5 flex text-xs text-muted">
+      <div aria-hidden="true" className="mt-4 flex text-xs text-muted">
         <div className="flex h-36 w-11 shrink-0 flex-col justify-between">
           {scale.map((text, index) => (
             <span key={index} className="flex h-0 items-center">

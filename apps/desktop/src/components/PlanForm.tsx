@@ -7,7 +7,7 @@ import { formatMoney, nextRenewal, parsePrice, priceText } from "../insights";
 import { listPlans, setSubscription } from "../ipc";
 import { useCommand } from "../overview";
 import { DatePicker } from "./Picker";
-import { Button, Choice, Field, FIELD, Fold, FormError, Status } from "./ui";
+import { Button, Choice, Field, FIELD, FormError, Row, Status } from "./ui";
 
 const KINDS = ["paid", "free", "student"] as const;
 const BILLINGS = ["monthly", "yearly"] as const;
@@ -21,8 +21,7 @@ const EMPTY: SubscriptionView = {
 };
 
 /** What only the user knows about an account: its plan. */
-export function PlanFold({ id, now }: { id: string; now: number }) {
-  const { t } = useTranslation();
+export function PlanRow({ id, now }: { id: string; now: number }) {
   const [plan, setPlan] = useState<PlanView>();
   useEffect(() => {
     let current = true;
@@ -38,9 +37,9 @@ export function PlanFold({ id, now }: { id: string; now: number }) {
   }, [id]);
   if (plan === undefined) return null;
   return (
-    <Fold title={t("plan.title")}>
+    <Row>
       <Plan id={id} subscription={plan.subscription} now={now} />
-    </Fold>
+    </Row>
   );
 }
 
@@ -76,7 +75,12 @@ function Plan({
   const renewal = stored === null ? null : nextRenewal(stored, now);
   const date = new Intl.DateTimeFormat(i18n.language, { day: "numeric", month: "short" });
   return (
-    <div ref={box}>
+    <div ref={box} role="group" aria-labelledby="plan-title" className="flex flex-col gap-3">
+      {editing && (
+        <h2 id="plan-title" className="font-semibold">
+          {t("plan.title")}
+        </h2>
+      )}
       {editing ? (
         <PlanForm
           id={id}
@@ -89,18 +93,21 @@ function Plan({
         />
       ) : (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <p className={`mr-auto ${stored === null ? "text-muted" : ""}`}>
-            {stored === null
-              ? t("plan.none")
-              : [
-                  stored.plan,
-                  (stored.kind !== "paid" || price === false) && t(`plan.kinds.${stored.kind}`),
-                  price,
-                  renewal !== null && t("plan.renews", { date: date.format(renewal) }),
-                ]
-                  .filter(Boolean)
-                  .join(", ")}
-          </p>
+          <div className="min-w-0 flex-1 basis-40">
+            <h2 id="plan-title">{t("plan.title")}</h2>
+            <p className="text-xs text-muted">
+              {stored === null
+                ? t("plan.none")
+                : [
+                    stored.plan,
+                    (stored.kind !== "paid" || price === false) && t(`plan.kinds.${stored.kind}`),
+                    price,
+                    renewal !== null && t("plan.renews", { date: date.format(renewal) }),
+                  ]
+                    .filter(Boolean)
+                    .join(", ")}
+            </p>
+          </div>
           <Status
             text={
               message === undefined

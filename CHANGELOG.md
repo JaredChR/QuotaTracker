@@ -18,7 +18,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
   language.
 - Two pages, Quotas and Settings. Quotas has a row for each account, always in the same order, with the limit that stops it
   first and its reset. The tray panel has the same rows, and opens the account that is clicked.
-- An account opens next to the list, with every limit, its history, its subscription and its connection.
+- An account opens next to the list, in three views: limits, history, and account with its subscription and connection.
 - Accounts can be added in a dialog of two steps, renamed, paused, synced and deleted, also with the keyboard only.
 - Manual accounts for Gemini on the web and any other provider, with the age of each value.
 - Codex: reads the 5-hour and weekly limits through the official CLI, with a separate session for each account.
@@ -27,7 +27,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - Antigravity: reads the limit of each group of models through the official CLI, with the session that already exists.
 - GitHub Copilot: reads the monthly credits through the official CLI, with a separate profile for each account.
 - Alerts when 50, 25 or 10% of a limit is left and when it is used up, when a limit that was almost used up starts again, when a session ends and when
-  an account keeps failing. They appear in Quotas and as grouped Windows notifications, with quiet hours.
+  an account keeps failing. They appear in Quotas as a card that opens all of them, and as grouped Windows notifications, with quiet hours.
 - Larger text, percentages, bars and buttons. Our own lists, check boxes, switches, calendar and hours.
 - Windows installer for the current user, with the licences of every library. If the user deletes the data,
   uninstalling closes every session.
@@ -41,5 +41,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ### Fixed
 - Credentials that Windows brought back after their account was deleted are removed at the next start.
+- An official program that is slow or locked for a moment, for example when Windows starts, is tried again alone.
+- GitHub Copilot is found when `winget` could not make a link to it.
+- Deleting the data when uninstalling also deletes the keys if the database is damaged.
+- An interrupted backup is never offered, and a wrong waiting time of a provider never stops an account for over a day.
+- A sign-in can be cancelled from its first moment.
 - A credential deleted while another one was written could come back.
 - A backup can be restored while another program has the damaged file open for a moment.

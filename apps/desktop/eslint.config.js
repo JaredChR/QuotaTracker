@@ -25,6 +25,8 @@ export default tseslint.config(
         "error",
         { table: ["grid"], td: ["gridcell"] },
       ],
+      // And the one for tabs: https://www.w3.org/WAI/ARIA/apg/patterns/tabs/
+      "jsx-a11y/no-noninteractive-tabindex": ["error", { tags: [], roles: ["tabpanel"] }],
     },
   },
   {

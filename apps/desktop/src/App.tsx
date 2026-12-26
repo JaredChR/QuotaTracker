@@ -16,7 +16,7 @@ import { type Action, Palette } from "./components/Palette";
 import { Mark } from "./components/Mark";
 import { ProviderLogo } from "./components/ProviderLogo";
 import { QuotaText, useProviderName } from "./components/quota";
-import { Button, ErrorState, FormError, NOTICE, PageTitle, Status } from "./components/ui";
+import { Button, ErrorState, FormError, NOTICE, PageTitle, Toast } from "./components/ui";
 import { UpdateNotice, useUpdates } from "./components/Updates";
 import { WindowButtons } from "./components/WindowButtons";
 import type { AppInfo } from "./generated/AppInfo";
@@ -54,7 +54,7 @@ export function App({ initial }: { initial: Preferences }) {
   const info = useAppInfo();
   const updates = useUpdates();
   const { overview, failed } = useOverview(now);
-  const { syncing, target, message, good, stays, sync } = useSync();
+  const { syncing, message, good, stays, sync } = useSync();
   const accounts = overview?.accounts ?? [];
   const main = useRef<HTMLElement>(null);
   const list = useRef<HTMLDivElement>(null);
@@ -265,7 +265,6 @@ export function App({ initial }: { initial: Preferences }) {
             className={`mx-auto flex flex-col gap-6 pt-8 pb-10 max-sm:pt-4 ${page.name === "settings" ? "max-w-190" : "max-w-240"}`}
           >
             <PageTitle title={t(`nav.${page.name}`)}>
-              {target === undefined && <Status text={message} good={good} stays={stays} />}
               {page.name === "quotas" &&
                 overview?.accounts.some(({ manual }) => !manual) === true && (
                   <Button
@@ -329,7 +328,6 @@ export function App({ initial }: { initial: Preferences }) {
             account={account}
             now={now}
             syncing={syncing}
-            status={target === account.id && <Status text={message} good={good} stays={stays} />}
             onSync={sync}
             onClose={close}
             onDeleted={() => {
@@ -338,6 +336,7 @@ export function App({ initial }: { initial: Preferences }) {
           />
         )}
       </main>
+      <Toast text={message} good={good} stays={stays} />
       {adding && (
         <AddAccount
           onAdded={open}
