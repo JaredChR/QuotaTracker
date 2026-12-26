@@ -17,11 +17,12 @@ Keep an offline copy of `argos.key`, apart from the password. Without them, the 
 ## Each version
 
 1. Set the version in `Cargo.toml`, `apps/desktop/package.json` and `apps/desktop/src-tauri/tauri.conf.json`, and move
-   the notes in `CHANGELOG.md`. Merge with every check green.
+   the notes in `CHANGELOG.md`. Merge with every check green. The first time, also take "no release yet" out of
+   `README.md` and `SECURITY.md`. `scripts/build-installer.mjs` stops if the versions are not the same.
 2. Run the complete local checks: `scripts/smoke-packaged.mjs`, `scripts/smoke-shell.ps1`, and a trial installation.
 3. Tag the commit on `main`: `git tag v0.1.0` and `git push origin v0.1.0`.
 4. The workflow builds without secrets and then waits. Approve the environment `release` to sign.
-5. It leaves a **draft** with the installer, its signature and `latest.json`. Download the installer and try it.
+5. It leaves a **draft** with the installer, its signature, its SHA-256 and `latest.json`. Download the installer and try it.
 6. Publish the draft, not as a pre-release. From then on the installed apps offer it.
 
 `scripts/update-manifest.mjs` stops the release if the tag is not the version of the app, or if the installed apps would

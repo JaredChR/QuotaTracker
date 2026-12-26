@@ -516,6 +516,8 @@ async fn a_pending_migration_makes_a_backup_and_three_are_kept() {
     let backups = f.dir.path().join("backups");
     std::fs::create_dir(&backups).unwrap();
     std::fs::write(backups.join("mine.sqlite"), "user file").unwrap();
+    // What a power cut left.
+    std::fs::write(backups.join("argos.partial"), "half a copy").unwrap();
     for _ in 0..5 {
         assert!(open(&f.dir).await.is_err());
     }
@@ -523,6 +525,7 @@ async fn a_pending_migration_makes_a_backup_and_three_are_kept() {
     assert_eq!(found.len(), 3);
     assert!(found[0] > found[1]);
     assert!(backups.join("mine.sqlite").exists());
+    assert!(!backups.join("argos.partial").exists());
     let mut copy = SqliteConnection::connect_with(&SqliteConnectOptions::new().filename(&found[0]))
         .await
         .unwrap();

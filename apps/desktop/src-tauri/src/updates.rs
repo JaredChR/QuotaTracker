@@ -34,9 +34,13 @@ const DOWNLOAD_HOSTS: [&str; 2] = [
     "objects.githubusercontent.com",
 ];
 
-/// The new version, if one was found. The lock is held during a check or an installation.
 #[derive(Default)]
-pub(crate) struct Updates(Mutex<Option<Update>>);
+pub(crate) struct Updates {
+    /// The new version, if one was found.
+    found: Mutex<Option<Update>>,
+    /// Held during a check or an installation, so that there is one at a time.
+    turn: Mutex<()>,
+}
 
 /// What the window shows about new versions.
 #[derive(Debug, PartialEq, Eq, Serialize)]
@@ -174,8 +178,9 @@ fn is_due(automatic: Option<bool>, checked_at: Option<i64>, now: i64) -> bool {
 
 async fn check(app: &AppHandle, core: Option<&Core>) -> Result<(), CommandError> {
     let updates = app.state::<Updates>();
-    let mut found = updates.0.try_lock().map_err(|_| CommandError::Busy)?;
-    *found = find(app).await?;
+    let _turn = updates.turn.try_lock().map_err(|_| CommandError::Busy)?;
+    let found = find(app).await?;
+    *updates.found.lock().await = found;
     if let Some(core) = core {
         // Without the date, it only asks again sooner.
         let _ = core
@@ -205,7 +210,9 @@ pub(crate) async fn watch(app: AppHandle) {
 }
 
 async fn view(updates: &Updates, core: Option<&Core>) -> UpdateView {
-    let available = updates.0.lock().await.as_ref().map(|u| u.version.clone());
+    let found = updates.found.lock().await;
+    let available = found.as_ref().map(|update| update.version.clone());
+    drop(found);
     let (automatic, checked_at) = match core {
         Some(core) => (
             automatic(&core.database).await,
@@ -267,8 +274,9 @@ pub(crate) async fn install_update(
         Ok(core) => Some(core.prompt.try_lock().map_err(|_| CommandError::Busy)?),
         Err(_) => None,
     };
-    let found = updates.0.try_lock().map_err(|_| CommandError::Busy)?;
-    let update = found.clone().ok_or(CommandError::UpdateFailed)?;
+    let _turn = updates.turn.try_lock().map_err(|_| CommandError::Busy)?;
+    let found = updates.found.lock().await.clone();
+    let update = found.ok_or(CommandError::UpdateFailed)?;
     let installer = fetch(&update).await?;
     // It ends the process. SQLite undoes a write that was not complete, and Windows ends the official tools.
     tauri::async_runtime::spawn_blocking(move || update.install(installer))

@@ -56,4 +56,6 @@ jobs:
         run: node scripts/update-manifest.mjs "$(ls out/*-setup.exe)" "$GITHUB_REF_NAME" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
       - name: Create the draft
         env: { GH_TOKEN: "${{ github.token }}" }
-        run: gh release create "$GITHUB_REF_NAME" out/*-setup.exe out/*.sig out/latest.json --draft --verify-tag --title "Argos ${GITHUB_REF_NAME#v}" --generate-notes
+        run: |
+          (cd out && sha256sum *-setup.exe > SHA256SUMS.txt)
+          gh release create "$GITHUB_REF_NAME" out/*-setup.exe out/*.sig out/latest.json out/SHA256SUMS.txt --draft --verify-tag --title "Argos ${GITHUB_REF_NAME#v}" --generate-notes

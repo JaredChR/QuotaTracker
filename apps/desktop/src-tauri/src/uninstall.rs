@@ -2,7 +2,7 @@
 
 use std::path::Path;
 
-use app_core::{AccountRepository, Revocation};
+use app_core::{AccountRepository, Revocation, SecretStore};
 use providers::restore_status_line;
 use secrets::CredentialManager;
 
@@ -23,6 +23,10 @@ pub(crate) async fn run(data: &Path, credentials: CredentialManager, delete_data
         return;
     }
     let Ok(core) = Core::open(data, credentials).await else {
+        // Without the list of accounts, every credential of the app goes. Its names say which ones they are.
+        for reference in credentials.list().unwrap_or_default() {
+            let _ = credentials.delete(reference);
+        }
         return;
     };
     for account in core.database.list_accounts().await.unwrap_or_default() {
@@ -41,6 +45,8 @@ pub(crate) async fn run(data: &Path, credentials: CredentialManager, delete_data
 
 #[cfg(test)]
 mod tests {
+    use app_core::{Secret, SecretRef};
+
     use super::*;
 
     #[tokio::test]
@@ -49,5 +55,19 @@ mod tests {
         let data = dir.path().join("data");
         run(&data, CredentialManager::TEST, true).await;
         assert!(!data.exists());
+    }
+
+    #[tokio::test]
+    async fn damaged_data_leaves_no_credential_behind() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("argos.sqlite"), "not a database").unwrap();
+        let store = CredentialManager::TEST;
+        let reference = SecretRef::random();
+        let secret = Secret::new("made-up-key").ok().unwrap();
+        store.write(reference, &secret).unwrap();
+        run(dir.path(), store, false).await;
+        assert!(store.read(reference).unwrap().is_some());
+        run(dir.path(), store, true).await;
+        assert!(store.read(reference).unwrap().is_none());
     }
 }

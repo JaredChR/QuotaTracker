@@ -414,6 +414,11 @@ fn measurements(
     }
     // By length, because the provider does not promise an order.
     windows.sort_by_key(|w| w.minutes.unwrap_or(i64::MAX));
+    // Limits without a length get a name from their place.
+    let same = |a: &Window, b: &Window| a.minutes.is_some_and(|m| m > 0) && a.minutes == b.minutes;
+    if windows.windows(2).any(|pair| same(&pair[0], &pair[1])) {
+        return Err(SyncErrorKind::UnexpectedFormat.into());
+    }
     windows
         .iter()
         .enumerate()
@@ -542,6 +547,13 @@ mod tests {
         );
         let reasons: Vec<_> = list.iter().map(|m| m.reset().unknown_reason()).collect();
         assert_eq!(reasons, [Some(UnknownReason::NotReported); 2]);
+    }
+
+    #[test]
+    fn two_limits_of_the_same_length_are_an_error() {
+        let one = r#"{"usedPercent":3,"windowDurationMins":300}"#;
+        let body = format!(r#"{{"rateLimits":{{"primary":{one},"secondary":{one}}}}}"#);
+        assert_eq!(read(&body), Err(SyncErrorKind::UnexpectedFormat));
     }
 
     #[test]

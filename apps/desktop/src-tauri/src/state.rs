@@ -13,7 +13,7 @@ use secrets::CredentialManager;
 use storage::{Database, OpenError, ProfileDirectories};
 use tauri::{AppHandle, Emitter, async_runtime::JoinHandle};
 use time::UtcDateTime;
-use tokio::sync::{Mutex, Notify};
+use tokio::sync::{Mutex, watch};
 
 use crate::alerts;
 
@@ -46,7 +46,7 @@ pub(crate) struct Core {
     /// Held while the user connects an account, so that there is one prompt or sign-in at a time.
     pub(crate) prompt: Mutex<()>,
     /// Stops the sign-in that waits for the browser.
-    pub(crate) cancel_sign_in: Notify,
+    pub(crate) cancel_sign_in: watch::Sender<()>,
 }
 
 impl Storage {
@@ -127,7 +127,7 @@ impl Core {
             copilot,
             codex,
             prompt: Mutex::new(()),
-            cancel_sign_in: Notify::new(),
+            cancel_sign_in: watch::Sender::new(()),
         })
     }
 

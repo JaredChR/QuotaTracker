@@ -33,6 +33,8 @@ use crate::cli::{self, Find, SIGN_IN_TIME, SignInError, internal, parse, remove_
 pub const COPILOT: &str = "github-copilot";
 /// The CLI repeats an answer for 46 to 85 minutes, so a shorter time would call a normal value old.
 const STALE_AFTER: Duration = Duration::minutes(90);
+/// The program that `winget` installs.
+const PROGRAM: &str = "copilot.exe";
 /// The official page where the user types the code.
 const SIGN_IN_PAGE: &str = "https://github.com/login/device";
 /// Where the CLI keeps a token if Windows cannot. Otherwise it only says who signed in.
@@ -360,7 +362,17 @@ fn installed() -> Result<Program, UntrustedProgram> {
     let winget = Path::new(&data).join(r"Microsoft\WinGet");
     let links = winget.join("Links");
     let package = winget.join(r"Packages\GitHub.Copilot_Microsoft.Winget.Source_8wekyb3d8bbwe");
-    Program::verify(&links.join("copilot.exe"), &[links, package])
+    installed_in(&links, &package)
+}
+
+/// Without the right to make links, `winget` leaves the program only in the folder of the package.
+/// <https://github.com/microsoft/winget-cli/blob/master/src/AppInstallerCLICore/PortableInstaller.cpp>, 2026-12-26.
+fn installed_in(links: &Path, package: &Path) -> Result<Program, UntrustedProgram> {
+    let trusted = [links.to_owned(), package.to_owned()];
+    match Program::verify(&links.join(PROGRAM), &trusted) {
+        Err(UntrustedProgram::Missing) => Program::verify(&package.join(PROGRAM), &trusted),
+        other => other,
+    }
 }
 
 /// The code of a line such as "visit `<page>` and enter code ABCD-1234".
@@ -472,6 +484,20 @@ mod tests {
             .and_then(|quota| measurements(quota, AccountId::new(uuid::Uuid::nil()), now))
             .map(|mut list| list.remove(0))
             .map_err(|e| e.kind)
+    }
+
+    #[test]
+    fn the_program_is_found_without_a_link() {
+        let dir = tempfile::tempdir().unwrap();
+        let (links, package) = (dir.path().join("Links"), dir.path().join("package"));
+        fs::create_dir(&package).unwrap();
+        assert_eq!(
+            installed_in(&links, &package).err(),
+            Some(UntrustedProgram::Missing)
+        );
+        fs::write(package.join(PROGRAM), "").unwrap();
+        let found = installed_in(&links, &package).unwrap();
+        assert!(found.path().ends_with("package/copilot.exe"));
     }
 
     #[test]

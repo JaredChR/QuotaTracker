@@ -33,7 +33,7 @@ B5 app ↔ settings of Claude Code, only to undo an old change · B6 build and r
 | T17 | T E | Path traversal or link attack on delete | B4 | Canonicalise, require parent, refuse reparse points | Tests with junctions |
 | T18 | T | Provider returns false or changed data | B2 B3 | Strict parsing, `Unknown` on doubt, degraded state | Contract tests |
 | T19 | R | User cannot tell what the app did | all | Each account shows its last value, its age, its source and the cause of the last failure. There is no log of the past | UI tests |
-| T21 | T | The uninstaller leaves the app in the settings of Claude Code, or credentials behind | B4 B5 | The uninstaller runs `--uninstall`, and `--delete-data` when the user deletes the data | Trial installation |
+| T21 | T | The uninstaller leaves the app in the settings of Claude Code, or credentials behind | B4 B5 | The uninstaller runs `--uninstall`, and `--delete-data` when the user deletes the data. If the database cannot be read, every credential of the app is deleted | Trial installation, test with damaged data |
 | T22 | I T | An exported file shows who the user is, or runs a formula in a spreadsheet | B1 | No account names; CSV texts are escaped; an existing file is never replaced | Export tests |
 | T20 | D | Excessive requests cause account limits | B2 B3 | Minimum interval, backoff, circuit breaker | Scheduler tests with a fake clock |
 

@@ -9,6 +9,8 @@ const MIN_INTERVAL: Duration = Duration::minutes(5);
 const AFTER_RESET: Duration = Duration::minutes(1);
 const FIRST_RETRY: Duration = Duration::minutes(1);
 const LONGEST_RETRY: Duration = Duration::minutes(60);
+/// A provider cannot stop an account for longer than this, for example by mistake.
+const LONGEST_ASKED: Duration = Duration::DAY;
 /// From this number of failures on, the account is tried rarely.
 const BREAKER_FAILURES: u32 = 5;
 const BREAKER_PAUSE: Duration = Duration::minutes(30);
@@ -70,9 +72,10 @@ pub fn next_after_failure(
         UnexpectedFormat, Upstream,
     };
     let wait = match error {
-        AuthExpired | NotEntitled | CliMissing | CliOutdated => return None,
-        // The answer will not change soon, and insisting could look like abuse.
-        UnexpectedFormat => BREAKER_PAUSE,
+        AuthExpired | NotEntitled => return None,
+        // The answer will not change soon, and insisting could look like abuse. A program can also be missing for a
+        // moment, while it is updated, or be too slow when Windows starts.
+        UnexpectedFormat | CliMissing | CliOutdated => BREAKER_PAUSE,
         RateLimited | Timeout | Offline | Upstream | Internal => {
             let exponent = failures.saturating_sub(1).min(10);
             let longest = (FIRST_RETRY * 2_i32.pow(exponent)).min(LONGEST_RETRY);
@@ -85,7 +88,7 @@ pub fn next_after_failure(
             }
         }
     };
-    Some(now.saturating_add(retry_after.map_or(wait, |asked| asked.max(wait))))
+    Some(now.saturating_add(retry_after.map_or(wait, |asked| asked.min(LONGEST_ASKED).max(wait))))
 }
 
 /// Whether a scheduled sync should start now.
@@ -203,18 +206,20 @@ mod tests {
         assert_eq!(wait(Duration::hours(3)), 180);
         assert_eq!(wait(Duration::ZERO), 1);
         assert_eq!(wait(-Duration::HOUR), 1);
-        // An absurd value must not panic.
-        assert!(
-            next_after_failure(NOW, SyncErrorKind::RateLimited, 1, Some(Duration::MAX), 1.0)
-                .is_some()
-        );
+        // An absurd value must not panic or stop the account for years.
+        assert_eq!(wait(Duration::MAX), 24 * 60);
     }
 
     #[test]
     fn some_errors_wait_for_the_user() {
         use SyncErrorKind::{AuthExpired, CliMissing, CliOutdated, NotEntitled};
-        for error in [AuthExpired, CliMissing, CliOutdated, NotEntitled] {
+        for error in [AuthExpired, NotEntitled] {
             assert_eq!(next_after_failure(NOW, error, 1, None, 0.5), None);
+        }
+        // A program that is being updated comes back alone.
+        for error in [CliMissing, CliOutdated] {
+            let next = next_after_failure(NOW, error, 1, None, 0.5);
+            assert!((minutes(next) - 30.0).abs() < 0.001);
         }
     }
 

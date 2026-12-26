@@ -13,6 +13,7 @@ use secrets::{PromptError, PromptText, ask_for_secret};
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, State, WebviewWindow};
 use time::UtcDateTime;
+use tokio::sync::watch;
 
 use crate::{
     ipc::{CommandError, current_preferences, locale},
@@ -376,12 +377,13 @@ pub(crate) async fn connect_with_browser(
         return Err(CommandError::NotFound);
     }
     let _one_sign_in = core.prompt.try_lock().map_err(|_| CommandError::Busy)?;
+    let cancelled = core.cancel_sign_in.subscribe();
     check_installed(core, &provider)?;
     let account = core
         .accounts
         .add_with_profile(new_account(&provider, &alias)?, UtcDateTime::now())
         .await?;
-    let signed_in = sign_in(&app, core, &account).await;
+    let signed_in = sign_in(&app, core, &account, cancelled).await;
     finish_adding(&app, core, account.id, signed_in).await
 }
 
@@ -456,11 +458,12 @@ pub(crate) async fn sign_in_again(
         return Err(CommandError::NotFound);
     }
     let _one_sign_in = core.prompt.try_lock().map_err(|_| CommandError::Busy)?;
+    let cancelled = core.cancel_sign_in.subscribe();
     check_installed(core, provider)?;
     let before = core.accounts.begin_sign_in_again(account.id).await?;
     announce(&app);
     core.engine.stop(account.id).await;
-    let result = sign_in(&app, core, &account).await;
+    let result = sign_in(&app, core, &account, cancelled).await;
     let current = match &result {
         Ok(()) => before.identity_hash.clone(),
         // It can fail or be cancelled after someone signed in.
@@ -484,7 +487,7 @@ pub(crate) async fn sign_in_again(
 #[tauri::command]
 #[allow(clippy::needless_pass_by_value)] // Tauri gives the state by value.
 pub(crate) fn cancel_sign_in(storage: State<'_, Storage>) -> Result<(), CommandError> {
-    core(&storage)?.cancel_sign_in.notify_waiters();
+    core(&storage)?.cancel_sign_in.send_replace(());
     Ok(())
 }
 
@@ -499,7 +502,13 @@ fn check_installed(core: &Core, provider: &str) -> Result<(), CommandError> {
     Ok(())
 }
 
-async fn sign_in(app: &AppHandle, core: &Core, account: &Account) -> Result<(), CommandError> {
+/// `cancelled` changes when the user cancels, also before the browser opens.
+async fn sign_in(
+    app: &AppHandle,
+    core: &Core,
+    account: &Account,
+    mut cancelled: watch::Receiver<()>,
+) -> Result<(), CommandError> {
     let open = |address: &str| tauri_plugin_opener::open_url(address, None::<&str>).is_ok();
     let provider = account.provider_id.as_str();
     let work = async {
@@ -520,7 +529,7 @@ async fn sign_in(app: &AppHandle, core: &Core, account: &Account) -> Result<(), 
     };
     let identity = tokio::select! {
         result = work => result?,
-        () = core.cancel_sign_in.notified() => return Err(CommandError::Cancelled),
+        _ = cancelled.changed() => return Err(CommandError::Cancelled),
     };
     let hash = identity.hash(&identity_salt(&core.database).await?, provider);
     core.accounts

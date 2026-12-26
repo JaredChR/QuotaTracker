@@ -146,11 +146,17 @@ async fn last_migration(pool: &SqlitePool) -> Result<Option<i64>, sqlx::Error> {
 
 async fn back_up(pool: &SqlitePool, dir: &Path, now: UtcDateTime) -> Result<(), OpenError> {
     fs::create_dir_all(dir)?;
-    let target = free_name(dir, now, "sqlite")?;
+    // It gets its name when it is complete and on the disk, so that half a copy is never offered.
+    let partial = dir.join("argos.partial");
+    if partial.try_exists()? {
+        fs::remove_file(&partial)?;
+    }
     sqlx::query("VACUUM INTO ?")
-        .bind(target.to_string_lossy().into_owned())
+        .bind(partial.to_string_lossy().into_owned())
         .execute(pool)
         .await?;
+    fs::File::options().write(true).open(&partial)?.sync_all()?;
+    rename(&partial, &free_name(dir, now, "sqlite")?)?;
     for old in list_backups(dir)?.into_iter().skip(BACKUPS_KEPT) {
         fs::remove_file(old)?;
     }
