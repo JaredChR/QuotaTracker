@@ -158,6 +158,11 @@ async fn accounts_round_trip_and_reject_duplicates() {
     first.secret_ref = Some(SecretRef::random());
     f.db.add_account(&first).await.unwrap();
     assert_eq!(f.db.list_accounts().await.unwrap(), [first.clone()]);
+    assert_eq!(
+        f.db.get_account(first.id).await.unwrap(),
+        Some(first.clone())
+    );
+    assert_eq!(f.db.get_account(account("Absent").id).await.unwrap(), None);
 
     let same_alias = Account {
         identity_hash: None,
@@ -698,6 +703,228 @@ fn counted(id: AccountId, used: u32, limit: Option<u32>, observed: i64) -> Quota
     let reading = Reading::new(unit.clone(), amounts).unwrap();
     let reading = Known::Known(reading);
     measure(id, window("counted", unit), reading, observed)
+}
+
+#[tokio::test]
+async fn chart_reads_only_one_limits_older_days_and_export_keeps_everything() {
+    let f = Fixture::new().await;
+    let a = f.account("A").await;
+    let b = f.account("B").await;
+    for time in [T0, T0 + DAY, T0 + DAY * 2] {
+        f.record(a, &[used(a, 15, time), counted(a, 4, Some(10), time)], time)
+            .await;
+        f.record(b, &[used(b, 55, time)], time).await;
+    }
+    let key = WindowKey::new("codex/300").unwrap();
+    let days =
+        f.db.daily_range(a, &key, at(T0 + DAY).date(), at(T0 + DAY * 2).date())
+            .await
+            .unwrap();
+    assert_eq!(days.len(), 1);
+    assert_eq!(days[0].day, at(T0 + DAY).date());
+    assert_eq!(days[0].used, Some(Amount::from_f64(15.0).unwrap()));
+    assert_eq!(f.db.daily_use(at(T0).date()).await.unwrap().len(), 9);
+}
+
+#[tokio::test]
+async fn one_status_read_preserves_errors_and_successes_by_account() {
+    let f = Fixture::new().await;
+    let a = f.account("A").await;
+    let b = f.account("B").await;
+    let c = f.account("C").await;
+    f.record(a, &[used(a, 75, T0)], T0).await;
+    f.db.record_failure(b, SyncErrorKind::RateLimited, at(T0), Some(at(T0 + DAY)))
+        .await
+        .unwrap();
+    let statuses = f.db.sync_statuses().await.unwrap();
+    assert_eq!(statuses.len(), 2);
+    for id in [a, b, c] {
+        assert_eq!(
+            statuses.get(&id).copied().unwrap_or_default(),
+            f.db.sync_status(id).await.unwrap()
+        );
+    }
+}
+
+#[tokio::test]
+async fn a_daily_peak_keeps_both_halves_of_the_highest_fraction() {
+    let f = Fixture::new().await;
+    let id = f.account("a").await;
+    for (second, used, limit) in [
+        (0, 80, Some(100)),
+        (1, 100, Some(200)),
+        (2, 900, None),
+        (DAY, 100, Some(200)),
+        (DAY + 1, 80, Some(100)),
+        (2 * DAY, 900, None),
+        (2 * DAY + 1, 80, Some(100)),
+    ] {
+        let at = T0 + second;
+        f.record(id, &[counted(id, used, limit, at)], at).await;
+    }
+    let days = f.db.daily_use(at(T0).date()).await.unwrap();
+    assert_eq!(
+        days.iter().map(|d| d.used).collect::<Vec<_>>(),
+        [Some(Amount::from_f64(80.0).unwrap()); 3]
+    );
+}
+
+#[tokio::test]
+async fn a_remaining_amount_alone_can_establish_a_daily_percentage() {
+    let f = Fixture::new().await;
+    let id = f.account("a").await;
+    let reading = Reading::new(
+        Unit::Requests,
+        Amounts {
+            used: None,
+            remaining: Some(Amount::from_f64(25.0).unwrap()),
+            limit: Some(Amount::HUNDRED),
+        },
+    )
+    .unwrap();
+    let m = measure(
+        id,
+        window("counted", Unit::Requests),
+        Known::Known(reading),
+        T0,
+    );
+    f.record(id, &[m], T0).await;
+    let days = f.db.daily_use(at(T0).date()).await.unwrap();
+    assert_eq!(days[0].used, Some(Amount::from_f64(75.0).unwrap()));
+}
+
+#[tokio::test]
+async fn changed_capacity_does_not_create_hourly_use_or_a_rate() {
+    let f = Fixture::new().await;
+    let id = f.account("a").await;
+    f.record(id, &[counted(id, 80, Some(200), T0)], T0).await;
+    f.record(id, &[counted(id, 80, Some(100), T0 + 1800)], T0 + 1800)
+        .await;
+    let history =
+        f.db.samples(id, &WindowKey::new("counted").unwrap(), at(T0))
+            .await
+            .unwrap();
+    assert_eq!(app_core::use_by_hour(&history, UtcDateTime::hour), [0; 24]);
+    assert_eq!(
+        app_core::project(&history, WindowKind::Other, at(T0 + 1800)),
+        app_core::Projection::Unknown
+    );
+}
+
+#[tokio::test]
+async fn an_unknown_is_not_a_reset_but_a_passed_reset_is() {
+    let f = Fixture::new().await;
+    let id = f.account("a").await;
+    for second in [0, 10, 20, 30] {
+        let at_time = T0 + second;
+        let m = used(id, 100, at_time);
+        let reset = if second < 20 { T0 + 20 } else { T0 + 40 };
+        let m = QuotaMeasurement::new(
+            id,
+            m.window().clone(),
+            m.last_reading().clone(),
+            Known::Known(Reset {
+                at: at(reset),
+                precision: ResetPrecision::Exact,
+            }),
+            m.source(),
+            m.validity(),
+        )
+        .unwrap();
+        f.record(id, &[m], at_time).await;
+        if second == 0 {
+            f.record(id, &[unknown(id, T0 + 5)], T0 + 5).await;
+        }
+        let days = f.db.daily_use(at(T0).date()).await.unwrap();
+        assert_eq!(days[0].exhausted, if second < 20 { 1 } else { 2 });
+    }
+}
+
+#[tokio::test]
+async fn an_existing_key_cannot_silently_change_units() {
+    let f = Fixture::new().await;
+    let id = f.account("a").await;
+    let old = counted(id, 10, Some(100), T0);
+    f.record(id, std::slice::from_ref(&old), T0).await;
+    let new = measure(
+        id,
+        window("counted", Unit::Percent),
+        used(id, 30, T0 + 10).last_reading().clone(),
+        T0 + 10,
+    );
+    assert!(
+        f.db.record_success(id, &[new], at(T0 + 10), None)
+            .await
+            .is_err()
+    );
+    assert_eq!(f.db.latest_measurements().await.unwrap(), [old]);
+}
+
+#[tokio::test]
+async fn upgrading_recounts_exhaustion_from_retained_observations() {
+    let f = Fixture::new().await;
+    let id = f.account("a").await;
+    for second in [0, 20, 40] {
+        let m = used(id, 100, T0 + second);
+        let m = QuotaMeasurement::new(
+            id,
+            m.window().clone(),
+            m.last_reading().clone(),
+            Known::Known(Reset {
+                at: at(T0 + second + 20),
+                precision: ResetPrecision::Exact,
+            }),
+            m.source(),
+            m.validity(),
+        )
+        .unwrap();
+        f.record(id, &[m], T0 + second).await;
+    }
+    f.change(
+        "UPDATE quota_daily SET exhausted_count=1;
+              DELETE FROM _sqlx_migrations WHERE version > 4",
+    )
+    .await;
+    f.db.close().await;
+    let db = open(&f.dir).await.unwrap();
+    assert_eq!(db.daily_use(at(T0).date()).await.unwrap()[0].exhausted, 3);
+    db.close().await;
+}
+
+#[tokio::test]
+async fn upgrading_a_released_history_repairs_known_peaks_and_keeps_older_days() {
+    let f = Fixture::new().await;
+    let id = f.account("a").await;
+    for (when, used, size) in [
+        (T0, 10, 100),
+        (T0 + DAY, 80, 100),
+        (T0 + DAY + 60, 100, 200),
+    ] {
+        f.record(id, &[counted(id, used, Some(size), when)], when)
+            .await;
+    }
+    f.db.prune_history(at(T0 + DAY)).await.unwrap();
+    f.change("UPDATE quota_window SET window_key = 'copilot/monthly';
+              INSERT INTO alert_event(account_id,window_id,kind,dedup_key,raised_at)
+                SELECT account_id,id,'used:75',account_id || '/copilot/monthly/used:75/42',42 FROM quota_window;
+              UPDATE quota_daily SET max_used_micros=100000000, limit_micros=200000000 WHERE samples=2;
+              DELETE FROM _sqlx_migrations WHERE version > 4").await;
+    f.db.close().await;
+    let db = open(&f.dir).await.unwrap();
+    let days = db.daily_use(at(T0).date()).await.unwrap();
+    assert_eq!(days[1].used, Some(Amount::from_f64(80.0).unwrap()));
+    assert_eq!(days[0].used, Some(Amount::from_f64(10.0).unwrap()));
+    assert_eq!(days[0].window.as_str(), "copilot/monthly/requests");
+    let key: String = sqlx::query_scalar("SELECT dedup_key FROM alert_event")
+        .fetch_one(&mut f.raw().await)
+        .await
+        .unwrap();
+    assert_eq!(key, format!("{id}/copilot/monthly/requests/used:75/42"));
+    assert_eq!(
+        list_backups(&f.dir.path().join("backups")).unwrap().len(),
+        1
+    );
+    db.close().await;
 }
 
 #[tokio::test]

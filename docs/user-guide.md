@@ -47,24 +47,33 @@ Argos only runs the official programs, never sees your session, and you can paus
   and its new value has not arrived.
 
 - The lists above the accounts filter them by limit, provider or what is left. Choose "Weekly" to see that limit in every account.
-- While Argos syncs, a small icon turns in each account that has not answered yet. The others are already up to date.
+- A small icon spins next to each account being updated. You can sync another account while you wait.
+- Pausing automatic sync from the tray or search cancels queued checks. Checks already in progress can finish.
+  You can still manually sync accounts you haven't paused individually.
+- If Argos can't read the pause setting at startup, automatic sync stays paused until you resume it.
 
 ## One account
 
 It has three parts:
 
 - **Limits**: what is left in each one and when it starts again. It warns if one may run out first at the current rate.
-- **History**: the highest use, the times it was used up, your peak hour, and the use by day, week or month.
-  "At this pace" says whether the limit lasts until its reset. It is an estimate, and it needs some use to appear.
+- **History**: pick a limit and group the readings by day, week or month. Highest usage and the number of times the
+  limit ran out cover the last 30 days, 12 weeks or 12 months, including the current period. Peak hour uses increases
+  observed in the last 90 days.
 - **Account**: the subscription that you type, the name, automatic sync, where the data comes from, and deleting it.
+
+"At this pace" estimates whether your quota will last until it resets. Argos needs readings from the same period
+spanning at least 30 minutes. If the latest reading is over three hours old or the earliest predicted time has
+passed, the estimate disappears until enough new data arrives.
 
 Settings, Data exports a CSV or JSON file to Downloads, without the names of your accounts, and adds up what your
 subscriptions cost.
 
 ## Alerts
 
-The bell in the top bar shows how many you have. Click it to see them, and click one to open its account.
-Mark them as seen to stop counting them without losing them, or clear them all.
+The bell shows how many notifications you haven't seen. Open it and select a notification to go to its account.
+Press Esc to return to the bell. Marking a notification as seen keeps it in the list and removes it from the
+count. You can also clear the list. If a change fails, the list shows a message and you can try again.
 In Settings you choose the percentages, the resets, the problems and the quiet hours. Windows shows notifications
 only when Argos was installed with its installer.
 
@@ -74,13 +83,18 @@ Settings, General has a switch for the 24-hour clock. It changes every time that
 
 ## Updates
 
-Argos asks once whether to look for new versions every day. You can change it in Settings, or look now. It only asks
+Argos asks once whether to check for new versions every day. You can change it in Settings, or check now. It only asks
 GitHub, and installs a version only after your click and with a valid signature.
 
 ## Your data
 
 Everything is in `%LOCALAPPDATA%\dev.argos.desktop`. Keys and sessions are in Windows Credential Manager. Argos has no
 server and no telemetry. The official programs talk to their own providers.
+
+Deleting an account removes its history from the active database. Before changing the database structure, Argos
+backs it up in `backups` and keeps up to three copies. Older copies may contain account names and history.
+Restoring a copy can bring a deleted account back. Files you exported to Downloads also remain. Database backups
+do not contain your keys.
 
 ## Uninstall
 
@@ -89,4 +103,4 @@ that it opened. A Copilot session can stay in Windows, because your normal Copil
 
 ## Keys
 
-Ctrl+1 and 2 change the page · Esc closes the account · Ctrl+R syncs · Ctrl+N adds an account · Ctrl+K searches for an account or an action. The other keys also work with the search open.
+Ctrl+1 and 2 change the page · Esc closes the account · Ctrl+R syncs · Ctrl+N adds an account · Ctrl+K searches for an account or an action · The arrows, Home and End move through the accounts. The other keys also work with the search open.

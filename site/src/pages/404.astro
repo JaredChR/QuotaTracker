@@ -1,0 +1,17 @@
+---
+// Hosts show this page for any wrong address, so it speaks both languages.
+import Base from "../layouts/Base.astro";
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+---
+
+<Base lang="es" unlisted="Página no encontrada · Argos">
+  <header class="top wrap">
+    <a class="brand" href={`${base}/`}><img src={`${base}/icon.svg`} alt="" width="39" height="39" />Argos</a>
+  </header>
+  <main id="main" class="lost wrap">
+    <h1>Aquí no hay nada</h1>
+    <p class="lead">Puede que el enlace esté mal escrito o que la página ya no exista.</p>
+    <div class="actions"><a class="button primary" href={`${base}/`}>Ir al inicio</a></div>
+    <p class="note" lang="en">This page does not exist. <a href={`${base}/en/`}>Go to the home page</a>.</p>
+  </main>
+</Base>

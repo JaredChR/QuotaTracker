@@ -65,9 +65,12 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+/* In a layer, so that a control that draws its focus around its whole row can remove this one. */
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
 }
 
 /* The title gets the focus after a page change, but it is not a control. */
@@ -212,12 +215,67 @@ select:open {
   inset: auto;
   margin: 6px 0;
   max-width: calc(100vw - 16px);
+  max-height: calc(100vh - 16px);
   padding: 12px;
   border: 1px solid var(--line-strong);
   border-radius: 10px;
   background: var(--bg);
   color: var(--text);
   box-shadow: 0 12px 32px rgb(0 0 0 / 32%);
+}
+
+/* A calendar can cover its button in a short window. Keep the controls
+   reachable even if the account behind the picker scrolls. */
+@media (max-height: 540px), (max-width: 419px) {
+  .picker:has([data-start]) {
+    position-area: none;
+    position-try-fallbacks: none;
+    inset: 0;
+    margin: auto;
+  }
+}
+
+@media (max-width: 419px) {
+  .picker:has(.date-time) {
+    padding: 8px;
+  }
+  .date-time {
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+  .date-time [role="gridcell"] button {
+    height: clamp(24px, 6.5vh, 32px);
+  }
+  .date-time [role="radiogroup"] {
+    width: 56px;
+    max-height: clamp(58px, 100vh - 376px, 136px);
+  }
+}
+@media (max-width: 419px) and (max-height: 410px) {
+  .picker:has(.date-time) {
+    padding: 5px;
+  }
+  .picker:has(.date-time) > div,
+  .date-time {
+    gap: 4px;
+  }
+  .date-time button:has(svg) {
+    min-height: 28px;
+    padding-block: 0;
+  }
+  .date-time table {
+    margin-top: 0;
+  }
+  .date-time th {
+    height: 20px;
+  }
+  .date-time [role="radiogroup"] {
+    max-height: clamp(58px, 100vh - 320px, 90px);
+  }
+  .date-time [role="radiogroup"] label {
+    height: 24px;
+  }
 }
 
 /* The usual switch: the knob goes to the right when it is on. */
@@ -319,7 +377,7 @@ select:open {
       translate 120ms;
   }
   @starting-style {
-    ::picker(select):popover-open {
+    select:open::picker(select) {
       opacity: 0;
       translate: 0 -4px;
     }

@@ -1,0 +1,10 @@
+---
+import { LINKS, TEXTS, type Lang } from "../i18n";
+interface Props { lang: Lang }
+---
+<a class="button primary" href={LINKS.download}>
+  <svg width="18" height="18" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+    <path d="M0 0h9.4v9.4H0zM10.6 0H20v9.4h-9.4zM0 10.6h9.4V20H0zm10.6 0H20V20h-9.4z"/>
+  </svg>
+  {TEXTS[Astro.props.lang].download}
+</a>

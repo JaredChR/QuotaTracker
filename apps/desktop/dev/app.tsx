@@ -68,13 +68,11 @@ const alert: AlertView = {
   read: false,
 };
 const limits: LimitView[] = accounts.slice(0, 5).flatMap(({ id: account, windows }, i) =>
-  windows.map(({ id: window, name, group, left }) => ({
+  windows.map(({ id: window, name, group }) => ({
     account,
     window,
     name,
     group,
-    peak: left === null ? null : 100 - left / 2,
-    exhausted: i,
     projection:
       i === 1
         ? { kind: "runs_out", from: now + DAY / 4, to: now + DAY / 2 }
@@ -84,7 +82,7 @@ const limits: LimitView[] = accounts.slice(0, 5).flatMap(({ id: account, windows
 const history: HistoryView = {
   days: Array.from({ length: query.has("new") ? 1 : 24 }, (_, i) => ({
     day: new Date(now - i * DAY).toLocaleDateString("sv"),
-    used: 45 + 40 * Math.sin(i * 1.7),
+    used: i % 9 === 4 ? 100 : 45 + 40 * Math.sin(i * 1.7),
     exhausted: i % 9 === 4 ? 1 : 0,
   })),
   hours: Array.from({ length: 24 }, (_, h) =>

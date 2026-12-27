@@ -1,5 +1,5 @@
 import { Bell, Check, CircleSlash, Gauge, LogOut, RotateCcw, TriangleAlert } from "lucide-react";
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { AlertView } from "../generated/AlertView";
@@ -8,7 +8,7 @@ import type { WindowName } from "../generated/WindowName";
 import { dismissAlerts, readAlerts } from "../ipc";
 import { formatDuration } from "../time";
 import { AccountName } from "./quota";
-import { Button, WHOLE_ROW } from "./ui";
+import { Button, WHOLE_ROW, revealRow } from "./ui";
 
 const LOOKS = {
   used: [Gauge, "text-warn"],
@@ -18,28 +18,48 @@ const LOOKS = {
   failing: [TriangleAlert, "text-critical"],
 } as const;
 
+export type NotificationError = "readFailed" | "clearFailed";
+
 interface Props {
   overview: Overview | undefined;
   now: number;
   onOpen: (id: string) => void;
+  onClosedError: (error: NotificationError | undefined) => void;
 }
 
 /** The bell of the top bar, and what happened since the user last cleared it. */
-export function Notifications({ overview, now, onOpen }: Props) {
+export function Notifications({ overview, now, onOpen, onClosedError }: Props) {
   const { t, i18n } = useTranslation();
   const sentence = useSentence();
   const id = useId();
   const [open, setOpen] = useState(false);
-  const box = () => document.getElementById(`${id}-box`);
+  const box = useRef<HTMLDivElement>(null);
+  const [error, setError] = useState<NotificationError>();
+  // A write can fail after the list has closed, including during navigation.
+  const visible = useRef(false);
+  const latest = useRef(0);
+  useEffect(() => {
+    if (open) box.current?.focus();
+  }, [open]);
+  const accounts = new Map(overview?.accounts.map((a) => [a.id, a]));
   const news = (overview?.alerts ?? []).flatMap((alert) => {
-    const account = overview?.accounts.find((a) => a.id === alert.account);
+    const account = accounts.get(alert.account);
     return account === undefined ? [] : [{ alert, account }];
   });
   const count = news.filter(({ alert }) => !alert.read).length;
-  const read = (which: string | null) => {
+  const change = (action: Promise<void>, failure: NotificationError) => {
     // The button goes away with what is new.
-    box()?.focus();
-    void readAlerts(which).catch(() => undefined);
+    box.current?.focus();
+    const turn = ++latest.current;
+    setError(undefined);
+    void action.catch(() => {
+      if (turn !== latest.current) return;
+      setError(failure);
+      if (!visible.current) onClosedError(failure);
+    });
+  };
+  const read = (which: string | null) => {
+    change(readAlerts(which), "readFailed");
   };
   const label = t("alerts.title");
   return (
@@ -63,6 +83,7 @@ export function Notifications({ overview, now, onOpen }: Props) {
         )}
       </button>
       <div
+        ref={box}
         id={`${id}-box`}
         popover="auto"
         role={open ? "dialog" : undefined}
@@ -70,14 +91,21 @@ export function Notifications({ overview, now, onOpen }: Props) {
         // Esc closes this before the open account.
         data-picker-open={open ? "" : undefined}
         tabIndex={-1}
-        className="picker w-95 p-0! outline-none"
+        className="picker w-95 p-0! outline-none open:flex open:flex-col"
         onToggle={(event) => {
-          setOpen(event.newState === "open");
+          visible.current = event.newState === "open";
+          setOpen(visible.current);
+          if (visible.current) onClosedError(undefined);
         }}
       >
         {open && (
           <>
             <h2 className="border-b border-line px-4 py-3 font-semibold">{label}</h2>
+            {error && (
+              <p role="alert" className="px-4 py-2 text-critical">
+                {t(`alerts.${error}`)}
+              </p>
+            )}
             {news.length === 0 ? (
               <div className="flex flex-col items-center gap-1 px-6 py-9 text-center">
                 <Bell aria-hidden="true" size={22} className="mb-2 text-muted" />
@@ -85,9 +113,10 @@ export function Notifications({ overview, now, onOpen }: Props) {
                 <p className="text-xs text-muted">{t("alerts.emptyHelp")}</p>
               </div>
             ) : (
-              <ul className="max-h-[min(26rem,70vh)] divide-y divide-line overflow-y-auto">
-                {news.map(({ alert, account }) => {
+              <ul className="min-h-0 max-h-[min(26rem,70vh)] divide-y divide-line overflow-y-auto">
+                {news.map(({ alert, account }, index) => {
                   const [Icon, color] = LOOKS[alert.kind];
+                  const description = `${id}-alert-${String(index)}`;
                   return (
                     <li
                       key={alert.id}
@@ -102,10 +131,13 @@ export function Notifications({ overview, now, onOpen }: Props) {
                         <div className="flex items-baseline justify-between gap-3">
                           <button
                             type="button"
+                            aria-describedby={description}
+                            onFocus={revealRow}
                             className={`min-w-0 text-left ${alert.read ? "text-muted" : "font-semibold"} ${WHOLE_ROW}`}
                             onClick={() => {
-                              box()?.hidePopover();
                               if (!alert.read) read(alert.id);
+                              visible.current = false;
+                              box.current?.hidePopover();
                               onOpen(alert.account);
                             }}
                           >
@@ -113,11 +145,18 @@ export function Notifications({ overview, now, onOpen }: Props) {
                             {!alert.read && <span className="sr-only">, {t("alerts.new")}</span>}
                           </button>
                           <span className="shrink-0 text-xs text-muted">
-                            {t("fresh.ago", { age: formatDuration(now - alert.at, i18n.language) })}
+                            {now - alert.at < 60_000
+                              ? t("fresh.now")
+                              : t("fresh.ago", {
+                                  age: formatDuration(now - alert.at, i18n.language),
+                                })}
                           </span>
                         </div>
                         <div className="mt-0.5 flex items-center justify-between gap-3">
-                          <p className={`leading-snug ${alert.read ? "text-muted" : ""}`}>
+                          <p
+                            id={description}
+                            className={`leading-snug wrap-anywhere ${alert.read ? "text-muted" : ""}`}
+                          >
                             {sentence(alert)}
                           </p>
                           {!alert.read && (
@@ -156,8 +195,7 @@ export function Notifications({ overview, now, onOpen }: Props) {
                   look="plain"
                   className="ml-auto"
                   onClick={() => {
-                    box()?.focus();
-                    void dismissAlerts().catch(() => undefined);
+                    change(dismissAlerts(), "clearFailed");
                   }}
                 >
                   {t("alerts.clear")}

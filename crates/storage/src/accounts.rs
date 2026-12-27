@@ -3,6 +3,37 @@ use core_domain::{AccountId, Alias, ProviderId};
 
 use crate::{Database, domain_error, instant, store_error};
 
+struct AccountRow {
+    id: String,
+    provider_id: String,
+    alias: String,
+    color: String,
+    secret_ref: Option<String>,
+    identity_hash: Option<String>,
+    paused: bool,
+    created_at: i64,
+}
+
+impl TryFrom<AccountRow> for Account {
+    type Error = StoreError;
+
+    fn try_from(row: AccountRow) -> Result<Self, StoreError> {
+        Ok(Self {
+            id: AccountId::parse(&row.id).map_err(domain_error)?,
+            provider_id: ProviderId::new(row.provider_id).map_err(domain_error)?,
+            alias: Alias::new(row.alias).map_err(domain_error)?,
+            color: row.color,
+            secret_ref: row
+                .secret_ref
+                .map(|r| SecretRef::parse(&r).ok_or(StoreError::InvalidData))
+                .transpose()?,
+            identity_hash: row.identity_hash,
+            paused: row.paused,
+            created_at: instant(row.created_at)?,
+        })
+    }
+}
+
 impl AccountRepository for Database {
     async fn add_account(&self, account: &Account) -> Result<(), StoreError> {
         let (id, provider, alias) = (
@@ -31,30 +62,26 @@ impl AccountRepository for Database {
     }
 
     async fn list_accounts(&self) -> Result<Vec<Account>, StoreError> {
-        let rows = sqlx::query!(
+        let rows = sqlx::query_as!(AccountRow,
             r#"SELECT id, provider_id, alias, color, secret_ref, identity_hash, paused AS "paused: bool", created_at
                FROM account ORDER BY created_at, id"#
         )
         .fetch_all(&self.reader)
         .await
         .map_err(|e| store_error(&e))?;
-        rows.into_iter()
-            .map(|row| {
-                Ok(Account {
-                    id: AccountId::parse(&row.id).map_err(domain_error)?,
-                    provider_id: ProviderId::new(row.provider_id).map_err(domain_error)?,
-                    alias: Alias::new(row.alias).map_err(domain_error)?,
-                    color: row.color,
-                    secret_ref: row
-                        .secret_ref
-                        .map(|r| SecretRef::parse(&r).ok_or(StoreError::InvalidData))
-                        .transpose()?,
-                    identity_hash: row.identity_hash,
-                    paused: row.paused,
-                    created_at: instant(row.created_at)?,
-                })
-            })
-            .collect()
+        rows.into_iter().map(Account::try_from).collect()
+    }
+
+    async fn get_account(&self, id: AccountId) -> Result<Option<Account>, StoreError> {
+        let id = id.to_string();
+        sqlx::query_as!(AccountRow,
+            r#"SELECT id, provider_id, alias, color, secret_ref, identity_hash, paused AS "paused: bool", created_at
+               FROM account WHERE id = ?"#, id
+        )
+        .fetch_optional(&self.reader)
+        .await
+        .map_err(|e| store_error(&e))?
+        .map(Account::try_from).transpose()
     }
 
     async fn update_account(

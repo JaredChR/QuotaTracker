@@ -11,7 +11,7 @@ const data = [
 ];
 const level = (l) => l === null ? "unk" : l === 0 ? "gone" : l <= 10 ? "crit" : l <= 25 ? "warn" : "ok";
 const color = (l) => l !== null && l <= 25 ? `t-${level(l)}` : "";
-const value = (l) => l === null ? `<span class="word muted">Desconocido</span>` : l === 0 ? `<span class="word t-gone">Agotada</span>` : `<span class="pct ${color(l)}">${l}% <small>libre</small></span>`;
+const value = (l) => l === null ? `<span class="word muted">Desconocido</span>` : l === 0 ? `<span class="word t-gone">Agotado</span>` : `<span class="pct ${color(l)}">${l}% <small>libre</small></span>`;
 const bar = (l) => `<div class="q ${level(l)}" aria-hidden="true">${l === null ? "" : `<i data-w="${l}"></i>`}</div>`;
 const tightest = (a) => a.w.reduce((m, x) => x[1] !== null && (m[1] === null || x[1] < m[1]) ? x : m);
 // The files of the app, from Lobe Icons 1.107.0 (MIT, see apps/desktop/src/logos/LICENSE).
@@ -51,7 +51,7 @@ const detail = (st, manage) => {
     : `<div class="split"><select aria-label="Límite">${shown.w.map(([n]) => `<option ${n === tightest(shown)[0] ? "selected" : ""}>${n}</option>`).join("")}</select><span class="seg"><button aria-pressed="true">Día</button><button>Semana</button><button>Mes</button></span></div>${chart}<dl class="facts"><div><dt class="small muted">Uso máximo, 30 días</dt><dd>85%</dd></div><div><dt class="small muted">Veces agotado</dt><dd>2</dd></div></dl>`;
   const panel = `<aside class="side" aria-label="${shown.n}"><header>${logo(shown)}<div><h1 tabindex="-1">${shown.n}</h1><p class="small muted">${shown.p} · ${none ? "Nunca sincronizada" : "Hace 4 min"}</p></div><button class="icon" aria-label="Sincronizar" title="Sincronizar">↻</button><button class="icon" aria-label="Cerrar" title="Cerrar (Esc)" data-go="quotas">✕</button></header>
 ${st === "error" ? `<div class="note bad" role="alert"><span><strong class="t-crit">Conexión caducada.</strong> Ves los últimos datos.</span><button class="primary">Reconectar</button></div>` : ""}
-<section aria-label="Límites">${shown.w.map(([n, l, r]) => `<div class="limit"><div class="split"><div><h2>${n === "5 h" ? "5 horas" : n}</h2><p class="small muted">${l === null ? "" : r === "hoy 18:30" ? "Vuelve hoy 18:30" : `Se restablece ${r}`}</p></div><span class="big ${color(l)}">${l === null ? "Desconocido" : l === 0 ? "Agotada" : `${l}% <small class="small">libre</small>`}</span></div>${bar(l)}</div>`).join("")}</section>
+<section aria-label="Límites">${shown.w.map(([n, l, r]) => `<div class="limit"><div class="split"><div><h2>${n === "5 h" ? "5 horas" : n}</h2><p class="small muted">${l === null ? "" : r === "hoy 18:30" ? "Vuelve hoy 18:30" : `Se restablece ${r}`}</p></div><span class="big ${color(l)}">${l === null ? "Desconocido" : l === 0 ? "Agotado" : `${l}% <small class="small">libre</small>`}</span></div>${bar(l)}</div>`).join("")}</section>
 <section class="part"><h2>Historial de uso</h2>${history}</section>
 ${none ? "" : `<details><summary>Horas de uso</summary><div><p class="muted">Lo usas más a las 20:00.</p></div></details><details><summary>Estimación</summary><div><p>A este ritmo, alcanza hasta que se restablezca.</p></div></details>`}
 <details><summary>Suscripción</summary><div><p>Plus · 20,00 US$ al mes · se renueva el 28 dic</p><button>Editar</button></div></details>

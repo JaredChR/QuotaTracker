@@ -97,6 +97,22 @@ export interface Filters {
 }
 export const NO_FILTERS: Filters = { limit: ALL, provider: ALL, status: ALL };
 
+/** Keep deliberate empty results, but never keep a choice that has disappeared. */
+export function availableFilters(accounts: AccountView[], filters: Filters): Filters {
+  if (accounts.length < 2) return NO_FILTERS;
+  const { limit, provider } = filters;
+  const missingLimit =
+    limit !== ALL && !accounts.some((a) => a.windows.some((q) => kindOf(q) === limit));
+  const missingProvider =
+    provider !== ALL && !accounts.some((a) => (providerName(a.provider) ?? "") === provider);
+  if (!missingLimit && !missingProvider) return filters;
+  return {
+    ...filters,
+    limit: missingLimit ? ALL : limit,
+    provider: missingProvider ? ALL : provider,
+  };
+}
+
 export function matches(account: AccountView, { limit, provider, status }: Filters): boolean {
   const { quota, left } = shownLimit(account, limit);
   return (

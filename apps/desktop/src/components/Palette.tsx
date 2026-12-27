@@ -125,7 +125,11 @@ export function Palette({ actions, onClose }: { actions: Action[]; onClose: () =
                   ref={(element) => {
                     if (action === current) element?.scrollIntoView({ block: "nearest" });
                   }}
-                  className={`flex min-h-10 w-full cursor-pointer items-center gap-3 rounded-md px-3 py-1.5 text-left hover:bg-raised ${action === current ? "bg-raised" : ""}`}
+                  className={`flex min-h-10 w-full cursor-pointer items-center gap-3 rounded-md px-3 py-1.5 text-left ${action === current ? "bg-raised" : ""}`}
+                  // One mark for the pointer and the arrows. Not on enter, because the list also moves under it.
+                  onPointerMove={() => {
+                    if (action !== current) setSelected(found.indexOf(action));
+                  }}
                   onClick={() => {
                     start(action);
                   }}

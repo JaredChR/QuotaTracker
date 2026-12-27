@@ -64,9 +64,16 @@ function Shell({
         box.hidePopover();
       }
     };
+    const onResize = () => {
+      // The clock columns get shorter when they move below the calendar.
+      for (const selected of box.querySelectorAll(":checked"))
+        selected.scrollIntoView({ block: "nearest" });
+    };
     box.addEventListener("keydown", onKeyDown);
+    window.addEventListener("resize", onResize);
     return () => {
       box.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("resize", onResize);
     };
   }, [open, id]);
   return (
@@ -312,7 +319,7 @@ export function DatePicker({
       {(close) =>
         now !== "" && (
           <div className="flex flex-col gap-3">
-            <div className="flex gap-4 max-sm:gap-2.5">
+            <div className={`flex gap-4 max-sm:gap-2.5 ${time ? "date-time" : ""}`}>
               <Calendar
                 day={day}
                 today={now.slice(0, 10)}
@@ -395,6 +402,8 @@ function Calendar({
   const format = (options: Intl.DateTimeFormatOptions) =>
     new Intl.DateTimeFormat(i18n.language, { timeZone: "UTC", ...options });
   const full = format({ dateStyle: "full" });
+  const weekday = format({ weekday: "long" });
+  const initial = format({ weekday: "narrow" });
   const month = cursor.slice(0, 7);
   const start = mondayOf(atOf(`${month}-01`));
   const days = (week: number) => [0, 1, 2, 3, 4, 5, 6].map((i) => start + (week * 7 + i) * DAY);
@@ -427,10 +436,10 @@ function Calendar({
               <th
                 key={at}
                 scope="col"
-                abbr={format({ weekday: "long" }).format(at)}
+                abbr={weekday.format(at)}
                 className="h-7 w-9 text-xs max-sm:w-8 font-normal text-muted"
               >
-                {format({ weekday: "narrow" }).format(at)}
+                {initial.format(at)}
               </th>
             ))}
           </tr>

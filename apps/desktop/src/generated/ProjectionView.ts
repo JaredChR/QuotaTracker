@@ -5,10 +5,10 @@
  */
 export type ProjectionView = { "kind": "unknown" } | { "kind": "lasts", 
 /**
- * Percentage left at the reset, at least. `null` without a known reset.
+ * Estimated percentage left at the reset at the faster rate.
  */
 left: number | null, } | { "kind": "runs_out", from: number, 
 /**
- * `null` when a slow rate lasts until the reset.
+ * `null` when the slower estimate falls outside the period or forecast horizon.
  */
 to: number | null, };

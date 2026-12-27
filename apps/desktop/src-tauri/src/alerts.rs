@@ -4,9 +4,10 @@ use std::{collections::HashMap, time::Duration};
 
 use app_core::{
     Account, AccountRepository, Alert, AlertKind, AlertRepository, AlertRules, QuietHours,
-    QuotaRepository, SettingsRepository, StoreError, THRESHOLDS, find_alerts, is_current,
+    QuotaRepository, SettingsRepository, StoreError, SyncStatus, THRESHOLDS, find_alerts,
+    is_current,
 };
-use core_domain::{QuotaMeasurement, count_shared_once};
+use core_domain::{AccountId, QuotaMeasurement, count_shared_once};
 use serde::{Deserialize, Serialize};
 use storage::Database;
 use tauri::{AppHandle, Manager, State};
@@ -15,9 +16,9 @@ use tokio::sync::watch::Receiver;
 
 use crate::{
     ipc::{self, CommandError},
-    overview::{AlertView, WindowName, name, provider_name},
+    overview::{AlertView, Measurements, WindowName, by_account, name, provider_name},
     shell,
-    state::{Storage, announce, is_paused},
+    state::{Storage, announce},
     texts::{self, Notice},
 };
 
@@ -155,38 +156,33 @@ pub(crate) async fn read_alerts(
 }
 
 /// The alerts that the user did not dismiss and that are still true, newest first.
-pub(crate) async fn pending<S>(database: &S, now: UtcDateTime) -> Result<Vec<AlertView>, StoreError>
-where
-    S: AlertRepository + QuotaRepository,
-{
-    let measurements = database.latest_measurements().await?;
+pub(crate) async fn pending(
+    database: &impl AlertRepository,
+    now: UtcDateTime,
+    measurements: &Measurements,
+    statuses: &HashMap<AccountId, SyncStatus>,
+) -> Result<Vec<AlertView>, StoreError> {
     let mut views = Vec::new();
     for alert in database.alerts_since(now.saturating_sub(MEMORY)).await? {
         if alert.seen {
             continue;
         }
-        let status = database.sync_status(alert.account_id).await?;
+        let status = statuses.get(&alert.account_id).copied().unwrap_or_default();
         if is_current(&alert, &status, now)
             // Reaching 90% makes the alert about 50% old.
             && !views.iter().any(|v: &AlertView| v.replaces(&alert))
         {
-            views.push(AlertView::new(&alert, limit(&alert, &measurements)));
+            views.push(AlertView::new(&alert, limit(&alert, measurements)));
         }
     }
     Ok(views)
 }
 
-fn by_id(accounts: Vec<Account>) -> HashMap<String, Account> {
-    accounts
-        .into_iter()
-        .map(|account| (account.id.to_string(), account))
-        .collect()
-}
-
-fn limit<'a>(alert: &Alert, all: &'a [QuotaMeasurement]) -> Option<&'a QuotaMeasurement> {
-    all.iter().find(|m| {
-        m.account_id() == alert.account_id && Some(&m.window().key) == alert.window.as_ref()
-    })
+fn limit<'a>(alert: &Alert, all: &'a Measurements) -> Option<&'a QuotaMeasurement> {
+    let key = alert.window.as_ref()?;
+    all.get(&alert.account_id)?
+        .iter()
+        .find(|m| &m.window().key == key)
 }
 
 /// Looks for news after each change and once a minute.
@@ -198,6 +194,8 @@ pub(crate) async fn watch(app: AppHandle, database: Database, mut changes: Recei
                     return;
                 }
                 tokio::time::sleep(GATHER).await;
+                // The next read already includes every change during the gathering interval.
+                changes.borrow_and_update();
             }
             () = tokio::time::sleep(TICK) => {}
         }
@@ -207,11 +205,20 @@ pub(crate) async fn watch(app: AppHandle, database: Database, mut changes: Recei
 }
 
 async fn tell(app: &AppHandle, database: &Database) -> Result<(), StoreError> {
-    if is_paused(database).await {
+    if !app
+        .state::<Storage>()
+        .core
+        .as_ref()
+        .is_ok_and(|core| !core.engine.is_paused())
+    {
         return Ok(());
     }
     let settings = load(database).await?;
-    let new = find_new(database, &settings.rules(), UtcDateTime::now()).await?;
+    let News {
+        alerts: new,
+        accounts,
+        measurements,
+    } = find_new(database, &settings.rules(), UtcDateTime::now()).await?;
     if new.is_empty() {
         return Ok(());
     }
@@ -225,12 +232,10 @@ async fn tell(app: &AppHandle, database: &Database) -> Result<(), StoreError> {
     let Ok(texts) = texts::load(ipc::locale(chosen)) else {
         return Ok(());
     };
-    let accounts = by_id(database.list_accounts().await?);
-    let measurements = database.latest_measurements().await?;
     let lines: Vec<_> = new
         .iter()
         .filter_map(|alert| {
-            let account = accounts.get(&alert.account_id.to_string())?;
+            let account = accounts.get(&alert.account_id)?;
             Some((
                 title(account, &texts.provider.other),
                 sentence(&texts.notice, alert, limit(alert, &measurements)),
@@ -238,40 +243,47 @@ async fn tell(app: &AppHandle, database: &Database) -> Result<(), StoreError> {
         })
         .collect();
     if let Some((title, body)) = message(&texts.notice, &lines) {
-        show(app, &title, &body);
+        show(app, &title, &body, only_account(&new));
     }
     Ok(())
 }
 
-/// Finds and records the news of every account. Marks that are never shown are not returned.
+struct News {
+    alerts: Vec<Alert>,
+    accounts: HashMap<AccountId, Account>,
+    measurements: Measurements,
+}
+
+/// Keep the data that triggered each alert for its notification.
 async fn find_new(
     database: &Database,
     rules: &AlertRules,
     now: UtcDateTime,
-) -> Result<Vec<Alert>, StoreError> {
+) -> Result<News, StoreError> {
     let previous = database.alerts_since(now.saturating_sub(MEMORY)).await?;
-    let measurements = count_shared_once(database.latest_measurements().await?);
+    let measurements = by_account(count_shared_once(database.latest_measurements().await?));
+    let statuses = database.sync_statuses().await?;
+    let mut accounts = HashMap::new();
     let mut found = Vec::new();
     for account in database.list_accounts().await? {
         if account.paused {
             continue;
         }
-        let own: Vec<_> = measurements
-            .iter()
-            .filter(|m| m.account_id() == account.id)
-            .cloned()
-            .collect();
-        let status = database.sync_status(account.id).await?;
-        found.extend(find_alerts(
-            rules, account.id, &own, &status, &previous, now,
-        ));
+        let own = measurements.get(&account.id).map_or(&[][..], Vec::as_slice);
+        let status = statuses.get(&account.id).copied().unwrap_or_default();
+        found.extend(find_alerts(rules, account.id, own, &status, &previous, now));
+        accounts.insert(account.id, account);
     }
     if !found.is_empty() {
         database.record_alerts(&found).await?;
         database.prune_alerts(now.saturating_sub(MEMORY)).await?;
     }
     found.retain(|alert| !alert.seen);
-    Ok(found)
+    Ok(News {
+        alerts: found,
+        accounts,
+        measurements,
+    })
 }
 
 fn title(account: &Account, other: &str) -> String {
@@ -338,9 +350,18 @@ fn limit_name(texts: &Notice, m: &QuotaMeasurement) -> String {
     }
 }
 
-/// Shows a Windows notification. A click opens the app. Windows knows the app by the shortcut that the
+/// The account to open, when all the news are about the same one.
+fn only_account(alerts: &[Alert]) -> Option<AccountId> {
+    let id = alerts.first()?.account_id;
+    alerts
+        .iter()
+        .all(|alert| alert.account_id == id)
+        .then_some(id)
+}
+
+/// Shows a Windows notification. A click opens the app, on `account` if there is one. Windows knows the app by the shortcut that the
 /// installer makes, so a copy without installer only shows the alerts in its own windows.
-fn show(app: &AppHandle, title: &str, body: &str) {
+fn show(app: &AppHandle, title: &str, body: &str, account: Option<AccountId>) {
     use tauri_winrt_notification::Toast;
 
     let handle = app.clone();
@@ -351,7 +372,8 @@ fn show(app: &AppHandle, title: &str, body: &str) {
             let handle = handle.clone();
             // The dashboard cannot be created on the thread of the notification.
             tauri::async_runtime::spawn(async move {
-                let _ = shell::open_dashboard(&handle);
+                let account = account.map(|id| id.to_string());
+                let _ = shell::open_dashboard_on(&handle, account);
             });
             Ok(())
         })
@@ -397,15 +419,16 @@ mod tests {
             .await
             .unwrap();
         let rules = AlertSettings::default().rules();
-        let new = find_new(&db, &rules, NOW).await.unwrap();
+        let new = find_new(&db, &rules, NOW).await.unwrap().alerts;
         assert_eq!(new.len(), 1);
-        assert_eq!(find_new(&db, &rules, NOW).await.unwrap().len(), 0);
-        assert_eq!(pending(&db, NOW).await.unwrap().len(), 1);
+        assert_eq!(find_new(&db, &rules, NOW).await.unwrap().alerts.len(), 0);
+        let overview = || crate::overview::read(&db, false, NOW);
+        assert_eq!(overview().await.unwrap().alerts.len(), 1);
         db.read_alerts(None, NOW).await.unwrap();
-        assert!(pending(&db, NOW).await.unwrap()[0].read);
+        assert!(overview().await.unwrap().alerts[0].read);
         db.dismiss_alerts(NOW).await.unwrap();
-        assert_eq!(pending(&db, NOW).await.unwrap().len(), 0);
-        assert_eq!(find_new(&db, &rules, NOW).await.unwrap().len(), 0);
+        assert_eq!(overview().await.unwrap().alerts.len(), 0);
+        assert_eq!(find_new(&db, &rules, NOW).await.unwrap().alerts.len(), 0);
         db.delete_account(account.id).await.unwrap();
         assert_eq!(db.alerts_since(NOW).await.unwrap().len(), 0);
         db.close().await;
@@ -426,15 +449,36 @@ mod tests {
         let all = manual_measurements(own.id, &[entry], NOW).unwrap();
         db.record_success(own.id, &all, NOW, None).await.unwrap();
         let rules = AlertSettings::default().rules();
-        assert_eq!(find_new(&db, &rules, NOW).await.unwrap().len(), 0);
-        let new = find_new(&db, &rules, end).await.unwrap();
+        assert_eq!(find_new(&db, &rules, NOW).await.unwrap().alerts.len(), 0);
+        let news = find_new(&db, &rules, end).await.unwrap();
+        let new = news.alerts;
         assert_eq!(new[0].kind, AlertKind::Reset);
+        assert_eq!(limit(&new[0], &news.measurements), all.first());
+        assert_eq!(news.accounts.get(&own.id), Some(&own));
         for locale in [Locale::En, Locale::Es] {
             let texts = texts::load(locale).unwrap().notice;
             let text = sentence(&texts, &new[0], all.first());
             assert!(text.contains('5') && !text.contains("{{"), "{text}");
         }
         db.close().await;
+    }
+
+    #[test]
+    fn a_notification_about_one_account_opens_it() {
+        let (one, other) = (account().id, account().id);
+        let alert = |account_id| Alert {
+            account_id,
+            window: None,
+            kind: AlertKind::SignedOut,
+            cycle_ends_at: None,
+            raised_at: NOW,
+            seen: false,
+            read: false,
+        };
+        assert_eq!(only_account(&[alert(one)]), Some(one));
+        assert_eq!(only_account(&[alert(one), alert(one)]), Some(one));
+        assert_eq!(only_account(&[alert(one), alert(other)]), None);
+        assert_eq!(only_account(&[]), None);
     }
 
     #[test]

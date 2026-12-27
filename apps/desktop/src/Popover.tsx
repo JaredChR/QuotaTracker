@@ -1,5 +1,5 @@
 import { RefreshCw } from "lucide-react";
-import { useEffect } from "react";
+import { useEffect, useId } from "react";
 import { useTranslation } from "react-i18next";
 
 import { Mark } from "./components/Mark";
@@ -11,12 +11,21 @@ import {
   ResetCell,
   RowNotes,
   useProviderName,
+  useResetHint,
 } from "./components/quota";
-import { Button, EmptyState, ErrorState, Status, WHOLE_ROW } from "./components/ui";
+import {
+  Button,
+  EmptyState,
+  ErrorState,
+  Status,
+  WHOLE_ROW,
+  moveInList,
+  revealRow,
+} from "./components/ui";
 import type { AccountView } from "./generated/AccountView";
-import { hidePopover, openDashboard, setMonitoringPaused } from "./ipc";
+import { hidePopover, openDashboard } from "./ipc";
 import { byProvider, decidingWindow } from "./model";
-import { useOverview, useSync } from "./overview";
+import { useMonitoring, useOverview, useSync } from "./overview";
 import { useNow } from "./time";
 
 /** The small window next to the tray icon: one line for each account, with its tightest limit. */
@@ -26,6 +35,7 @@ export function Popover() {
   const { overview, failed } = useOverview(now);
   const accounts = overview?.accounts ?? [];
   const { syncing, status, sync } = useSync(accounts);
+  const monitoring = useMonitoring(overview?.paused);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -63,7 +73,7 @@ export function Popover() {
         )}
       </header>
       <main className="relative min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]">
-        {failed && (
+        {failed && !overview && (
           <div className="p-3.5">
             <ErrorState title={t("load.failedTitle")} body={t("load.openForMore")} />
           </div>
@@ -86,9 +96,10 @@ export function Popover() {
       </main>
       <div className="border-t border-line px-3.5 py-2 has-[span:empty]:hidden">
         <Status
-          {...(status.text === "" && overview?.paused === true
-            ? { text: t("monitoring.paused"), stays: true }
+          {...(monitoring.error || (failed && overview)
+            ? { text: monitoring.error ?? t("load.cached"), stays: true, look: "bad" as const }
             : status)}
+          fallback={overview?.paused ? t("monitoring.paused") : ""}
         />
       </div>
       <footer className="flex min-h-13 items-center justify-between border-t border-line bg-side px-3.5">
@@ -97,7 +108,8 @@ export function Popover() {
           <Button
             look="plain"
             className="-mr-3"
-            onClick={() => void setMonitoringPaused(!overview.paused).catch(() => undefined)}
+            disabled={monitoring.busy}
+            onClick={monitoring.toggle}
           >
             {t(overview.paused ? "monitoring.resumeShort" : "monitoring.pauseShort")}
           </Button>
@@ -108,8 +120,11 @@ export function Popover() {
 }
 
 function Line({ account, now }: { account: AccountView; now: number }) {
+  const id = useId();
   const nameOf = useProviderName();
+  const hintOf = useResetHint(now);
   const quota = decidingWindow(account);
+  const hint = hintOf(quota);
   return (
     <li className="relative flex flex-col gap-1 border-b border-line py-2.5 pr-0.5 pl-3.5 last:border-b-0 focus-within:bg-card hover:bg-card">
       <div className="flex items-center justify-between gap-3">
@@ -117,26 +132,34 @@ function Line({ account, now }: { account: AccountView; now: number }) {
           <ProviderLogo provider={account.provider} size="small" />
           <button
             type="button"
-            title={account.alias}
+            // A long name is cut, so it is here too.
+            title={hint === undefined ? account.alias : `${account.alias}\n${hint}`}
+            data-account={account.id}
+            aria-describedby={`${id}-limit ${id}-amount ${id}-reset ${id}-notes`}
             className={`min-w-0 truncate text-left font-semibold ${WHOLE_ROW}`}
             onClick={() => void openDashboard(account.id)}
+            onKeyDown={moveInList}
+            onFocus={revealRow}
           >
             <span className="sr-only">{`${nameOf(account.provider)} `}</span>
             {account.alias}
           </button>
         </span>
-        <QuotaText left={account.summary.left} large />
+        <span id={`${id}-amount`} className="flex">
+          <QuotaText left={account.summary.left} large />
+        </span>
       </div>
       <QuotaBar left={account.summary.left} />
-      {quota !== undefined && (
-        <div className="flex flex-wrap items-baseline justify-between gap-x-3 text-xs text-muted">
-          <span className="text-text">
-            <DecidingLimit quota={quota} incomplete={account.summary.incomplete} />
-          </span>
-          <ResetCell quota={quota} now={now} />
-        </div>
-      )}
-      <RowNotes account={account} now={now} />
+      <div
+        hidden={!quota}
+        className="flex flex-wrap items-baseline justify-between gap-x-3 text-xs text-muted [[hidden]]:hidden"
+      >
+        <span id={`${id}-limit`} className="text-text">
+          <DecidingLimit quota={quota} incomplete={account.summary.incomplete} />
+        </span>
+        <span id={`${id}-reset`}>{quota && <ResetCell quota={quota} now={now} />}</span>
+      </div>
+      <RowNotes id={`${id}-notes`} account={account} now={now} />
     </li>
   );
 }

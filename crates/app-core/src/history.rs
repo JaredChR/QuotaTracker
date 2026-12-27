@@ -29,6 +29,10 @@ pub struct Sample {
     pub to: UtcDateTime,
     /// Percentage used.
     pub used: Amount,
+    /// Original capacity. A change in capacity is not consumption.
+    pub limit: Amount,
+    /// Based on the remaining amount, before percentage rounding.
+    pub exhausted: bool,
     /// When the limit starts again, if it is known.
     pub resets_at: Option<UtcDateTime>,
 }
@@ -63,7 +67,7 @@ const ROUNDING: i64 = 500_000;
 /// Use between two values that are further apart cannot be given to an hour.
 const HOUR_GAP: Duration = Duration::hours(1);
 
-/// The rate of a long limit covers at least a day, because nobody works at night.
+/// Avoid extrapolating a busy afternoon across a whole week.
 const DAY: Duration = Duration::days(1);
 
 /// When the period that ends at a moment began. `None` when the length of the limit is not known.
@@ -76,7 +80,8 @@ fn period_start(kind: WindowKind, end: UtcDateTime) -> Option<UtcDateTime> {
                 Month::January => (end.year() - 1, Month::December),
                 month => (end.year(), month.previous()),
             };
-            Duration::days(month.length(year).into())
+            let day = end.day().min(month.length(year));
+            return Some(end.replace_date(Date::from_calendar_date(year, month, day).ok()?));
         }
         WindowKind::Other => return None,
     };
@@ -91,39 +96,44 @@ fn period_start(kind: WindowKind, end: UtcDateTime) -> Option<UtcDateTime> {
 #[must_use]
 pub fn project(samples: &[Sample], kind: WindowKind, now: UtcDateTime) -> Projection {
     let (earlier, current) = split_period(samples);
-    let start = current
-        .first()
-        .zip(current.last().and_then(|s| s.resets_at))
-        .and_then(|(first, end)| period_start(kind, end).filter(|start| *start < first.from))
+    let (Some(observed), Some(last)) = (current.first(), current.last()) else {
+        return Projection::Unknown;
+    };
+    // A compressed row can represent several observations. An inferred start cannot.
+    let span = last.to - observed.from;
+    if span < SHORTEST
+        || last.to > now
+        || now - last.to > RECENT
+        || last.exhausted
+        || last.used >= Amount::HUNDRED
+        || last.resets_at.is_some_and(|at| at <= now)
+    {
+        return Projection::Unknown;
+    }
+    let start = last
+        .resets_at
+        .and_then(|end| period_start(kind, end).filter(|start| *start < observed.from))
         // It started again before its time, so the real start is not known.
         .filter(|start| earlier.last().is_none_or(|s| s.to <= *start))
         .map(|start| Sample {
             from: start,
             to: start,
             used: Amount::ZERO,
+            limit: last.limit,
+            exhausted: false,
             resets_at: None,
         });
-    let period: Vec<Sample> = start.into_iter().chain(current.iter().copied()).collect();
-    let (Some(first), Some(last)) = (period.first(), period.last()) else {
-        return Projection::Unknown;
-    };
+    let first = start.as_ref().unwrap_or(observed);
     let left = Amount::HUNDRED.saturating_sub(last.used).micros();
     let seen = last.to - first.from;
-    if left == 0
-        || now - last.to > RECENT
-        || seen < SHORTEST
-        || last.resets_at.is_some_and(|at| at <= now)
-    {
-        return Projection::Unknown;
-    }
     let long = matches!(kind, WindowKind::Weekly | WindowKind::Monthly);
-    let part = if long && seen >= DAY * 2 {
-        DAY.max(seen / 3)
+    let part = if long {
+        DAY.max(seen / 3).min(seen)
     } else {
         seen / 3
     };
     let recent_start = last.to - part;
-    let recent = period
+    let recent = current
         .iter()
         .rev()
         .find(|s| s.from <= recent_start)
@@ -152,15 +162,17 @@ pub fn project(samples: &[Sample], kind: WindowKind, now: UtcDateTime) -> Projec
     let Some(horizon) = [fast, period_left].into_iter().flatten().min() else {
         return Projection::Unknown;
     };
-    if horizon > seen * REACH {
+    let reach = span * REACH;
+    if horizon > reach || horizon <= now - last.to {
         return Projection::Unknown;
     }
-    let in_time = |after: &Duration| period_left.is_none_or(|reset| *after < reset);
+    let in_time =
+        |after: &Duration| *after <= reach && period_left.is_none_or(|reset| *after < reset);
     let moment = |after: Duration| last.to.checked_add(after);
     match fast.filter(in_time).and_then(moment) {
         Some(from) => Projection::RunsOut {
-            from: from.max(now),
-            to: slow.filter(in_time).and_then(moment).map(|to| to.max(now)),
+            from,
+            to: slow.filter(in_time).and_then(moment),
         },
         None => Projection::Lasts {
             left: period_left.map(|rest| {
@@ -186,7 +198,10 @@ fn split_period(samples: &[Sample]) -> (&[Sample], &[Sample]) {
 }
 
 fn started_again(before: &Sample, after: &Sample) -> bool {
-    after.used < before.used || before.resets_at.is_some_and(|at| at <= after.from)
+    after.from <= before.to
+        || after.limit != before.limit
+        || after.used < before.used
+        || before.resets_at.is_some_and(|at| at <= after.from)
 }
 
 /// Percentage points used in each hour of the day, in millionths. `hour_of` gives the local hour.
@@ -214,24 +229,40 @@ pub fn use_by_day(
     samples: &[Sample],
     day_of: impl Fn(UtcDateTime) -> Date,
 ) -> BTreeMap<Date, (Amount, u32)> {
+    use_by_day_since(samples, UtcDateTime::MIN, day_of)
+}
+
+/// As [`use_by_day`], starting at an instant already covered up to (but excluding)
+/// `since` by daily aggregates. Keep earlier readings as context for transitions.
+#[must_use]
+pub fn use_by_day_since(
+    samples: &[Sample],
+    since: UtcDateTime,
+    day_of: impl Fn(UtcDateTime) -> Date,
+) -> BTreeMap<Date, (Amount, u32)> {
     let mut days = BTreeMap::<Date, (Amount, u32)>::new();
-    let mut was_exhausted = false;
+    let mut previous: Option<&Sample> = None;
     for sample in samples {
-        let (first, last) = (day_of(sample.from), day_of(sample.to));
+        let before = previous.replace(sample);
+        if sample.to < since {
+            continue;
+        }
+        let (first, last) = (day_of(sample.from.max(since)), day_of(sample.to));
         let mut day = Some(first);
         while let Some(current) = day.filter(|day| *day <= last) {
             let entry = days.entry(current).or_insert((sample.used, 0));
             entry.0 = entry.0.max(sample.used);
             day = current.next_day();
         }
-        let exhausted = sample.used >= Amount::HUNDRED;
-        if exhausted
-            && !was_exhausted
+        if sample.from >= since
+            && sample.exhausted
+            && before.is_none_or(|old| {
+                !old.exhausted || old.resets_at.is_some_and(|at| at <= sample.from)
+            })
             && let Some(entry) = days.get_mut(&first)
         {
             entry.1 += 1;
         }
-        was_exhausted = exhausted;
     }
     days
 }
@@ -263,6 +294,8 @@ mod tests {
             from: at(minute),
             to: at(minute),
             used: Amount::from_micros(used * 1_000_000).unwrap(),
+            limit: Amount::HUNDRED,
+            exhausted: used >= 100,
             resets_at: reset.map(at),
         }
     }
@@ -280,10 +313,23 @@ mod tests {
     }
 
     #[test]
+    fn an_inferred_start_is_not_an_observation() {
+        let kind = WindowKind::Rolling { minutes: 300 };
+        let last = sample(240, 40, Some(300));
+        for samples in [&[last][..], &[sample(230, 40, Some(300)), last]] {
+            assert_eq!(super::project(samples, kind, at(240)), Projection::Unknown);
+        }
+        let repeated = Sample {
+            from: at(210),
+            ..last
+        };
+        assert_eq!(lasts(&super::project(&[repeated], kind, at(240))), Some(49));
+    }
+
+    #[test]
     fn the_use_before_the_first_sample_counts() {
-        // Seen for ten minutes, at the end of the fourth hour of five: 40 points in four hours.
-        let samples = [sample(230, 40, Some(300)), sample(240, 40, Some(300))];
-        assert_eq!(project(&samples, at(240)), Projection::Unknown);
+        let samples = [sample(210, 40, Some(300)), sample(240, 40, Some(300))];
+        assert_eq!(lasts(&project(&samples, at(240))), Some(60));
         let five_hours = WindowKind::Rolling { minutes: 300 };
         let left = lasts(&super::project(&samples, five_hours, at(240))).unwrap();
         assert!((44..=50).contains(&left), "{left}");
@@ -291,8 +337,8 @@ mod tests {
         let mut early = vec![sample(100, 90, Some(300))];
         early.extend(samples);
         assert_eq!(
-            super::project(&early, five_hours, at(240)),
-            Projection::Unknown
+            lasts(&super::project(&early, five_hours, at(240))),
+            Some(60)
         );
     }
 
@@ -318,6 +364,8 @@ mod tests {
         };
         assert_eq!(start("2027-01-01"), parse_day("2026-12-01").unwrap());
         assert_eq!(start("2024-03-01"), parse_day("2024-02-01").unwrap());
+        assert_eq!(start("2024-03-31"), parse_day("2024-02-29").unwrap());
+        assert_eq!(start("2025-03-30"), parse_day("2025-02-28").unwrap());
     }
 
     fn steady(reset: Option<i64>) -> Vec<Sample> {
@@ -395,6 +443,34 @@ mod tests {
             sample(60, 40, Some(600)),
         ];
         assert_eq!(lasts(&project(&samples, at(60))), Some(60));
+    }
+
+    #[test]
+    fn expired_estimates_and_clock_corrections_are_not_forecasts() {
+        let samples = [sample(0, 10, None), sample(60, 90, None)];
+        assert_eq!(project(&samples, at(75)), Projection::Unknown);
+        assert_eq!(project(&samples, at(59)), Projection::Unknown);
+        let reversed = [
+            sample(0, 10, None),
+            sample(80, 20, None),
+            sample(60, 40, None),
+        ];
+        assert_eq!(project(&reversed, at(60)), Projection::Unknown);
+        assert_eq!(use_by_hour(&reversed, UtcDateTime::hour), [0; 24]);
+    }
+
+    #[test]
+    fn exhaustion_is_counted_once_per_episode_even_across_midnight() {
+        let samples = [
+            sample(1420, 100, Some(1450)),
+            sample(1440, 100, Some(1450)),
+            sample(1450, 100, Some(1500)),
+            sample(1460, 100, Some(1500)),
+            sample(1501, 100, Some(1600)),
+        ];
+        let days = use_by_day(&samples, UtcDateTime::date);
+        assert_eq!(days[&START.date()].1, 1);
+        assert_eq!(days[&at(1440).date()].1, 2);
     }
 
     #[test]

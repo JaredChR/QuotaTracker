@@ -19,7 +19,7 @@ use crate::{
     ipc::{CommandError, current_preferences, locale},
     overview::{self, MANUAL_PROVIDERS, Overview},
     shell::DASHBOARD,
-    state::{Core, Storage, announce, identity_salt, is_paused, set_paused},
+    state::{Core, Storage, announce, identity_salt, set_paused},
     texts,
 };
 
@@ -208,10 +208,9 @@ fn parse_values(values: &[ManualValue]) -> Result<Vec<ManualEntry>, CommandError
 }
 
 async fn find(core: &Core, id: AccountId) -> Result<Account, CommandError> {
-    let accounts = core.database.list_accounts().await?;
-    accounts
-        .into_iter()
-        .find(|a| a.id == id)
+    core.database
+        .get_account(id)
+        .await?
         .ok_or(CommandError::NotFound)
 }
 
@@ -223,7 +222,7 @@ fn is_manual(account: &Account) -> bool {
 #[tauri::command]
 pub(crate) async fn list_overview(storage: State<'_, Storage>) -> Result<Overview, CommandError> {
     let core = core(&storage)?;
-    let paused = is_paused(&core.database).await;
+    let paused = core.engine.is_paused();
     Ok(overview::read(&core.database, paused, UtcDateTime::now()).await?)
 }
 
@@ -247,6 +246,7 @@ pub(crate) async fn set_monitoring_paused(
     paused: bool,
 ) -> Result<(), CommandError> {
     let core = core(&storage)?;
+    let _turn = core.monitoring.lock().await;
     set_paused(&core.database, paused).await?;
     core.engine.set_paused(paused);
     announce(&app);

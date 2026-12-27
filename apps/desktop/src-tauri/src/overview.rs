@@ -1,12 +1,14 @@
 //! What the windows show: every account with its limits, ready to draw.
 
+use std::collections::HashMap;
+
 use app_core::{
     Account, AccountRepository, Alert, AlertKind, AlertRepository, QuotaRepository, StoreError,
     SyncErrorKind, SyncStatus,
 };
 use core_domain::{
-    Amount, Availability, Freshness, Known, QuotaMeasurement, Reading, Reset, ResetPrecision,
-    Scope, SourceClass, UnknownReason, WindowKey, WindowKind, rank, summarize,
+    AccountId, Amount, Availability, Freshness, Known, QuotaMeasurement, Reading, Reset,
+    ResetPrecision, Scope, SourceClass, UnknownReason, WindowKey, WindowKind, rank, summarize,
 };
 use serde::Serialize;
 use time::UtcDateTime;
@@ -281,6 +283,17 @@ impl From<SyncErrorKind> for SyncProblem {
     }
 }
 
+pub(crate) type Measurements = HashMap<AccountId, Vec<QuotaMeasurement>>;
+
+/// Keep the order of the limits within each account.
+pub(crate) fn by_account(all: Vec<QuotaMeasurement>) -> Measurements {
+    let mut grouped = Measurements::new();
+    for m in all {
+        grouped.entry(m.account_id()).or_default().push(m);
+    }
+    grouped
+}
+
 /// Reads every account as it is at `now`.
 pub(crate) async fn read<S>(
     store: &S,
@@ -290,15 +303,13 @@ pub(crate) async fn read<S>(
 where
     S: AccountRepository + AlertRepository + QuotaRepository,
 {
-    let measurements = store.latest_measurements().await?;
+    let mut measurements = by_account(store.latest_measurements().await?);
+    let statuses = store.sync_statuses().await?;
+    let alerts = alerts::pending(store, now, &measurements, &statuses).await?;
     let mut accounts = Vec::new();
     for account in store.list_accounts().await? {
-        let status = store.sync_status(account.id).await?;
-        let own: Vec<_> = measurements
-            .iter()
-            .filter(|m| m.account_id() == account.id)
-            .cloned()
-            .collect();
+        let status = statuses.get(&account.id).copied().unwrap_or_default();
+        let own = measurements.remove(&account.id).unwrap_or_default();
         accounts.push((
             account.provider_id.clone(),
             summarize(&own, now),
@@ -315,7 +326,7 @@ where
             .map(|(_, summary, account, own, status)| view(&account, &summary, &own, status, now))
             .collect(),
         paused,
-        alerts: alerts::pending(store, now).await?,
+        alerts,
     })
 }
 

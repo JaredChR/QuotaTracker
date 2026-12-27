@@ -33,7 +33,7 @@ export function AccountPanel({ account, now, syncing, onSync, onClose, onDeleted
   const kind = connectionOf(account.provider);
   const browser = kind === "browser";
   const tool = useTool(browser || kind === "existing" ? account.provider : undefined);
-  const limits = useLimits(account, now);
+  const { limits, stale } = useLimits(account, now);
   const { id, alias, paused, manual } = account;
   // It is the first thing to do when the connection ended, and a rare one otherwise.
   const ended = account.error === "auth_expired";
@@ -55,7 +55,7 @@ export function AccountPanel({ account, now, syncing, onSync, onClose, onDeleted
   return (
     <section
       aria-labelledby="account-title"
-      className="w-105 shrink-0 overflow-y-auto border-l border-line px-6 pb-8 [scrollbar-gutter:stable] max-[859px]:w-full max-[859px]:border-l-0"
+      className="w-105 shrink-0 overflow-y-auto border-l border-line px-6 pb-8 [scrollbar-gutter:stable] max-[859px]:w-full max-[859px]:border-l-0 max-[859px]:has-[#delete-question]:pb-20"
     >
       <header className="flex items-start gap-3 pt-5 pb-4">
         <span className="mt-1">
@@ -113,13 +113,13 @@ export function AccountPanel({ account, now, syncing, onSync, onClose, onDeleted
             </>
           }
         >
-          {(view) => {
+          {(view, active) => {
             if (view === "limits")
               return (
                 <>
                   <AccountLimits
                     account={account}
-                    limits={typeof limits === "object" ? limits : []}
+                    limits={typeof limits === "object" && !stale ? limits : []}
                     now={now}
                   />
                   {manual && (
@@ -130,7 +130,15 @@ export function AccountPanel({ account, now, syncing, onSync, onClose, onDeleted
                 </>
               );
             if (view === "history")
-              return <AccountHistory limits={limits} decides={account.summary.window} now={now} />;
+              return (
+                <AccountHistory
+                  active={active}
+                  limits={limits}
+                  stale={stale}
+                  account={account}
+                  now={now}
+                />
+              );
             return (
               <div className={CARD}>
                 <PlanRow id={id} now={now} />
@@ -286,12 +294,13 @@ function Delete({ account, onDeleted }: { account: AccountView; onDeleted: () =>
       ref={question}
       role="group"
       aria-labelledby="delete-question"
-      className="flex flex-col items-start gap-2 rounded-md border border-critical p-3"
+      className="flex scroll-mb-16 flex-col items-start gap-2 rounded-md border border-critical p-3"
     >
       <p id="delete-question" className="font-semibold">
         {t("delete.question", { name: account.alias })}
       </p>
       <p className="max-w-prose">{body}</p>
+      <p className="max-w-prose text-xs text-muted">{t("delete.backups")}</p>
       <FormError text={error} />
       <div className="flex flex-wrap gap-2">
         <Button

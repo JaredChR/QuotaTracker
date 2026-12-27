@@ -3,10 +3,7 @@ use std::{
     fmt,
     future::Future,
     pin::Pin,
-    sync::{
-        Arc, Mutex, MutexGuard, PoisonError,
-        atomic::{AtomicBool, Ordering},
-    },
+    sync::{Arc, Mutex, MutexGuard, PoisonError},
 };
 
 use core_domain::{AccountId, ProviderId, QuotaMeasurement};
@@ -163,7 +160,7 @@ pub struct SyncEngine<R, C> {
     random: fn() -> f64,
     running: Mutex<HashMap<AccountId, Running>>,
     started: Mutex<HashMap<AccountId, Instant>>,
-    paused: AtomicBool,
+    paused: watch::Sender<bool>,
     wake: Notify,
     changes: watch::Sender<u64>,
 }
@@ -184,7 +181,7 @@ where
             random: random_fraction,
             running: Mutex::default(),
             started: Mutex::default(),
-            paused: AtomicBool::new(false),
+            paused: watch::Sender::new(false),
             wake: Notify::new(),
             changes: watch::Sender::new(0),
         }
@@ -198,8 +195,19 @@ where
 
     /// Pauses or resumes every scheduled sync.
     pub fn set_paused(&self, paused: bool) {
-        self.paused.store(paused, Ordering::Relaxed);
-        self.wake.notify_one();
+        if self.paused.send_if_modified(|value| {
+            let changed = *value != paused;
+            *value = paused;
+            changed
+        }) {
+            self.wake.notify_one();
+        }
+    }
+
+    /// The effective state, including a precautionary pause if settings could not be read.
+    #[must_use]
+    pub fn is_paused(&self) -> bool {
+        *self.paused.borrow()
     }
 
     /// Reads the schedule again, for example after an account was added.
@@ -271,10 +279,17 @@ where
         trigger: Trigger,
         mut stopped: watch::Receiver<bool>,
     ) -> SyncOutcome {
+        let pause = self.paused.subscribe();
         let (account, adapter, failures) = match self.check(id, trigger).await {
             Ok(ready) => ready,
             Err(outcome) => return outcome,
         };
+        // Reading the account and status yielded to other tasks. A pause invalidates this
+        // scheduled attempt even if the user has already resumed.
+        if trigger == Trigger::Scheduled && (*pause.borrow() || pause.has_changed().unwrap_or(true))
+        {
+            return SyncOutcome::Refused(Refusal::Paused);
+        }
         lock(&self.started).insert(id, Instant::now());
         let transport = adapter.transport();
         // A task of its own turns a panic of the adapter into an error of this account only.
@@ -336,8 +351,7 @@ where
         {
             return refuse(Refusal::TooSoon);
         }
-        let accounts = self.store.list_accounts().await.map_err(internal)?;
-        let Some(account) = accounts.into_iter().find(|a| a.id == id) else {
+        let Some(account) = self.store.get_account(id).await.map_err(internal)? else {
             return refuse(Refusal::NotFound);
         };
         if account.paused {
@@ -384,22 +398,31 @@ where
     /// Starts what is due and returns how long to sleep.
     async fn start_due(self: &Arc<Self>, now: UtcDateTime, tasks: &mut JoinSet<()>) -> StdDuration {
         let mut wait = LONGEST_SLEEP;
-        if self.paused.load(Ordering::Relaxed) {
+        let pause = self.paused.subscribe();
+        if *pause.borrow() {
             return wait;
         }
         let mut delay = StdDuration::ZERO;
+        let Ok(statuses) = self.store.sync_statuses().await else {
+            return wait;
+        };
         for account in self.store.list_accounts().await.unwrap_or_default() {
             let scheduled = self.adapters.0.contains_key(&account.provider_id);
             if account.paused || !scheduled || self.is_busy(account.id) {
                 continue;
             }
-            let Ok(status) = self.store.sync_status(account.id).await else {
-                continue;
-            };
+            // check() reads the individual state again before contacting a provider.
+            let status = statuses.get(&account.id).copied().unwrap_or_default();
             if is_due(&status, now) {
                 let engine = Arc::clone(self);
+                let mut paused = pause.clone();
                 tasks.spawn(async move {
-                    sleep(delay).await;
+                    // Drop the old queue on pause. Resuming builds a new one from current data.
+                    tokio::select! {
+                        biased;
+                        _ = paused.changed() => return,
+                        () = sleep(delay) => {}
+                    }
                     engine.sync(account.id, Trigger::Scheduled).await;
                 });
                 delay += STAGGER;

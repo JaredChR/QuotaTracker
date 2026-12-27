@@ -34,6 +34,7 @@
   "reset": {
     "in": "resets in {{duration}}",
     "about": "resets in about {{duration}}",
+    "at": "Resets: {{moment}}",
     "passed": "already reset, waiting for an update",
     "notStarted": "not started yet",
     "unknown": "reset time unknown"
@@ -76,13 +77,13 @@
   },
   "updates": {
     "title": "Updates",
-    "ask": "Want Argos to look for new versions every day?",
+    "ask": "Want Argos to check for new versions every day?",
     "yes": "Yes",
     "no": "No",
-    "automatic": "Look for new versions every day",
+    "automatic": "Check for new versions every day",
     "privacy": "Argos only asks GitHub and sends nothing about your accounts. It never installs anything unless you ask.",
-    "check": "Look now",
-    "checking": "Looking…",
+    "check": "Check now",
+    "checking": "Checking…",
     "latest": "Argos is up to date",
     "available": "Version {{version}} is ready to install",
     "install": "Install {{version}} and restart",
@@ -96,7 +97,7 @@
   "storage": {
     "damaged": {
       "title": "Argos's data is damaged",
-      "body": "That's why it can't show your accounts. It hasn't touched the file."
+      "body": "That's why it can't show your accounts. The file is as it was."
     },
     "newer": {
       "title": "This data is from a newer version of Argos",
@@ -124,6 +125,7 @@
   "load": {
     "loading": "Loading accounts…",
     "failedTitle": "Argos can't read your accounts",
+    "cached": "Couldn't refresh. Showing the last available data.",
     "failedBody": "Nothing was changed. Quit Argos from the tray icon and open it again.",
     "openForMore": "Open Argos to see what happened."
   },
@@ -160,7 +162,7 @@
       "opencode-go": "Argos asks the official OpenCode address. Your key is kept in Windows Credential Manager.",
       "manual": "You typed these, so Argos doesn't update them.",
       "openai-codex": "Argos asks the official Codex CLI, with a session just for this account.",
-      "anthropic-claude": "Argos uses the official /usage command with your Claude Code session. It counts all your use of Claude.",
+      "anthropic-claude": "Argos uses the official /usage command with your Claude Code session. It counts all your Claude usage.",
       "github-copilot": "Argos asks the official Copilot CLI, with a profile just for this account.",
       "google-antigravity": "Argos uses the official agy usage command with your Antigravity session."
     },
@@ -177,10 +179,13 @@
     "action": "Sync",
     "all": "Sync all",
     "running": "Updating…",
-    "updated": "Done, everything is up to date",
+    "updated": "Accounts updated",
+    "updatedOne": "Account updated",
+    "failedOne": "Couldn't update this account",
     "failed": "Some accounts couldn't update",
-    "rate_limited": "The provider wants you to wait a bit",
+    "rate_limited": "The provider is asking you to wait a bit",
     "skipped": "Nothing was synced",
+    "partial": "Some accounts were skipped",
     "nothing": "There are no accounts to sync",
     "progress": "Updating, {{done}} of {{total}} done",
     "recent": "You already have the latest data",
@@ -188,6 +193,8 @@
   },
   "monitoring": {
     "paused": "Automatic sync is paused.",
+    "pauseFailed": "Couldn't pause automatic sync.",
+    "resumeFailed": "Couldn't resume automatic sync.",
     "pause": "Pause automatic sync",
     "resume": "Resume automatic sync",
     "pauseShort": "Pause",
@@ -197,7 +204,7 @@
     "auth_expired": "The provider no longer accepts this connection. Connect it again.",
     "tool_signed_out": "The official tool isn't signed in. Sign in there, then sync.",
     "not_entitled": "Your plan doesn't include usage data.",
-    "rate_limited": "The provider wants you to wait a bit.",
+    "rate_limited": "The provider is asking you to wait a bit.",
     "cli_missing": "The official tool isn't installed.",
     "cli_outdated": "The official tool needs an update.",
     "timeout": "The provider took too long to answer.",
@@ -237,7 +244,7 @@
       "openai-codex": "Every 15 minutes or so, Argos asks the official CLI for your limits. Each account has its own session, which the CLI keeps in Windows Credential Manager. Your usual Codex session doesn't change, and Argos never sees your password or tokens.",
       "github-copilot": "Every 15 minutes or so, Argos asks the official CLI for your credits, without sending a prompt. They reset on the first of each month at 00:00 UTC, which is GitHub's rule. Before you connect, check that your browser is signed in to the account you want.",
       "google-antigravity": "Every 15 minutes or so, Argos runs the official agy usage command. It sends no prompt, and doesn't sign you in or out.",
-      "opencode-go": "Argos checks the key with OpenCode before saving it in Windows, and it never passes through this screen. After that, it asks the official address for your limits every few minutes. The key is only for Argos, so you can revoke it whenever you like."
+      "opencode-go": "Argos checks the key with OpenCode before saving it in Windows. The key never passes through this screen. After that, Argos asks the official address for your limits every few minutes. The key is only for Argos, so you can revoke it whenever you like."
     },
     "waiting": "Type the key in the Windows window…",
     "connecting": "Connecting…",
@@ -253,13 +260,14 @@
     "cancel": "Cancel",
     "confirm": "Delete",
     "anyway": "Delete anyway",
+    "backups": "Earlier backups and exports may still contain this account’s history.",
     "about": {
-      "opencode-go": "This removes its key, history and folder from this PC. It doesn't cancel your subscription, and the key stays active at OpenCode until you revoke it.",
-      "manual": "This removes its values and history from this PC. It doesn't cancel your subscription.",
-      "openai-codex": "This closes its Codex session and removes its history and folder from this PC. It doesn't cancel your subscription.",
-      "anthropic-claude": "This removes its history from this PC. Your Claude Code session stays as it is.",
-      "github-copilot": "This removes its history and folder from this PC. The GitHub session may stay in Windows Credential Manager, because your usual Copilot could be using the same one. It doesn't cancel your plan.",
-      "google-antigravity": "This removes its history from this PC. Your Antigravity session stays as it is."
+      "opencode-go": "Argos removes the saved key, history and account folder. Your subscription continues and the key stays active until you revoke it in OpenCode.",
+      "manual": "Argos removes the values and history you saved. Your subscription continues.",
+      "openai-codex": "Argos signs out of Codex and removes the account history and folder. Your subscription continues.",
+      "anthropic-claude": "Argos removes the account history. Your Claude Code session stays as it is.",
+      "github-copilot": "Argos removes the account history and folder. The GitHub session may stay in Windows Credential Manager because your usual Copilot may share it. Your subscription continues.",
+      "google-antigravity": "Argos removes the account history. Your Antigravity session stays as it is."
     }
   },
   "palette": {
@@ -288,7 +296,7 @@
     "credentials": "Windows couldn't save the key.",
     "no_values": "Type the percentage of at least one limit.",
     "invalid_percent": "Type a whole number from 0 to 100 for each percentage.",
-    "invalid_reset": "The date must be in the future and can't go past the length of the limit.",
+    "invalid_reset": "The date must be in the future and no further away than the limit lasts.",
     "deletion_stopped": "Not everything could be deleted, so the account is still in the list. Try again.",
     "autostart": "Windows didn't accept the change.",
     "cli_missing": "The official {{provider}} tool isn't on this PC. Install it and try again.",
@@ -307,14 +315,14 @@
     "history": "The history couldn't be read."
   },
   "signIn": {
-    "waiting": "Finish signing in in your browser.",
+    "waiting": "Go to your browser to finish signing in.",
     "cancel": "Cancel",
     "code": "If {{page}} asks for a code, it's this one:"
   },
   "alerts": {
     "title": "Notifications",
     "notify": "Windows notifications",
-    "notifyHelp": "You'll always see them in the bell.",
+    "notifyHelp": "Even if you turn them off, you'll see them in the bell.",
     "percent": "{{percent}}%",
     "resets": "Tell me when a nearly used up limit resets",
     "problems": "Tell me when an account fails",
@@ -323,8 +331,10 @@
     "to": "To",
     "left": "Tell me when a limit is down to",
     "nothing": "Nothing",
-    "quietHelp": "Windows won't show you notifications at these times.",
+    "quietHelp": "Windows won't show you notifications during these hours.",
     "clear": "Clear all",
+    "clearFailed": "Couldn't clear notifications.",
+    "readFailed": "Couldn't mark notifications as seen.",
     "empty": "No notifications",
     "emptyHelp": "News about your limits and accounts shows up here.",
     "see": "Mark as seen",
@@ -395,8 +405,8 @@
       "week": "Week",
       "month": "Month"
     },
-    "use": "Use",
-    "useTitle": "Use",
+    "use": "Usage",
+    "useTitle": "Usage",
     "noData": "no data",
     "hoursTitle": "When you use it",
     "hour": "Hour",
@@ -417,15 +427,19 @@
     "timesOnly_one": "{{count}} time",
     "timesOnly_other": "{{count}} times",
     "hoursHelp": "Last 90 days",
-    "lastMonth": "in 30 days",
-    "highest": "Highest use",
+    "period": {
+      "day": "in {{count}} days",
+      "week": "in {{count}} weeks",
+      "month": "in {{count}} months"
+    },
+    "highest": "Highest usage",
     "peakHour": "Peak hour",
-    "ofUse": "{{percent}} of the use",
+    "ofUse": "{{percent}} of usage",
     "pace": "At this pace",
     "outlook": {
-      "lasts": "It will last",
-      "left": "You'd have at least {{percent}}% left when it resets.",
-      "tight": "It will last, but only just",
+      "lasts": "It should last",
+      "left": "You could have about {{percent}}% left when it resets.",
+      "tight": "It should last, but only just",
       "tightNote": "You'd have almost nothing left when it resets.",
       "maybe": "It might not last",
       "maybeNote": "At worst, it would run out {{from}}.",
@@ -438,7 +452,7 @@
     "available": "You still have some left",
     "low": "Running low",
     "exhausted": "Used up for now",
-    "unknown": "No one knows how much is left"
+    "unknown": "The amount left is unknown"
   },
   "picker": {
     "empty": "Choose",
@@ -446,15 +460,15 @@
     "minute": "Minutes",
     "done": "Done",
     "clear": "Clear",
-    "before": "Month before",
-    "after": "Month after",
+    "before": "Previous month",
+    "after": "Next month",
     "half": "AM/PM"
   },
   "filter": {
     "title": "Filters",
     "limit": "Filter by limit",
     "provider": "Filter by provider",
-    "status": "Filter by what is available",
+    "status": "Filter by amount left",
     "any": {
       "limit": "Any limit",
       "provider": "Every provider",

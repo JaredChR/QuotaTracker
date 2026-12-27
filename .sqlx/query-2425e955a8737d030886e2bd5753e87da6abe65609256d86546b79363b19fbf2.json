@@ -1,0 +1,98 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT w.account_id, w.window_key, w.unit, d.day_utc, d.max_used_micros, d.limit_micros,\n               d.exhausted_count\n             FROM quota_window w JOIN quota_daily d ON d.window_id = w.id\n             WHERE w.account_id = ? AND w.window_key = ? AND d.day_utc >= ? AND d.day_utc < ?\n             ORDER BY d.day_utc",
+  "describe": {
+    "columns": [
+      {
+        "name": "account_id",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "quota_window",
+            "name": "account_id"
+          }
+        }
+      },
+      {
+        "name": "window_key",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "quota_window",
+            "name": "window_key"
+          }
+        }
+      },
+      {
+        "name": "unit",
+        "ordinal": 2,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "quota_window",
+            "name": "unit"
+          }
+        }
+      },
+      {
+        "name": "day_utc",
+        "ordinal": 3,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "quota_daily",
+            "name": "day_utc"
+          }
+        }
+      },
+      {
+        "name": "max_used_micros",
+        "ordinal": 4,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "quota_daily",
+            "name": "max_used_micros"
+          }
+        }
+      },
+      {
+        "name": "limit_micros",
+        "ordinal": 5,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "quota_daily",
+            "name": "limit_micros"
+          }
+        }
+      },
+      {
+        "name": "exhausted_count",
+        "ordinal": 6,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "quota_daily",
+            "name": "exhausted_count"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 4
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      false
+    ]
+  },
+  "hash": "2425e955a8737d030886e2bd5753e87da6abe65609256d86546b79363b19fbf2"
+}

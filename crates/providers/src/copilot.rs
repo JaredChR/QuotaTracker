@@ -449,7 +449,7 @@ fn measurement(
     QuotaMeasurement::new(
         account,
         QuotaWindow {
-            key: WindowKey::new("copilot/monthly")?,
+            key: WindowKey::new(format!("copilot/monthly/{}", unit.to_text()))?,
             kind: WindowKind::Monthly,
             scope: Scope::Product,
             unit,
@@ -498,6 +498,21 @@ mod tests {
         fs::write(package.join(PROGRAM), "").unwrap();
         let found = installed_in(&links, &package).unwrap();
         assert!(found.path().ends_with("package/copilot.exe"));
+    }
+
+    #[test]
+    fn credits_and_requests_have_separate_histories() {
+        let credits = read(REAL, NOW).unwrap();
+        let requests = read(
+            &REAL.replace(
+                "\"tokenBasedBilling\": true",
+                "\"tokenBasedBilling\": false",
+            ),
+            NOW,
+        )
+        .unwrap();
+        assert_eq!(credits.window().key.as_str(), "copilot/monthly/credits");
+        assert_eq!(requests.window().key.as_str(), "copilot/monthly/requests");
     }
 
     #[test]

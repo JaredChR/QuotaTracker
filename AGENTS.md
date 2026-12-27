@@ -20,6 +20,7 @@ Speak Spanish with the owner. Code, commits and technical docs are in English. U
 ## Structure
 
 `crates/` Rust workspace · `apps/desktop` Tauri and React · `docs/` design and `docs/adr` ·
+`site/` static website, see ADR-0021 ·
 `spikes/` disposable experiments; never import from it. See `docs/architecture.md`.
 
 ## Adding a provider
@@ -39,6 +40,9 @@ pnpm --dir apps/desktop lint
 pnpm --dir apps/desktop typecheck
 pnpm --dir apps/desktop test
 pnpm --dir apps/desktop tauri dev
+pnpm --dir site dev
+pnpm --dir site build
+pnpm --dir site test
 node scripts/build-installer.mjs
 node scripts/smoke-packaged.mjs target/release/argos-desktop.exe
 pwsh scripts/smoke-shell.ps1 target/release/argos-desktop.exe

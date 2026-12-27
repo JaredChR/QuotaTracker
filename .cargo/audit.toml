@@ -1,0 +1,8 @@
+# `cargo audit` reads the whole Cargo.lock, also what is only for other systems. `cargo deny` checks the packages of the
+# Windows build, without exceptions.
+[advisories]
+ignore = [
+  # zbus is only for Linux. Two Tauri plugins (opener and single-instance) still need version 5, and the fix is in 6.9.
+  # Accepted by the owner on 2026-12-27. Remove it when `cargo tree --target all -i zbus` shows a fixed version.
+  "RUSTSEC-2026-0724",
+]

@@ -24,6 +24,14 @@ let alerts: AlertView[] = [];
 let changed = () => {
   // Set when the page starts to listen.
 };
+const refresh = () =>
+  act(async () => {
+    const calls = vi.mocked(ipc.listOverview).mock.calls.length;
+    changed();
+    await waitFor(() => {
+      expect(ipc.listOverview).toHaveBeenCalledTimes(calls + 1);
+    });
+  });
 const press = (key: string) => fireEvent.keyDown(window, { key, ctrlKey: true });
 const button = (name: string | RegExp) => screen.getByRole<HTMLButtonElement>("button", { name });
 /** The open account. */
@@ -65,10 +73,15 @@ const pop = (opener: HTMLElement) => {
   return within(box);
 };
 const pick = (label: string | RegExp) => pop(screen.getByLabelText(label));
-// jsdom has no layout, so contrast is checked separately on the design tokens.
+// jsdom has no layout or canvas. Run contrast and label-in-name in Chromium;
+// axe uses pixels to tell icon ligatures apart from visible label text.
 const expectAccessible = async () => {
   const { violations } = await axe.run(document.body, {
-    rules: { "color-contrast": { enabled: false }, region: { enabled: false } },
+    rules: {
+      "color-contrast": { enabled: false },
+      "label-content-name-mismatch": { enabled: false },
+      region: { enabled: false },
+    },
   });
   expect(violations).toEqual([]);
 };
@@ -164,7 +177,21 @@ describe("App", () => {
     });
   });
 
+  it("groups a burst of changes into one read of the latest accounts", async () => {
+    await start();
+    vi.mocked(ipc.listOverview).mockClear();
+    act(() => {
+      for (const account of all()) {
+        accounts = [account];
+        changed();
+      }
+    });
+    await screen.findByRole("button", { name: accounts[0]?.alias ?? "" });
+    expect(ipc.listOverview).toHaveBeenCalledTimes(1);
+  });
+
   it("reads the accounts again after a change and drops late answers", async () => {
+    accounts = all().slice(0, 2);
     await start();
     let late: (value: Overview) => void = () => undefined;
     vi.mocked(ipc.listOverview).mockImplementationOnce(
@@ -173,7 +200,7 @@ describe("App", () => {
           late = resolve;
         }),
     );
-    act(changed);
+    await refresh();
     accounts = all().slice(0, 1);
     act(changed);
     await waitFor(() => {
@@ -185,6 +212,44 @@ describe("App", () => {
       return Promise.resolve();
     });
     expect(button("Personal")).toBeDefined();
+  });
+
+  it("focuses notifications and reports failed changes without losing the list", async () => {
+    accounts = all().slice(0, 1);
+    alerts = [
+      {
+        id: "seen-test",
+        account: "personal",
+        kind: "signedOut",
+        percent: null,
+        limit: null,
+        group: null,
+        read: false,
+        at: Date.now(),
+      },
+    ];
+    await start();
+    const box = pop(button(/^Notifications/));
+    expect(document.activeElement).toBe(screen.getByRole("dialog", { name: "Notifications" }));
+    expect(box.getByText("just now")).toBeDefined();
+    vi.mocked(ipc.readAlerts).mockRejectedValueOnce("storage");
+    fireEvent.click(box.getByRole("button", { name: "Mark all as seen" }));
+    expect(await box.findByText("Couldn't mark notifications as seen.")).toBeDefined();
+    vi.mocked(ipc.dismissAlerts).mockRejectedValueOnce("storage");
+    fireEvent.click(box.getByRole("button", { name: "Clear all" }));
+    expect(await box.findByText("Couldn't clear notifications.")).toBeDefined();
+    expect(box.getAllByRole("listitem")).toHaveLength(1);
+    expect(button(/^Notifications, 1 unseen/)).toBeDefined();
+    // Opening the account closes the list before the write can fail.
+    vi.mocked(ipc.readAlerts).mockRejectedValueOnce("storage");
+    fireEvent.click(box.getByRole("button", { name: /Personal, unseen$/ }));
+    expect(title()).toBe("Personal");
+    expect(screen.queryByRole("dialog", { name: "Notifications" })).toBeNull();
+    expect(await screen.findByText("Couldn't mark notifications as seen.")).toBeDefined();
+    const retry = pop(button(/^Notifications/));
+    vi.mocked(ipc.readAlerts).mockResolvedValueOnce(undefined);
+    fireEvent.click(retry.getByRole("button", { name: "Mark all as seen" }));
+    expect(screen.queryByText("Couldn't mark notifications as seen.")).toBeNull();
   });
 
   it("tells what happened until it is dismissed", async () => {
@@ -328,6 +393,7 @@ describe("App", () => {
   });
 
   it("changes the clock of every time", async () => {
+    vi.mocked(ipc.setAlertSettings).mockResolvedValue(undefined);
     await start();
     press("2");
     const clock = await screen.findByLabelText<HTMLInputElement>("24-hour clock");
@@ -384,13 +450,13 @@ describe("App", () => {
       });
     try {
       await sync();
-      expect(screen.getByText("Done, everything is up to date")).toBeDefined();
+      expect(screen.getByText("Account updated")).toBeDefined();
       await later();
-      expect(screen.queryByText("Done, everything is up to date")).toBeNull();
+      expect(screen.queryByText("Account updated")).toBeNull();
       await sync();
-      expect(screen.getByText("Some accounts couldn't update")).toBeDefined();
+      expect(screen.getByText("Couldn't update this account")).toBeDefined();
       await later();
-      expect(screen.queryByText("Some accounts couldn't update")).toBeNull();
+      expect(screen.queryByText("Couldn't update this account")).toBeNull();
     } finally {
       vi.useRealTimers();
     }
@@ -441,6 +507,122 @@ describe("App", () => {
     expect(spinning()).toBe(0);
   });
 
+  it("keeps independent syncs in progress and reports a skipped account", async () => {
+    accounts = all().slice(0, 2);
+    const ends: ((result: "updated" | "skipped") => void)[] = [];
+    vi.mocked(ipc.syncAccount).mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          ends.push(resolve);
+        }),
+    );
+    await start();
+    for (const name of ["Personal", "Study"]) {
+      fireEvent.click(button(name));
+      fireEvent.click(button("Sync"));
+      fireEvent.click(button("Sync"));
+    }
+    press("r");
+    expect(vi.mocked(ipc.syncAccount).mock.calls).toEqual([["personal"], ["study"]]);
+    expect(screen.getByText("Updating, 0 of 2 done")).toBeDefined();
+    act(() => ends[1]?.("skipped"));
+    expect(await screen.findByText("Updating, 1 of 2 done")).toBeDefined();
+    act(() => ends[0]?.("updated"));
+    expect(await screen.findByText("Some accounts were skipped")).toBeDefined();
+  });
+
+  it("clears hidden filters when only one account remains", async () => {
+    accounts = all().slice(0, 2);
+    await start();
+    type("Filter by amount left", "exhausted");
+    expect(screen.queryByRole("button", { name: "Personal" })).toBeNull();
+    accounts = accounts.slice(0, 1);
+    await refresh();
+    expect(button("Personal")).toBeDefined();
+    accounts = all();
+    await refresh();
+    expect(screen.queryByRole("button", { name: "Clear filters" })).toBeNull();
+  });
+
+  it("drops a filter option that no longer exists", async () => {
+    accounts = all();
+    await start();
+    type("Filter by provider", "Claude");
+    type("Filter by limit", "monthly");
+    accounts = accounts.slice(0, 2);
+    await refresh();
+    expect(button("Study")).toBeDefined();
+    expect(screen.queryByRole("button", { name: "Clear filters" })).toBeNull();
+  });
+
+  it("keeps an unsaved name across a failed refresh and recovery", async () => {
+    accounts = all();
+    await start();
+    fireEvent.click(button("Personal"));
+    const field = view("Account").getByDisplayValue("Personal");
+    fireEvent.change(field, { target: { value: "Pending edits" } });
+    vi.mocked(ipc.listOverview).mockRejectedValueOnce("storage");
+    await refresh();
+    expect(screen.getByText(/Showing the last available data/)).toBeDefined();
+    await refresh();
+    expect(screen.queryByText(/Showing the last available data/)).toBeNull();
+    expect(screen.getByDisplayValue("Pending edits")).toBe(field);
+  });
+
+  it("expires cached quota even when the next refresh fails", async () => {
+    vi.useFakeTimers();
+    try {
+      accounts = all().slice(1, 2);
+      await act(() => {
+        render(<App initial={initial} />);
+        return Promise.resolve();
+      });
+      expect(screen.getByText("Used up")).toBeDefined();
+      vi.mocked(ipc.listOverview).mockRejectedValue("storage");
+      // The next minute tick is after the five-hour limit's reset.
+      vi.setSystemTime(Date.now() + 60 * 60_000);
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(61_000);
+      });
+      expect(screen.getByText(/Showing the last available data/)).toBeDefined();
+      expect(screen.getByText("Unknown")).toBeDefined();
+      expect(screen.queryByText("Used up")).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("hides forecasts for unknown limits in both views", async () => {
+    accounts = all().filter(({ alias }) => alias === "Google");
+    vi.mocked(ipc.listLimits).mockResolvedValue([
+      {
+        account: "google",
+        window: "weekly",
+        name: { kind: "weekly" },
+        group: null,
+        projection: { kind: "runs_out", from: Date.now() + 3600000, to: null },
+      },
+    ]);
+    await start();
+    await act(() => {
+      fireEvent.click(button("Google"));
+      return Promise.resolve();
+    });
+    expect(panel().queryByText(/At worst/)).toBeNull();
+    const history = view("History");
+    await history.findByRole("figure", { name: "Usage" });
+    expect(history.queryByText("At this pace")).toBeNull();
+  });
+
+  it("reports a failed pause from search", async () => {
+    accounts = all();
+    vi.mocked(ipc.setMonitoringPaused).mockRejectedValueOnce("storage");
+    await start();
+    press("k");
+    fireEvent.click(screen.getByRole("option", { name: /Pause automatic sync/ }));
+    expect(await screen.findByText("Couldn't pause automatic sync.")).toBeDefined();
+  });
+
   it("filters by limit, provider and what is left", async () => {
     accounts = all();
     await start();
@@ -455,10 +637,10 @@ describe("App", () => {
     expect(row("Study").getByText("Used up")).toBeDefined();
     type("Filter by limit", "weekly");
     expect(row("Study").getByText("22% left")).toBeDefined();
-    type("Filter by what is available", "low");
+    type("Filter by amount left", "low");
     expect(names()).toEqual(["Study"]);
     await expectAccessible();
-    type("Filter by what is available", "exhausted");
+    type("Filter by amount left", "exhausted");
     expect(names()).toEqual([]);
     expect(screen.getByText("No account matches these filters.")).toBeDefined();
     // They are still there after a look at the settings.
@@ -495,7 +677,7 @@ describe("App", () => {
     await start();
     fireEvent.click(button("Personal"));
     fireEvent.click(button("Sync"));
-    expect(await screen.findByText("Some accounts couldn't update")).toBeDefined();
+    expect(await screen.findByText("Couldn't update this account")).toBeDefined();
     expect(ipc.syncAccount).toHaveBeenLastCalledWith("personal");
   });
 
@@ -551,6 +733,9 @@ describe("App", () => {
     expectSelected("Pause automatic sync");
     fireEvent.keyDown(input, { key: "ArrowDown" });
     expectSelected("Go to Quotas");
+    // The pointer moves the same mark, so that two rows are never marked.
+    fireEvent.pointerMove(screen.getByRole("option", { name: "Go to Settings" }));
+    expectSelected("Go to Settings");
   });
 
   it("finds an account by its provider and shows what is left", async () => {
@@ -676,6 +861,168 @@ describe("adding an account", () => {
     expect(panel().getByText(/isn't signed in. Sign in there/)).toBeDefined();
   });
 
+  it("keeps the selector usable while a different history loads or fails", async () => {
+    accounts = all().slice(0, 1);
+    vi.mocked(ipc.listLimits).mockResolvedValue(
+      (accounts[0]?.windows ?? []).map(({ id, name }) => ({
+        account: "personal",
+        window: id,
+        name,
+        group: null,
+        projection: { kind: "unknown" },
+      })),
+    );
+    let fail = () => {
+      /* Assigned by the pending request. */
+    };
+    vi.mocked(ipc.limitHistory)
+      .mockResolvedValueOnce({
+        days: [{ day: toLocalInput(Date.now()).slice(0, 10), used: 59, exhausted: 0 }],
+        hours: [],
+      })
+      .mockImplementationOnce(
+        () =>
+          new Promise((_, reject) => {
+            fail = () => {
+              reject(new Error("storage"));
+            };
+          }),
+      );
+    await start();
+    fireEvent.click(button("Personal"));
+    const past = view("History");
+    await past.findByRole("figure", { name: "Usage" });
+    fireEvent.click(screen.getByRole("radio", { name: "Week" }));
+    type("Limit", "rolling");
+    expect(past.queryByRole("figure")).toBeNull();
+    expect(past.queryByText("Highest usage")).toBeNull();
+    fail();
+    expect(await past.findByText("The history couldn't be read.")).toBeDefined();
+    type("Limit", "weekly");
+    await past.findByRole("figure", { name: "Usage" });
+    expect(past.getByRole<HTMLInputElement>("radio", { name: "Week" }).checked).toBe(true);
+    expect(past.queryByText("Never")).toBeNull();
+  });
+
+  it("defers hidden chart reads and preserves the chosen period", async () => {
+    accounts = all().slice(0, 1);
+    vi.mocked(ipc.listLimits).mockImplementation(() =>
+      Promise.resolve([
+        {
+          account: "personal",
+          window: "weekly",
+          group: null,
+          name: { kind: "weekly" },
+          projection: { kind: "unknown" },
+        },
+      ]),
+    );
+    await start();
+    fireEvent.click(button("Personal"));
+    await view("History").findByRole("figure", { name: "Usage" });
+    fireEvent.click(screen.getByRole("radio", { name: "Week" }));
+    view("Limits");
+    vi.mocked(ipc.limitHistory).mockClear();
+    accounts = accounts.map((a) => ({ ...a, observedAt: Date.now() + 1000 }));
+    await refresh();
+    expect(ipc.limitHistory).not.toHaveBeenCalled();
+    const history = view("History");
+    const week = await history.findByRole<HTMLInputElement>("radio", { name: "Week" });
+    expect(week.checked).toBe(true);
+    expect(ipc.limitHistory).toHaveBeenCalledOnce();
+    view("Limits");
+    expect(view("History").getByRole("radio", { name: "Week" })).toBe(week);
+    expect(ipc.limitHistory).toHaveBeenCalledOnce();
+  });
+
+  it("keeps the chart and the focus in place while a new reading loads", async () => {
+    accounts = all().slice(0, 1);
+    vi.mocked(ipc.listLimits).mockImplementation(() =>
+      Promise.resolve([
+        {
+          account: "personal",
+          window: "weekly",
+          group: null,
+          name: { kind: "weekly" },
+          projection: { kind: "unknown" },
+        },
+      ]),
+    );
+    await start();
+    fireEvent.click(button("Personal"));
+    const past = view("History");
+    await past.findByRole("figure", { name: "Usage" });
+    const week = past.getByRole("radio", { name: "Week" });
+    week.focus();
+    let answer = () => {
+      /* Assigned by the pending request. */
+    };
+    const reads = vi.mocked(ipc.limitHistory).mock.calls.length;
+    vi.mocked(ipc.limitHistory).mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          answer = () => {
+            resolve({ days: [], hours: [] });
+          };
+        }),
+    );
+    accounts = accounts.map((a) => ({ ...a, observedAt: Date.now() + 1000 }));
+    await refresh();
+    await waitFor(() => {
+      expect(vi.mocked(ipc.limitHistory).mock.calls.length).toBe(reads + 1);
+    });
+    expect(past.getByRole("figure", { name: "Usage" })).toBeDefined();
+    expect(document.activeElement).toBe(week);
+    answer();
+    await waitFor(() => {
+      expect(past.queryByText("Never")).toBeNull();
+    });
+    expect(document.activeElement).toBe(week);
+  });
+
+  it("discards an old forecast when a new reading arrives", async () => {
+    accounts = all().slice(0, 1);
+    vi.mocked(ipc.listLimits)
+      .mockResolvedValueOnce([
+        {
+          account: "personal",
+          window: "weekly",
+          group: null,
+          name: { kind: "weekly" },
+          projection: { kind: "runs_out", from: Date.now() + 3_600_000, to: null },
+        },
+      ])
+      .mockImplementationOnce(() => new Promise(() => undefined));
+    await start();
+    fireEvent.click(button("Personal"));
+    await panel().findByText(/At worst/);
+    accounts = accounts.map((a) => ({
+      ...a,
+      observedAt: Date.now(),
+      windows: a.windows.map((q) => ({ ...q, left: 95 })),
+    }));
+    await refresh();
+    expect(panel().queryByText(/At worst/)).toBeNull();
+  });
+
+  it("drops elapsed predictions even before the next background read", async () => {
+    accounts = all().slice(0, 1);
+    vi.mocked(ipc.listLimits).mockResolvedValue([
+      {
+        account: "personal",
+        window: "weekly",
+        group: null,
+        name: { kind: "weekly" },
+        projection: { kind: "runs_out", from: Date.now() - 90_000, to: Date.now() - 60_000 },
+      },
+    ]);
+    await start();
+    fireEvent.click(button("Personal"));
+    const past = view("History");
+    await past.findByRole("figure", { name: "Usage" });
+    expect(past.queryByText("At this pace")).toBeNull();
+  });
+
   it("shows the history of the open account", async () => {
     accounts = all().slice(0, 2);
     const [first] = accounts;
@@ -690,36 +1037,42 @@ describe("adding an account", () => {
         ...limit,
         window: "rolling",
         name: { kind: "rolling", minutes: 300 },
-        peak: null,
-        exhausted: 0,
         projection: { kind: "unknown" },
       },
       {
         ...limit,
         window: "weekly",
         name: { kind: "weekly" },
-        peak: 59,
-        exhausted: 3,
         projection: { kind: "runs_out", from, to: null },
       },
     ]);
-    vi.mocked(ipc.limitHistory).mockResolvedValue({
-      days: [{ day: today, used: 59, exhausted: 2 }],
-      hours: Array.from({ length: 24 }, (_, hour) => (hour === 9 ? 30 : hour === 10 ? 10 : 0)),
-    });
+    const older = new Date(local);
+    older.setDate(older.getDate() - 40);
+    vi.mocked(ipc.limitHistory)
+      .mockResolvedValueOnce({
+        days: [
+          { day: toLocalInput(older.getTime()).slice(0, 10), used: 100, exhausted: 1 },
+          { day: today, used: 59, exhausted: 2 },
+        ],
+        hours: Array.from({ length: 24 }, (_, hour) => (hour === 9 ? 30 : hour === 10 ? 10 : 0)),
+      })
+      .mockResolvedValueOnce({
+        days: [{ day: today, used: 20, exhausted: 0 }],
+        hours: [],
+      });
     await start();
     fireEvent.click(button("Personal"));
     // Only the limit that may not last has a warning.
     expect(await panel().findAllByText(/At worst, it would run out/)).toHaveLength(1);
     const past = view("History");
-    const chart = await past.findByRole("figure", { name: "Use" });
+    const chart = await past.findByRole("figure", { name: "Usage" });
     // It starts with the limit that stops the account first.
     expect(ipc.limitHistory).toHaveBeenLastCalledWith("personal", "weekly");
     expect(ipc.listLimits).toHaveBeenLastCalledWith("personal");
     const fact = (name: string) => past.getByText(name).parentElement?.textContent;
-    expect(fact("Highest use")).toMatch(/59%today$/);
-    expect(fact("Used up")).toMatch(/3 times/);
-    expect(fact("Peak hour")).toMatch(/9 AM75% of the use/);
+    expect(fact("Highest usage")).toMatch(/59%today$/);
+    expect(fact("Used up")).toMatch(/2 times.*30 days/);
+    expect(fact("Peak hour")).toMatch(/9 AM75% of usage/);
     expect(past.getByText(/At worst, it would run out/)).toBeDefined();
     const table = within(chart).getByRole("table", { hidden: true });
     const rows = within(table).getAllByRole("row", { hidden: true });
@@ -731,6 +1084,7 @@ describe("adding an account", () => {
     fireEvent.pointerEnter(chart.querySelector("[data-column]") ?? document.body);
     expect(chart.querySelector("[data-readout]")?.textContent).toContain("no data");
     fireEvent.click(screen.getByRole("radio", { name: "Month" }));
+    expect(fact("Used up")).toMatch(/3 times.*12 months/);
     expect(within(chart).getByRole("columnheader", { name: "Month", hidden: true })).toBeDefined();
     expect(past.getByRole("figure", { name: "When you use it" })).toBeDefined();
     await expectAccessible();
@@ -751,8 +1105,6 @@ describe("adding an account", () => {
         window: "weekly",
         name: { kind: "weekly" },
         group: null,
-        peak: 10,
-        exhausted: 0,
         projection: { kind: "lasts", left: 38 },
       },
     ]);
@@ -922,15 +1274,17 @@ describe("adding an account", () => {
     vi.mocked(ipc.getUpdates).mockResolvedValue(undecided);
     vi.mocked(ipc.setAutomaticUpdates).mockResolvedValue(undefined);
     const { unmount } = await start();
-    expect(screen.queryByText("Want Argos to look for new versions every day?")).toBeNull();
+    expect(screen.queryByText("Want Argos to check for new versions every day?")).toBeNull();
     unmount();
     accounts = all();
     await start();
-    expect(await screen.findByText("Want Argos to look for new versions every day?")).toBeDefined();
+    expect(
+      await screen.findByText("Want Argos to check for new versions every day?"),
+    ).toBeDefined();
     await expectAccessible();
     fireEvent.click(button("No"));
     await waitFor(() => {
-      expect(screen.queryByText("Want Argos to look for new versions every day?")).toBeNull();
+      expect(screen.queryByText("Want Argos to check for new versions every day?")).toBeNull();
     });
     expect(ipc.setAutomaticUpdates).toHaveBeenCalledExactlyOnceWith(false);
     expect(ipc.checkUpdates).not.toHaveBeenCalled();
@@ -942,9 +1296,9 @@ describe("adding an account", () => {
     vi.mocked(ipc.installUpdate).mockRejectedValue("update_refused");
     await start();
     press("2");
-    fireEvent.click(await screen.findByRole("button", { name: "Look now" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Check now" }));
     expect(await screen.findByText(/no connection/)).toBeDefined();
-    fireEvent.click(button("Look now"));
+    fireEvent.click(button("Check now"));
     expect(await screen.findByText("Version 0.2.0 is ready to install")).toBeDefined();
     await expectAccessible();
     // It stays visible on the other pages.
@@ -1015,6 +1369,7 @@ describe("one account", () => {
     await openAccount("Personal");
     fireEvent.click(button("Delete account…"));
     expect(ipc.deleteAccount).not.toHaveBeenCalled();
+    expect(screen.getByText(/Earlier backups/)).toBeDefined();
     expect(document.activeElement).toBe(button("Cancel"));
     await expectAccessible();
     fireEvent.click(button("Cancel"));
@@ -1158,6 +1513,51 @@ describe("Settings", () => {
 });
 
 describe("Popover", () => {
+  it("keeps the pause visible after a manual sync message expires", async () => {
+    vi.mocked(ipc.listOverview).mockResolvedValue({
+      accounts: all().slice(0, 1),
+      alerts: [],
+      paused: true,
+    });
+    vi.mocked(ipc.syncAccount).mockResolvedValueOnce("updated");
+    render(<Popover />);
+    const sync = await screen.findByRole("button", { name: "Sync" });
+    vi.useFakeTimers();
+    try {
+      await act(() => {
+        fireEvent.click(sync);
+        return Promise.resolve();
+      });
+      expect(screen.getByText("Account updated")).toBeDefined();
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(7000);
+      });
+      expect(screen.getByText("Automatic sync is paused.")).toBeDefined();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("includes the limit and amount in the focused tray row description", async () => {
+    accounts = all().slice(0, 1);
+    render(<Popover />);
+    expect(
+      await screen.findByRole("button", {
+        name: /Personal$/,
+        description: /Weekly.*41% left.*resets in/i,
+      }),
+    ).toBeDefined();
+  });
+
+  it("keeps resume available if saving fails", async () => {
+    vi.mocked(ipc.listOverview).mockResolvedValue({ accounts: all(), alerts: [], paused: true });
+    vi.mocked(ipc.setMonitoringPaused).mockRejectedValueOnce("storage");
+    render(<Popover />);
+    fireEvent.click(await screen.findByRole("button", { name: "Resume" }));
+    expect(await screen.findByText("Couldn't resume automatic sync.")).toBeDefined();
+    expect(button("Resume").disabled).toBe(false);
+  });
+
   it("shows one line for each account with its tightest limit", async () => {
     accounts = all();
     vi.mocked(ipc.setMonitoringPaused).mockResolvedValue(undefined);

@@ -21,3 +21,6 @@ dist/
 
 # Parts of the installer, made by scripts/build-installer.mjs
 /apps/desktop/src-tauri/bundle/
+
+# Website
+/site/.astro/

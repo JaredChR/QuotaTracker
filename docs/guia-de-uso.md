@@ -45,26 +45,36 @@ Argos solo ejecuta los programas oficiales, nunca ve tu sesión, y puedes pausar
   desconocido, nunca 0% ni 100%. El panel de la bandeja tiene las mismas filas, y un clic en una cuenta la abre.
 - Una fila no dice nada de la antigüedad cuando sus valores son recientes. "Sin actualizar desde hace" avisa de lo contrario. Si un límite ya se restableció y su valor nuevo no ha llegado, lo dice.
 
-- Las listas de arriba filtran las cuentas por límite, proveedor o disponible. Elige "Semanal" para ver ese límite en todas.
-- Mientras Argos sincroniza, gira un icono pequeño en cada cuenta que aún no ha respondido. Las demás ya están al día.
+- Las listas de arriba filtran las cuentas por límite, proveedor o lo que queda. Elige "Semanal" para ver ese límite en todas.
+- Un icono gira junto a cada cuenta que se está actualizando. Mientras esperas, puedes sincronizar otra cuenta.
+- Si pausas la sincronización automática desde la bandeja o el buscador, se descartan las consultas en espera.
+  Las que ya empezaron pueden terminar. Puedes seguir sincronizando a mano las cuentas que no hayas pausado por separado.
+- Si al abrirse Argos no puede leer la preferencia de pausa, mantiene la sincronización automática en pausa hasta
+  que la reanudes.
 
 ## Una cuenta
 
 Tiene tres partes:
 
 - **Límites**: lo que queda en cada uno y cuándo se restablece. Avisa si uno puede agotarse antes al ritmo actual.
-- **Historial**: el uso más alto, las veces que se agotó, tu hora pico y el uso por día, semana o mes.
-  "A este ritmo" dice si el límite te alcanza hasta que se restablezca. Es una estimación y necesita algo de uso para aparecer.
+- **Historial**: elige un límite y agrupa los datos por día, semana o mes. El uso más alto y las veces que se agotó
+  corresponden a los últimos 30 días, 12 semanas o 12 meses, incluido el periodo actual. La hora pico se calcula
+  con los aumentos de uso observados en los últimos 90 días.
 - **Cuenta**: la suscripción que escribes, el nombre, la sincronización automática, de dónde sale el dato y cómo
   eliminarla.
+
+«A este ritmo» estima si te alcanzará la cuota hasta que se restablezca. Argos necesita lecturas del mismo periodo
+que abarquen al menos 30 minutos. Si la última tiene más de tres horas o la hora estimada de agotamiento ya pasó,
+la estimación desaparece hasta que haya datos suficientes.
 
 En Ajustes, Datos exporta un archivo CSV o JSON a Descargas, sin los nombres de tus cuentas, y suma lo que cuestan tus
 suscripciones.
 
 ## Alertas
 
-La campana de la barra de arriba muestra cuántas tienes. Haz clic para verlas, y en una de ellas para abrir su cuenta.
-Márcalas como vistas para que dejen de contar sin perderlas, o bórralas todas.
+La campana muestra cuántas notificaciones tienes sin ver. Ábrela y elige una para ir a su cuenta. Pulsa Esc
+para volver a la campana. Si marcas una notificación como vista, se queda en la lista y deja de contar.
+También puedes borrarlas todas. Si el cambio falla, verás un aviso en la lista y podrás volver a intentarlo.
 En Ajustes eliges los porcentajes, los límites que se restablecen, los problemas y el horario de silencio. Windows muestra las
 notificaciones solo si Argos se instaló con su instalador.
 
@@ -82,6 +92,11 @@ Solo consulta a GitHub, e instala una versión solo tras tu clic y con una firma
 Todo está en `%LOCALAPPDATA%\dev.argos.desktop`. Las claves y sesiones están en el Administrador de credenciales de
 Windows. Argos no tiene servidor ni telemetría. Los programas oficiales hablan con sus propios proveedores.
 
+Al eliminar una cuenta, se borra su historial de la base de datos activa. Antes de actualizar la estructura de esa
+base, Argos guarda una copia en `backups` y conserva hasta tres. Las copias anteriores pueden incluir nombres e
+historial. Si restauras una de ellas, la cuenta puede volver a aparecer. Los archivos que hayas exportado a Descargas
+también se conservan. Las copias de la base de datos no incluyen las claves.
+
 ## Desinstalar
 
 Usa la Configuración de Windows. Si además borras los datos, Argos cierra las
@@ -89,4 +104,4 @@ sesiones que abrió. Una sesión de Copilot puede quedar en Windows, porque tu C
 
 ## Teclas
 
-Ctrl+1 y 2 cambian de página · Esc cierra la cuenta · Ctrl+R sincroniza · Ctrl+N agrega una cuenta · Ctrl+K busca una cuenta o una acción. Las demás teclas también funcionan con el buscador abierto.
+Ctrl+1 y 2 cambian de página · Esc cierra la cuenta · Ctrl+R sincroniza · Ctrl+N agrega una cuenta · Ctrl+K busca una cuenta o una acción · Las flechas, Inicio y Fin recorren las cuentas. Las demás teclas también funcionan con el buscador abierto.

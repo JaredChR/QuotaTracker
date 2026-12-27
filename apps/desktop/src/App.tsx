@@ -12,7 +12,7 @@ import { useTranslation } from "react-i18next";
 
 import { AccountPanel } from "./components/AccountPanel";
 import { AddAccount } from "./components/AddAccount";
-import { Notifications } from "./components/Alerts";
+import { type NotificationError, Notifications } from "./components/Alerts";
 import { type Action, Palette } from "./components/Palette";
 import { Mark } from "./components/Mark";
 import { ProviderLogo } from "./components/ProviderLogo";
@@ -22,9 +22,9 @@ import { UpdateNotice, useUpdates } from "./components/Updates";
 import { WindowButtons } from "./components/WindowButtons";
 import type { AppInfo } from "./generated/AppInfo";
 import type { Preferences } from "./generated/Preferences";
-import { getAppInfo, onAccountAsked, repairStorage, setMonitoringPaused, takeAccount } from "./ipc";
-import { NO_FILTERS, byProvider } from "./model";
-import { useCommand, useOverview, useSync } from "./overview";
+import { getAppInfo, onAccountAsked, repairStorage, takeAccount } from "./ipc";
+import { NO_FILTERS, availableFilters, byProvider } from "./model";
+import { useCommand, useMonitoring, useOverview, useSync } from "./overview";
 import { QuotasPage } from "./pages/QuotasPage";
 import { Settings } from "./Settings";
 import { formatMoment, useNow } from "./time";
@@ -57,7 +57,20 @@ export function App({ initial }: { initial: Preferences }) {
   const { overview, failed } = useOverview(now);
   const accounts = overview?.accounts ?? [];
   const { syncing, status, sync } = useSync(accounts);
+  const monitoring = useMonitoring(overview?.paused);
+  const [notificationError, setNotificationError] = useState<NotificationError>();
+  useEffect(() => {
+    if (!notificationError) return;
+    const timer = setTimeout(() => {
+      setNotificationError(undefined);
+    }, 6000);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [notificationError]);
   const [filters, setFilters] = useState(NO_FILTERS);
+  const available = availableFilters(accounts, filters);
+  if (available !== filters) setFilters(available);
   const main = useRef<HTMLElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const ready = overview !== undefined;
@@ -170,61 +183,63 @@ export function App({ initial }: { initial: Preferences }) {
       {text}
     </kbd>
   );
-  const actions: Action[] = [
-    ...byProvider(accounts).map(({ id, provider, alias, summary }): Action => ({
-      id,
-      group: "accounts",
-      label: alias,
-      note: nameOf(provider),
-      icon: <ProviderLogo provider={provider} />,
-      end: <QuotaText left={summary.left} />,
-      run: () => {
-        open(id);
-      },
-    })),
-    ...TABS.map((name, index): Action => ({
-      id: name,
-      group: "actions",
-      label: t("palette.go", { page: t(`nav.${name}`) }),
-      icon: name === "quotas" ? <Gauge size={16} /> : <SettingsIcon size={16} />,
-      end: keys(`Ctrl+${String(index + 1)}`),
-      run: () => {
-        go({ name });
-      },
-    })),
-    ...(overview === undefined
-      ? []
-      : ([
-          {
-            id: "sync",
-            group: "actions",
-            label: t("sync.all"),
-            icon: <RefreshCw size={16} />,
-            end: keys("Ctrl+R"),
-            run: () => {
-              sync();
-            },
+  const actions: Action[] = palette
+    ? [
+        ...byProvider(accounts).map(({ id, provider, alias, summary }): Action => ({
+          id,
+          group: "accounts",
+          label: alias,
+          note: nameOf(provider),
+          icon: <ProviderLogo provider={provider} />,
+          end: <QuotaText left={summary.left} />,
+          run: () => {
+            open(id);
           },
-          {
-            id: "add",
-            group: "actions",
-            label: t("nav.add"),
-            icon: <Plus size={16} />,
-            end: keys("Ctrl+N"),
-            run: add,
+        })),
+        ...TABS.map((name, index): Action => ({
+          id: name,
+          group: "actions",
+          label: t("palette.go", { page: t(`nav.${name}`) }),
+          icon: name === "quotas" ? <Gauge size={16} /> : <SettingsIcon size={16} />,
+          end: keys(`Ctrl+${String(index + 1)}`),
+          run: () => {
+            go({ name });
           },
-          {
-            id: "pause",
-            group: "actions",
-            label: t(overview.paused ? "monitoring.resume" : "monitoring.pause"),
-            icon: overview.paused ? <Play size={16} /> : <Pause size={16} />,
-            run: () => void setMonitoringPaused(!overview.paused).catch(() => undefined),
-          },
-        ] satisfies Action[])),
-  ];
+        })),
+        ...(overview === undefined
+          ? []
+          : ([
+              {
+                id: "sync",
+                group: "actions",
+                label: t("sync.all"),
+                icon: <RefreshCw size={16} />,
+                end: keys("Ctrl+R"),
+                run: () => {
+                  sync();
+                },
+              },
+              {
+                id: "add",
+                group: "actions",
+                label: t("nav.add"),
+                icon: <Plus size={16} />,
+                end: keys("Ctrl+N"),
+                run: add,
+              },
+              {
+                id: "pause",
+                group: "actions",
+                label: t(overview.paused ? "monitoring.resume" : "monitoring.pause"),
+                icon: overview.paused ? <Play size={16} /> : <Pause size={16} />,
+                run: monitoring.toggle,
+              },
+            ] satisfies Action[])),
+      ]
+    : [];
 
   return (
-    <div className="relative flex h-screen flex-col overflow-hidden bg-bg">
+    <div className="relative flex h-screen flex-col overflow-clip bg-bg">
       <header className="flex shrink-0 flex-wrap items-stretch border-b border-line bg-side px-3 sm:h-11 sm:pr-34.5 sm:pl-6">
         <div
           data-tauri-drag-region="deep"
@@ -253,14 +268,19 @@ export function App({ initial }: { initial: Preferences }) {
           aria-label={t("palette.title")}
           aria-keyshortcuts="Control+K"
           title={`${t("palette.title")} (Ctrl+K)`}
-          className="grid w-11 cursor-pointer place-items-center text-muted -outline-offset-2! hover:bg-raised hover:text-text max-sm:hidden"
+          className="grid w-11 cursor-pointer place-items-center text-muted -outline-offset-2! hover:bg-raised hover:text-text"
           onClick={() => {
             setPalette(true);
           }}
         >
           <Search aria-hidden="true" size={15} />
         </button>
-        <Notifications overview={overview} now={now} onOpen={open} />
+        <Notifications
+          overview={overview}
+          now={now}
+          onOpen={open}
+          onClosedError={setNotificationError}
+        />
       </header>
       <WindowButtons />
       {/* The open account is a part of the page, also when it takes the place of the list. */}
@@ -300,12 +320,13 @@ export function App({ initial }: { initial: Preferences }) {
             {info !== undefined && info.storage !== "ready" ? (
               <StorageError info={info} now={now} />
             ) : (
-              failed && <ErrorState title={t("load.failedTitle")} body={t("load.failedBody")} />
+              failed &&
+              !ready && <ErrorState title={t("load.failedTitle")} body={t("load.failedBody")} />
             )}
             {overview?.paused === true && page.name !== "settings" && (
               <div role="status" className={NOTICE}>
                 <span className="mr-auto">{t("monitoring.paused")}</span>
-                <Button onClick={() => void setMonitoringPaused(false).catch(() => undefined)}>
+                <Button disabled={monitoring.busy} onClick={monitoring.toggle}>
                   {t("monitoring.resume")}
                 </Button>
               </div>
@@ -351,7 +372,13 @@ export function App({ initial }: { initial: Preferences }) {
           />
         )}
       </main>
-      <Toast {...status} />
+      {monitoring.error || (failed && ready) ? (
+        <Toast text={monitoring.error ?? t("load.cached")} look="bad" stays />
+      ) : notificationError ? (
+        <Toast text={t(`alerts.${notificationError}`)} look="bad" stays />
+      ) : (
+        <Toast {...status} />
+      )}
       {adding && (
         <AddAccount
           onAdded={open}

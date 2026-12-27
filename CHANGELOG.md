@@ -4,6 +4,25 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-27
+
+### Added
+- A notification of Windows about one account opens that account.
+
+### Changed
+- History, projection and alerts read less from the database, and several changes in a row refresh the windows once.
+- The estimate needs readings of the same period over at least 30 minutes, and disappears when they are old.
+- Pausing also cancels the checks that were waiting, and Argos starts paused if it cannot read that setting.
+- After a long time without a connection, Argos notices that it is back in 15 minutes at most instead of 60.
+- Accepting the daily check for new versions looks at once instead of within an hour.
+
+### Fixed
+- A new version that was found is still offered after Argos starts again, instead of saying that it is up to date.
+- The highest use of a day compares percentages, also when the size of the limit changes that day.
+- A limit that is used up is counted once for each period.
+- The main window and the tray panel fit small screens and high scaling.
+- A failed read of the accounts keeps what was open, and no value outlives its reset.
+
 ## [0.1.0] - 2026-12-26
 
 ### Added

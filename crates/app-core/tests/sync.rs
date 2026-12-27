@@ -95,6 +95,16 @@ impl AccountRepository for Store {
     async fn add_account(&self, _: &Account) -> Result<(), StoreError> {
         Err(StoreError::Unavailable)
     }
+    async fn get_account(&self, id: AccountId) -> Result<Option<Account>, StoreError> {
+        Ok(self
+            .0
+            .lock()
+            .unwrap()
+            .accounts
+            .iter()
+            .find(|a| a.id == id)
+            .cloned())
+    }
     async fn list_accounts(&self) -> Result<Vec<Account>, StoreError> {
         Ok(self.0.lock().unwrap().accounts.clone())
     }
@@ -147,6 +157,9 @@ impl QuotaRepository for Store {
     }
     async fn sync_status(&self, id: AccountId) -> Result<SyncStatus, StoreError> {
         Ok(self.status(id))
+    }
+    async fn sync_statuses(&self) -> Result<HashMap<AccountId, SyncStatus>, StoreError> {
+        Ok(self.0.lock().unwrap().status.clone())
     }
     async fn prune_history(&self, _: UtcDateTime) -> Result<u64, StoreError> {
         self.0.lock().unwrap().prunes += 1;
@@ -438,6 +451,33 @@ async fn sleep_and_clock_changes_are_noticed_within_a_minute() {
         assert_eq!(adapter.calls(), 2, "{jump}");
         running.abort();
     }
+}
+
+#[tokio::test(start_paused = true)]
+async fn pausing_discards_queued_syncs_but_allows_manual_sync() {
+    let (store, clock) = (Store::default(), TestClock::new());
+    let adapters = ["a", "b", "c"].map(|name| Adapter::new(name, Transport::Http, Behaviour::Work));
+    let [_, second, third] = ["a", "b", "c"].map(|name| store.add(name));
+    let engine = engine(&store, &clock, &adapters.iter().collect::<Vec<_>>());
+    let running = tokio::spawn(Arc::clone(&engine).run());
+    let calls = || adapters.each_ref().map(|a| a.calls());
+    sleep(StdDuration::from_secs(1)).await;
+    assert_eq!(calls(), [1, 0, 0]);
+    engine.set_paused(true);
+    sleep(StdDuration::from_secs(5)).await;
+    assert_eq!(calls(), [1, 0, 0]);
+    assert_eq!(
+        engine.sync(third, Trigger::Scheduled).await,
+        SyncOutcome::Refused(Refusal::Paused)
+    );
+    assert_eq!(
+        engine.sync(second, Trigger::Manual).await,
+        SyncOutcome::Updated
+    );
+    engine.set_paused(false);
+    sleep(StdDuration::from_secs(5)).await;
+    assert_eq!(calls(), [1, 1, 1]);
+    running.abort();
 }
 
 #[tokio::test(start_paused = true)]

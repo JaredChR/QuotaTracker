@@ -1,7 +1,7 @@
 //! History, plans and export. Everything comes from the local file; nothing asks a provider.
 
 use std::{
-    collections::HashMap,
+    collections::{BTreeMap, HashMap},
     fs::File,
     io::Write,
     path::{Path, PathBuf},
@@ -9,8 +9,8 @@ use std::{
 
 use app_core::{
     Account, AccountRepository, Billing, HistoryRepository, PlanKind, PlanRepository, Price,
-    Projection, QuotaRepository, Sample, StoreError, Subscription, parse_day, project, use_by_day,
-    use_by_hour,
+    Projection, QuotaRepository, Sample, StoreError, Subscription, parse_day, project,
+    use_by_day_since, use_by_hour,
 };
 use core_domain::{AccountId, QuotaMeasurement, WindowKey};
 use serde::{Deserialize, Serialize};
@@ -24,8 +24,6 @@ use crate::{
     state::{Storage, announce},
 };
 
-/// Period of the figures that summarise a limit.
-const SUMMARY: Duration = Duration::days(30);
 /// Oldest day that a chart shows.
 const HISTORY: Duration = Duration::days(366);
 /// The detailed values are kept for this long.
@@ -45,10 +43,6 @@ pub(crate) struct LimitView {
     window: String,
     name: WindowName,
     group: Option<String>,
-    /// Highest percentage used in the last 30 days.
-    peak: Option<f64>,
-    /// Times that it was used up in the last 30 days.
-    exhausted: u32,
     projection: ProjectionView,
 }
 
@@ -63,13 +57,13 @@ pub(crate) struct LimitView {
 pub(crate) enum ProjectionView {
     Unknown,
     Lasts {
-        /// Percentage left at the reset, at least. `null` without a known reset.
+        /// Estimated percentage left at the reset at the faster rate.
         left: Option<f64>,
     },
     RunsOut {
         #[cfg_attr(test, ts(type = "number"))]
         from: i64,
-        /// `null` when a slow rate lasts until the reset.
+        /// `null` when the slower estimate falls outside the period or forecast horizon.
         #[cfg_attr(test, ts(type = "number | null"))]
         to: Option<i64>,
     },
@@ -260,38 +254,39 @@ async fn limits<S>(
 where
     S: HistoryRepository + QuotaRepository,
 {
-    let days = database
-        .daily_use(now.saturating_sub(SUMMARY).date())
-        .await?;
     let mut views = Vec::new();
     for m in database.latest_measurements().await? {
         // Reading the samples is slow, so the other accounts are not read.
         if m.account_id() != account {
             continue;
         }
-        let own = || {
-            days.iter()
-                .filter(|d| d.account_id == m.account_id() && d.window == m.window().key)
-        };
         views.push(LimitView {
             account: m.account_id().to_string(),
             window: m.window().key.as_str().to_owned(),
             name: name(&m),
             group: group(&m),
-            peak: own().filter_map(|d| d.used).max().map(percent),
-            exhausted: own().map(|d| d.exhausted).sum(),
-            projection: project(
-                &recent_samples(database, &m, now).await?,
-                m.window().kind,
-                now,
-            )
-            .into(),
+            // The samples query omits unknown readings. Never let a previous value stand
+            // in for a missing or expired one when projecting the current period.
+            projection: if m
+                .current(now)
+                .and_then(core_domain::Reading::percent_left)
+                .is_some_and(|left| left != core_domain::Amount::ZERO)
+            {
+                project(
+                    &recent_samples(database, &m, now).await?,
+                    m.window().kind,
+                    now,
+                )
+                .into()
+            } else {
+                ProjectionView::Unknown
+            },
         });
     }
     Ok(views)
 }
 
-/// Returns every limit of an account with a summary of its last 30 days.
+/// Returns each limit and its projection. The chart summarises its own local days.
 #[tauri::command]
 pub(crate) async fn list_limits(
     storage: State<'_, Storage>,
@@ -327,26 +322,34 @@ async fn history(
     now: UtcDateTime,
     local: impl Fn(UtcDateTime) -> OffsetDateTime,
 ) -> Result<HistoryView, StoreError> {
+    // The first UTC day of detail may be incomplete. Split at the following UTC
+    // midnight before applying local offsets so each observation counts once.
+    let since = now
+        .saturating_sub(DETAIL)
+        .date()
+        .next_day()
+        .ok_or(StoreError::InvalidData)?;
     let days = database
-        .daily_use(now.saturating_sub(HISTORY).date())
+        .daily_range(id, window, now.saturating_sub(HISTORY).date(), since)
         .await?;
     let samples = database
         .samples(id, window, now.saturating_sub(DETAIL))
         .await?;
-    // Older days are only stored in UTC. Nobody looks for an hour that far back.
-    let detailed = local(now.saturating_sub(DETAIL)).date();
-    let older = days
+    let mut daily: BTreeMap<_, _> = days
         .into_iter()
-        .filter(|d| d.account_id == id && d.window == *window && d.day <= detailed)
-        .map(|d| (d.day, d.used, d.exhausted));
-    let recent = use_by_day(&samples, |at| local(at).date())
-        .into_iter()
-        .filter(|(day, _)| *day > detailed)
-        .map(|(day, (used, exhausted))| (day, Some(used), exhausted));
+        .map(|d| (d.day, (d.used, d.exhausted)))
+        .collect();
+    let start = UtcDateTime::new(since, time::Time::MIDNIGHT);
+    for (day, (used, exhausted)) in use_by_day_since(&samples, start, |at| local(at).date()) {
+        // West of UTC the first local day can share a label with the last UTC day.
+        let entry = daily.entry(day).or_default();
+        entry.0 = entry.0.max(Some(used));
+        entry.1 += exhausted;
+    }
     Ok(HistoryView {
-        days: older
-            .chain(recent)
-            .map(|(day, used, exhausted)| DayView {
+        days: daily
+            .into_iter()
+            .map(|(day, (used, exhausted))| DayView {
                 day: day.to_string(),
                 used: used.map(percent),
                 exhausted,
@@ -575,10 +578,7 @@ mod tests {
             .await;
         let now = NOW + Duration::minutes(60);
         let all = limits(&f.db, id, now).await.unwrap();
-        assert_eq!(
-            (all.len(), all[0].peak, all[0].exhausted),
-            (1, Some(70.0), 0)
-        );
+        assert_eq!(all.len(), 1);
         assert!(matches!(
             all[0].projection,
             ProjectionView::RunsOut { to: Some(_), .. }
@@ -588,7 +588,55 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(past.days.len(), 1);
+        assert_eq!((past.days[0].used, past.days[0].exhausted), (Some(70.0), 0));
         assert_eq!((past.hours[0], past.hours[1]), (30.0, 30.0));
+    }
+
+    #[tokio::test]
+    async fn the_boundary_between_utc_and_local_days_keeps_each_event_once() {
+        let f = Fixture::new().await;
+        let id = f.add("manual", "A", &[(0, 0), (100, 90), (120, 0)]).await;
+        let key = f.db.latest_measurements().await.unwrap()[0]
+            .window()
+            .key
+            .clone();
+        // At the cutoff midnight has not yet reached the local clock.
+        let now = NOW + DETAIL + Duration::minutes(30);
+        let west = UtcOffset::from_hms(-1, 0, 0).unwrap();
+        let past = history(&f.db, id, &key, now, |at| {
+            OffsetDateTime::from(at).to_offset(west)
+        })
+        .await
+        .unwrap();
+        assert_eq!(past.days.iter().map(|day| day.exhausted).sum::<u32>(), 2);
+    }
+
+    #[tokio::test]
+    async fn a_missing_reading_ends_the_forecast_but_keeps_the_history() {
+        use core_domain::{Known, UnknownReason, Validity};
+
+        let f = Fixture::new().await;
+        let id = f.add("manual", "A", &[(0, 90), (30, 60), (60, 30)]).await;
+        let now = NOW + Duration::minutes(61);
+        let old = f.db.latest_measurements().await.unwrap().remove(0);
+        let missing = QuotaMeasurement::new(
+            id,
+            old.window().clone(),
+            Known::Unknown(UnknownReason::NotReported),
+            *old.reset(),
+            old.source(),
+            Validity::new(now, now + Duration::HOUR).unwrap(),
+        )
+        .unwrap();
+        f.db.record_success(id, &[missing], now, None)
+            .await
+            .unwrap();
+        let all = limits(&f.db, id, now).await.unwrap();
+        let past = history(&f.db, id, &old.window().key, now, OffsetDateTime::from)
+            .await
+            .unwrap();
+        assert_eq!(past.days[0].used, Some(70.0));
+        assert_eq!(all[0].projection, ProjectionView::Unknown);
     }
 
     #[tokio::test]
