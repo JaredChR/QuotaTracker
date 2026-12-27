@@ -1,4 +1,4 @@
-import { Check, ChevronRight, CircleAlert } from "lucide-react";
+import { ChevronRight, CircleAlert, CircleCheck, RefreshCw, TriangleAlert } from "lucide-react";
 import type { ComponentProps, KeyboardEvent, ReactNode } from "react";
 import { useEffect, useId, useState } from "react";
 
@@ -32,17 +32,24 @@ export function ActionRow({ children }: { children: ReactNode }) {
 
 const SHORT = 6_000;
 
+/** What goes before the text of a `Status`. */
+const SIGNS = {
+  busy: <RefreshCw aria-hidden="true" size={14} className="shrink-0 motion-safe:animate-spin" />,
+  good: <CircleCheck aria-hidden="true" size={15} className="shrink-0 text-ok" />,
+  bad: <TriangleAlert aria-hidden="true" size={15} className="shrink-0 text-warn" />,
+};
+
 /**
  * How an action ended, inside the `ActionRow` of its button. It leaves by itself, unless it has to stay.
  * It goes on the side where the button does not have to move.
  */
 export function Status({
   text,
-  good = false,
+  look,
   stays = false,
 }: {
   text: string;
-  good?: boolean;
+  look?: keyof typeof SIGNS;
   stays?: boolean;
 }) {
   const [gone, setGone] = useState(false);
@@ -57,10 +64,10 @@ export function Status({
     };
   }, [text, stays]);
   return (
-    <span role="status" className="flex items-center gap-1.5 text-muted empty:hidden">
+    <span role="status" className="flex items-center gap-2 empty:hidden">
       {!gone && text !== "" && (
         <>
-          {good && <Check aria-hidden="true" size={14} className="shrink-0" />}
+          {look && SIGNS[look]}
           {text}
         </>
       )}
@@ -218,7 +225,7 @@ export function Tabs<T extends string>({
 export function Toast(status: ComponentProps<typeof Status>) {
   return (
     <div className="pointer-events-none fixed inset-x-4 bottom-5 z-30 flex justify-center">
-      <div className="rounded-lg border border-line-strong bg-bg px-4 py-2.5 shadow-lg has-[[role=status]:empty]:sr-only">
+      <div className="rounded-full border border-line-strong bg-card py-2 pr-4 pl-3.5 shadow-lg has-[[role=status]:empty]:sr-only">
         <Status {...status} />
       </div>
     </div>

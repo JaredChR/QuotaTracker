@@ -3,7 +3,11 @@
 /**
  * What can happen at the current rate. Times are Unix milliseconds.
  */
-export type ProjectionView = { "kind": "unknown" } | { "kind": "lasts" } | { "kind": "runs_out", from: number, 
+export type ProjectionView = { "kind": "unknown" } | { "kind": "lasts", 
+/**
+ * Percentage left at the reset, at least. `null` without a known reset.
+ */
+left: number | null, } | { "kind": "runs_out", from: number, 
 /**
  * `null` when a slow rate lasts until the reset.
  */

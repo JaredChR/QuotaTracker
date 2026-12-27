@@ -176,13 +176,15 @@
   "sync": {
     "action": "Sync",
     "all": "Sync all",
-    "running": "Syncing…",
-    "updated": "Up to date",
-    "failed": "Some accounts couldn't sync",
+    "running": "Updating…",
+    "updated": "Done, everything is up to date",
+    "failed": "Some accounts couldn't update",
     "rate_limited": "The provider wants you to wait a bit",
-    "too_soon": "You just synced. Wait 30 seconds.",
     "skipped": "Nothing was synced",
-    "nothing": "There are no accounts to sync"
+    "nothing": "There are no accounts to sync",
+    "progress": "Updating, {{done}} of {{total}} done",
+    "recent": "You already have the latest data",
+    "just_tried": "We just tried. Try again in a moment."
   },
   "monitoring": {
     "paused": "Automatic sync is paused.",
@@ -385,11 +387,6 @@
   "insights": {
     "limit": "Limit",
     "exhausted": "Used up",
-    "projection": {
-      "lasts": "it lasts until the reset",
-      "maybe": "Could run out from {{from}}",
-      "runsOut": "Could run out between {{from}} and {{to}}"
-    },
     "percent": "{{percent}}%",
     "noHistory": "No history yet.",
     "step": "Group by",
@@ -424,7 +421,18 @@
     "highest": "Highest use",
     "peakHour": "Peak hour",
     "ofUse": "{{percent}} of the use",
-    "pace": "At this pace"
+    "pace": "At this pace",
+    "outlook": {
+      "lasts": "It will last",
+      "left": "You'd have at least {{percent}}% left when it resets.",
+      "tight": "It will last, but only just",
+      "tightNote": "You'd have almost nothing left when it resets.",
+      "maybe": "It might not last",
+      "maybeNote": "At worst, it would run out {{from}}.",
+      "runsOut": "It wouldn't last",
+      "moment": "It would run out around {{from}}.",
+      "between": "It would run out between {{from}} and {{to}}."
+    }
   },
   "status": {
     "available": "You still have some left",
@@ -441,5 +449,23 @@
     "before": "Month before",
     "after": "Month after",
     "half": "AM/PM"
+  },
+  "filter": {
+    "title": "Filters",
+    "limit": "Filter by limit",
+    "provider": "Filter by provider",
+    "status": "Filter by what is available",
+    "any": {
+      "limit": "Any limit",
+      "provider": "Every provider",
+      "status": "Any amount left"
+    },
+    "available": "More than 25% left",
+    "low": "25% left or less",
+    "exhausted": "Used up",
+    "unknown": "No data",
+    "shown": "{{shown}} of {{total}} accounts",
+    "clear": "Clear filters",
+    "nothing": "No account matches these filters."
   }
 }

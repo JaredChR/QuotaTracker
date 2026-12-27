@@ -30,6 +30,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
   an account keeps failing. They appear in a bell on the top bar and as grouped Windows notifications, with quiet hours.
   They can be marked as seen, one or all, without clearing them.
 - A 12 or 24-hour clock.
+- Filters by limit, provider and what is left.
+- Accounts of one provider sync at once, and each one shows its new values as soon as it answers.
 - Larger text, percentages, bars and buttons. Our own lists, check boxes, switches, calendar and hours.
 - Windows installer for the current user, with the licences of every library. If the user deletes the data,
   uninstalling closes every session.

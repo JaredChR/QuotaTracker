@@ -23,7 +23,7 @@ import { WindowButtons } from "./components/WindowButtons";
 import type { AppInfo } from "./generated/AppInfo";
 import type { Preferences } from "./generated/Preferences";
 import { getAppInfo, onAccountAsked, repairStorage, setMonitoringPaused, takeAccount } from "./ipc";
-import { byProvider } from "./model";
+import { NO_FILTERS, byProvider } from "./model";
 import { useCommand, useOverview, useSync } from "./overview";
 import { QuotasPage } from "./pages/QuotasPage";
 import { Settings } from "./Settings";
@@ -55,8 +55,9 @@ export function App({ initial }: { initial: Preferences }) {
   const info = useAppInfo();
   const updates = useUpdates();
   const { overview, failed } = useOverview(now);
-  const { syncing, message, good, stays, sync } = useSync();
   const accounts = overview?.accounts ?? [];
+  const { syncing, status, sync } = useSync(accounts);
+  const [filters, setFilters] = useState(NO_FILTERS);
   const main = useRef<HTMLElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const ready = overview !== undefined;
@@ -147,9 +148,9 @@ export function App({ initial }: { initial: Preferences }) {
   const account =
     page.name === "quotas" ? overview?.accounts.find(({ id }) => id === page.open) : undefined;
   const opened = account?.id;
-  const close = useCallback(() => {
+  const close = () => {
     go(opened === undefined ? { name: "quotas" } : { name: "quotas", closed: opened });
-  }, [go, opened]);
+  };
   useEffect(() => {
     if (opened === undefined) return;
     const onKey = (event: KeyboardEvent) => {
@@ -157,13 +158,13 @@ export function App({ initial }: { initial: Preferences }) {
       // A dialog and an open list close first, and Esc never loses what the user types.
       if (document.querySelector("dialog[open], [data-picker-open]") !== null) return;
       if (event.target instanceof Element && event.target.matches(TYPING)) return;
-      close();
+      go({ name: "quotas", closed: opened });
     };
     window.addEventListener("keydown", onKey);
     return () => {
       window.removeEventListener("keydown", onKey);
     };
-  }, [opened, close]);
+  }, [opened, go]);
   const keys = (text: string) => (
     <kbd aria-hidden="true" className="font-sans text-xs text-muted">
       {text}
@@ -276,12 +277,16 @@ export function App({ initial }: { initial: Preferences }) {
                 overview?.accounts.some(({ manual }) => !manual) === true && (
                   <Button
                     aria-keyshortcuts="Control+R"
-                    disabled={syncing}
+                    disabled={syncing.size > 0}
                     onClick={() => {
                       sync();
                     }}
                   >
-                    <RefreshCw aria-hidden="true" size={13} />
+                    <RefreshCw
+                      aria-hidden="true"
+                      size={13}
+                      className={syncing.size > 0 ? "motion-safe:animate-spin" : ""}
+                    />
                     {t("sync.all")}
                   </Button>
                 )}
@@ -323,6 +328,9 @@ export function App({ initial }: { initial: Preferences }) {
                 overview={overview}
                 now={now}
                 selected={opened}
+                filters={filters}
+                syncing={syncing}
+                onFilter={setFilters}
                 onOpen={open}
                 onAdd={add}
               />
@@ -334,7 +342,7 @@ export function App({ initial }: { initial: Preferences }) {
             key={account.id}
             account={account}
             now={now}
-            syncing={syncing}
+            syncing={syncing.has(account.id)}
             onSync={sync}
             onClose={close}
             onDeleted={() => {
@@ -343,7 +351,7 @@ export function App({ initial }: { initial: Preferences }) {
           />
         )}
       </main>
-      <Toast text={message} good={good} stays={stays} />
+      <Toast {...status} />
       {adding && (
         <AddAccount
           onAdded={open}

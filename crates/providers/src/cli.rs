@@ -19,6 +19,9 @@ pub(crate) type Find = dyn Fn() -> Result<Program, UntrustedProgram> + Send + Sy
 /// `--version` answers at once, or never when the version is too old.
 const VERSION_TIME: Duration = Duration::from_secs(15);
 
+/// Accounts of one provider that are read at once. Each one has its own profile, so they share no file.
+pub(crate) const AT_ONCE: usize = 3;
+
 type Version = (u32, u32, u32);
 
 /// A program whose version is checked before its first use, because an older one could take the arguments for

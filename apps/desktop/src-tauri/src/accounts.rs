@@ -227,36 +227,16 @@ pub(crate) async fn list_overview(storage: State<'_, Storage>) -> Result<Overvie
     Ok(overview::read(&core.database, paused, UtcDateTime::now()).await?)
 }
 
-/// Syncs one account, or every account that has something to sync, and waits for the results.
+/// Syncs one account and waits for the result. The page asks for each account on its own, so that it can show each
+/// one as soon as it ends.
 #[tauri::command]
-pub(crate) async fn sync_accounts(
+pub(crate) async fn sync_account(
     storage: State<'_, Storage>,
-    id: Option<String>,
-) -> Result<Vec<SyncResult>, CommandError> {
+    id: String,
+) -> Result<SyncResult, CommandError> {
     let core = core(&storage)?;
-    let ids = match id {
-        Some(id) => vec![parse_id(&id)?],
-        None => core
-            .database
-            .list_accounts()
-            .await?
-            .iter()
-            .filter(|a| !a.paused && !is_manual(a))
-            .map(|a| a.id)
-            .collect(),
-    };
-    let tasks: Vec<_> = ids
-        .into_iter()
-        .map(|id| {
-            let engine = std::sync::Arc::clone(&core.engine);
-            tauri::async_runtime::spawn(async move { engine.sync(id, Trigger::Manual).await })
-        })
-        .collect();
-    let mut results = Vec::with_capacity(tasks.len());
-    for task in tasks {
-        results.push(task.await.map_or(SyncResult::Skipped, Into::into));
-    }
-    Ok(results)
+    let id = parse_id(&id)?;
+    Ok(core.engine.sync(id, Trigger::Manual).await.into())
 }
 
 /// Pauses or resumes every scheduled sync, also after the app starts again.

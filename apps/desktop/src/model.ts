@@ -50,6 +50,62 @@ export function shownWindows({ windows }: AccountView): QuotaView[] {
 export const decidingWindow = (account: AccountView) =>
   shownWindows(account).find(({ id }) => id === account.summary.window);
 
+/** What a filter has when it lets everything through. */
+export const ALL = "all";
+
+/** Limits of one length are one kind, whatever the provider. `undefined` for the ones with a name of their own. */
+export function kindOf({ name }: QuotaView): string | undefined {
+  if (name.kind === "rolling") return String(name.minutes);
+  return name.kind === "other" ? undefined : name.kind;
+}
+
+/** The one with least left. An unknown one decides only when there is no other. */
+const tightest = (windows: QuotaView[]) =>
+  windows.reduce<QuotaView | undefined>(
+    (best, quota) =>
+      best === undefined || (quota.left ?? Infinity) < (best.left ?? Infinity) ? quota : best,
+    undefined,
+  );
+
+/**
+ * What a row shows: the limit that stops the account first, or the one of a kind. As in the core, the best group of
+ * models decides, because the account still works with it.
+ */
+export function shownLimit(
+  account: AccountView,
+  kind: string,
+): { quota: QuotaView | undefined; left: number | null; incomplete: boolean } {
+  const { summary } = account;
+  if (kind === ALL)
+    return { quota: decidingWindow(account), left: summary.left, incomplete: summary.incomplete };
+  const own = account.windows.filter((quota) => kindOf(quota) === kind);
+  const groups = [...new Set(own.map(({ group }) => group))].filter((group) => group !== null);
+  const decides =
+    groups.length === 0
+      ? tightest(own)
+      : groups
+          .map((name) => tightest(own.filter(({ group }) => group === null || group === name)))
+          .reduce((best, quota) => ((quota?.left ?? -1) > (best?.left ?? -1) ? quota : best));
+  const quota = shownWindows(account).find(({ id }) => id === decides?.id);
+  return { quota, left: quota?.left ?? null, incomplete: false };
+}
+
+export interface Filters {
+  limit: string;
+  provider: string;
+  status: string;
+}
+export const NO_FILTERS: Filters = { limit: ALL, provider: ALL, status: ALL };
+
+export function matches(account: AccountView, { limit, provider, status }: Filters): boolean {
+  const { quota, left } = shownLimit(account, limit);
+  return (
+    (limit === ALL || quota !== undefined) &&
+    (provider === ALL || (providerName(account.provider) ?? "") === provider) &&
+    (status === ALL || statusOf(left) === status)
+  );
+}
+
 /** Names of products, which are not translated. The last one is any other provider. */
 const PROVIDER_NAMES: Record<string, string> = {
   "anthropic-claude": "Claude",

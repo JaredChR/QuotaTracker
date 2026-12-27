@@ -87,6 +87,8 @@ the build.
 
 | Component | Rules |
 |---|---|
+| `FilterBar` | Three lists over the rows, with two accounts or more: limit, provider and what is left. A limit also decides what each row shows. An active filter is highlighted, with how many accounts are in sight and a button to clear it. The choice lives until the window closes, so that no account is hidden at the next start |
+| `Toast` | How a sync goes and ends, in a pill at the foot. It counts the accounts that are done; the rows that are not turn a small icon. A sync that comes too soon says that the data is recent, or that Argos just tried when the last attempt failed |
 | `AccountList` | One row for each account: logo, name and provider, then the limit that stops it first in a column of its own ("5 hours", "Weekly", "Monthly"), what is left of it, and its reset. A percentage never appears without the name of its limit. Below the provider, only what is out of the ordinary. The whole row opens the account, and the open one stays marked |
 | `ResetCell` | "In 2 hr 14 min" under the heading "Resets", or the moment when the limit is used up, "Today 18:30". A narrow list has no heading, so it says the full sentence, as screen readers hear it |
 | `RowNotes` | What is out of the ordinary in a row: a problem, the age of old values, a source that is not official, a pause |

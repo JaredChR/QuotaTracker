@@ -50,8 +50,7 @@ export const onUpdateChanged = (callback: () => void) => listen("update_changed"
 export const listOverview = () => invoke<Overview>("list_overview");
 /** Calls back each time the overview changes. Returns how to stop. */
 export const onOverviewChanged = (callback: () => void) => listen("overview_changed", callback);
-/** Without `id`, every account. */
-export const syncAccounts = (id: string | null) => invoke<SyncResult[]>("sync_accounts", { id });
+export const syncAccount = (id: string) => invoke<SyncResult>("sync_account", { id });
 export const setMonitoringPaused = (paused: boolean) =>
   invoke<undefined>("set_monitoring_paused", { paused });
 

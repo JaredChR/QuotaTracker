@@ -120,7 +120,7 @@ impl<P: ProfileStore> Copilot<P> {
             id: ProviderId::new(COPILOT).map_err(|_| SyncErrorKind::Internal)?,
             profiles,
             find: Box::new(find),
-            runner: Runner::new(work_dir.clone(), Limits::default()),
+            runner: Runner::new(work_dir.clone(), Limits::default()).at_once(cli::AT_ONCE),
             sign_in_runner: Runner::new(work_dir, sign_in),
             clock,
         })

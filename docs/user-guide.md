@@ -46,12 +46,16 @@ Argos only runs the official programs, never sees your session, and you can paus
 - A row says nothing about age when its values are recent. "Not updated for" warns about old ones; "already reset, waiting for an update" means that a limit started again
   and its new value has not arrived.
 
+- The lists above the accounts filter them by limit, provider or what is left. Choose "Weekly" to see that limit in every account.
+- While Argos syncs, a small icon turns in each account that has not answered yet. The others are already up to date.
+
 ## One account
 
 It has three parts:
 
 - **Limits**: what is left in each one and when it starts again. It warns if one may run out first at the current rate.
 - **History**: the highest use, the times it was used up, your peak hour, and the use by day, week or month.
+  "At this pace" says whether the limit lasts until its reset. It is an estimate, and it needs some use to appear.
 - **Account**: the subscription that you type, the name, automatic sync, where the data comes from, and deleting it.
 
 Settings, Data exports a CSV or JSON file to Downloads, without the names of your accounts, and adds up what your

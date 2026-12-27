@@ -8,7 +8,7 @@
     "allow-get-preferences",
     "allow-set-preferences",
     "allow-list-overview",
-    "allow-sync-accounts",
+    "allow-sync-account",
     "allow-set-monitoring-paused",
     "allow-connect-with-key",
     "allow-replace-key",

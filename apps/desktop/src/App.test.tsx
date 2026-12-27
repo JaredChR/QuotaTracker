@@ -159,7 +159,9 @@ describe("App", () => {
     vi.mocked(ipc.takeAccount).mockResolvedValue("study");
     await start();
     expect(title()).toBe("Study");
-    expect(document.activeElement?.textContent).toBe("Study");
+    await waitFor(() => {
+      expect(document.activeElement?.textContent).toBe("Study");
+    });
   });
 
   it("reads the accounts again after a change and drops late answers", async () => {
@@ -352,20 +354,23 @@ describe("App", () => {
 
   it("syncs with the keyboard and says how it ended", async () => {
     accounts = all();
-    vi.mocked(ipc.syncAccounts).mockResolvedValue(["updated", "failed", "too_soon"]);
+    vi.mocked(ipc.syncAccount).mockImplementation((id) =>
+      Promise.resolve(id === "personal" ? "failed" : "updated"),
+    );
     await start();
     // The browser would reload the page.
     expect(press("r")).toBe(false);
     press("r");
-    expect(await screen.findByText("Some accounts couldn't sync")).toBeDefined();
-    expect(ipc.syncAccounts).toHaveBeenCalledExactlyOnceWith(null);
+    expect(await screen.findByText("Some accounts couldn't update")).toBeDefined();
+    // Each account on its own, and only once.
+    const own = accounts.filter(({ manual, paused }) => !manual && !paused).map(({ id }) => [id]);
+    expect(vi.mocked(ipc.syncAccount).mock.calls).toEqual(own);
   });
 
   it("says how a sync ended for a moment, because the rows keep the problems", async () => {
     accounts = all();
-    vi.mocked(ipc.syncAccounts)
-      .mockResolvedValueOnce(["updated"])
-      .mockResolvedValueOnce(["failed"]);
+    accounts = accounts.slice(0, 1);
+    vi.mocked(ipc.syncAccount).mockResolvedValueOnce("updated").mockResolvedValueOnce("failed");
     await start();
     vi.useFakeTimers();
     const sync = () =>
@@ -379,21 +384,22 @@ describe("App", () => {
       });
     try {
       await sync();
-      expect(screen.getByText("Up to date")).toBeDefined();
+      expect(screen.getByText("Done, everything is up to date")).toBeDefined();
       await later();
-      expect(screen.queryByText("Up to date")).toBeNull();
+      expect(screen.queryByText("Done, everything is up to date")).toBeNull();
       await sync();
-      expect(screen.getByText("Some accounts couldn't sync")).toBeDefined();
+      expect(screen.getByText("Some accounts couldn't update")).toBeDefined();
       await later();
-      expect(screen.queryByText("Some accounts couldn't sync")).toBeNull();
+      expect(screen.queryByText("Some accounts couldn't update")).toBeNull();
     } finally {
       vi.useRealTimers();
     }
   });
 
-  it("takes away the advice to wait when it is no longer true", async () => {
+  it("says that the data is recent instead of asking to wait", async () => {
     accounts = all();
-    vi.mocked(ipc.syncAccounts).mockResolvedValue(["too_soon"]);
+    accounts = accounts.slice(0, 2);
+    vi.mocked(ipc.syncAccount).mockResolvedValue("too_soon");
     await start();
     vi.useFakeTimers();
     try {
@@ -401,14 +407,66 @@ describe("App", () => {
         press("r");
         await vi.advanceTimersByTimeAsync(1_000);
       });
-      expect(screen.getByText(/Wait 30 seconds/)).toBeDefined();
+      expect(screen.getByText("You already have the latest data")).toBeDefined();
       await act(async () => {
         await vi.advanceTimersByTimeAsync(7_000);
       });
-      expect(screen.queryByText(/Wait 30 seconds/)).toBeNull();
+      expect(screen.queryByText("You already have the latest data")).toBeNull();
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it("shows each account that is still syncing, and never calls a failed one recent", async () => {
+    accounts = all()
+      .slice(0, 2)
+      .map((account, i) => ({ ...account, error: i === 0 ? "offline" : null }));
+    const ends: ((result: "too_soon") => void)[] = [];
+    vi.mocked(ipc.syncAccount).mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          ends.push(resolve);
+        }),
+    );
+    await start();
+    press("r");
+    expect(screen.getByText("Updating, 0 of 2 done")).toBeDefined();
+    const spinning = () => document.querySelectorAll("li .motion-safe\\:animate-spin").length;
+    expect(spinning()).toBe(2);
+    act(() => ends[1]?.("too_soon"));
+    expect(await screen.findByText("Updating, 1 of 2 done")).toBeDefined();
+    expect(spinning()).toBe(1);
+    act(() => ends[0]?.("too_soon"));
+    expect(await screen.findByText(/We just tried/)).toBeDefined();
+    expect(spinning()).toBe(0);
+  });
+
+  it("filters by limit, provider and what is left", async () => {
+    accounts = all();
+    await start();
+    const names = () =>
+      screen.queryAllByRole("listitem").map((item) => within(item).getByRole("button").textContent);
+    const total = names().length;
+    type("Filter by provider", "Codex");
+    expect(names()).toEqual(["Personal", "Study"]);
+    expect(screen.getByText(`2 of ${String(total)} accounts`)).toBeDefined();
+    // The limit also decides what a row shows.
+    const row = (name: string) => within(button(name).closest("li") ?? document.body);
+    expect(row("Study").getByText("Used up")).toBeDefined();
+    type("Filter by limit", "weekly");
+    expect(row("Study").getByText("22% left")).toBeDefined();
+    type("Filter by what is available", "low");
+    expect(names()).toEqual(["Study"]);
+    await expectAccessible();
+    type("Filter by what is available", "exhausted");
+    expect(names()).toEqual([]);
+    expect(screen.getByText("No account matches these filters.")).toBeDefined();
+    // They are still there after a look at the settings.
+    press("2");
+    press("1");
+    expect(names()).toEqual([]);
+    fireEvent.click(button("Clear filters"));
+    expect(names()).toHaveLength(total);
   });
 
   it("names the group of models in the list only when an account has several", async () => {
@@ -433,12 +491,12 @@ describe("App", () => {
 
   it("syncs only the open account", async () => {
     accounts = all();
-    vi.mocked(ipc.syncAccounts).mockResolvedValue(["failed"]);
+    vi.mocked(ipc.syncAccount).mockResolvedValue("failed");
     await start();
     fireEvent.click(button("Personal"));
     fireEvent.click(button("Sync"));
-    expect(await screen.findByText("Some accounts couldn't sync")).toBeDefined();
-    expect(ipc.syncAccounts).toHaveBeenLastCalledWith("personal");
+    expect(await screen.findByText("Some accounts couldn't update")).toBeDefined();
+    expect(ipc.syncAccount).toHaveBeenLastCalledWith("personal");
   });
 
   it("finds an account by name in the commands", async () => {
@@ -652,7 +710,7 @@ describe("adding an account", () => {
     await start();
     fireEvent.click(button("Personal"));
     // Only the limit that may not last has a warning.
-    expect(await panel().findAllByText(/Could run out from/)).toHaveLength(1);
+    expect(await panel().findAllByText(/At worst, it would run out/)).toHaveLength(1);
     const past = view("History");
     const chart = await past.findByRole("figure", { name: "Use" });
     // It starts with the limit that stops the account first.
@@ -662,7 +720,7 @@ describe("adding an account", () => {
     expect(fact("Highest use")).toMatch(/59%today$/);
     expect(fact("Used up")).toMatch(/3 times/);
     expect(fact("Peak hour")).toMatch(/9 AM75% of the use/);
-    expect(past.getByText(/Could run out from/)).toBeDefined();
+    expect(past.getByText(/At worst, it would run out/)).toBeDefined();
     const table = within(chart).getByRole("table", { hidden: true });
     const rows = within(table).getAllByRole("row", { hidden: true });
     // The heading and a week, although only today has a value.
@@ -695,7 +753,7 @@ describe("adding an account", () => {
         group: null,
         peak: 10,
         exhausted: 0,
-        projection: { kind: "lasts" },
+        projection: { kind: "lasts", left: 38 },
       },
     ]);
     await start();

@@ -63,7 +63,7 @@ fn main() -> tauri::Result<()> {
             ipc::set_autostart,
             ipc::repair_storage,
             accounts::list_overview,
-            accounts::sync_accounts,
+            accounts::sync_account,
             accounts::set_monitoring_paused,
             accounts::connect_with_key,
             accounts::replace_key,

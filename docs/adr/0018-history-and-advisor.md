@@ -25,3 +25,9 @@ more than the data does.
   appear as a provider and a number, because a name can be an address. CSV texts cannot start a formula.
 
 **Consequences.** No new dependency and no new network access. The charts are drawn with HTML, with a table for each.
+
+**Update (2026-12-26).** The projection also uses the length of the limit. A period starts with nothing used, so its whole use
+counts, also what happened before the first value that Argos saw. For weekly and monthly limits the recent rate covers at
+least one day, so that a busy afternoon is not taken for the rate of a week. When a limit lasts, the answer says what
+would be left at the reset, at least. Times on screen are rounded to the half hour, and to the day when they are further
+than tomorrow.

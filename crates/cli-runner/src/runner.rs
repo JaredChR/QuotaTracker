@@ -74,7 +74,7 @@ pub enum RunError {
     Closed,
 }
 
-/// Runs one program at a time, because each start is slow and heavy.
+/// Runs one program at a time, unless [`Runner::at_once`] says otherwise, because each start is heavy.
 #[derive(Debug, Clone)]
 pub struct Runner {
     turn: Arc<Semaphore>,
@@ -91,6 +91,13 @@ impl Runner {
             work_dir,
             limits,
         }
+    }
+
+    /// Lets several programs run at once, for accounts that share nothing.
+    #[must_use]
+    pub fn at_once(mut self, programs: usize) -> Self {
+        self.turn = Arc::new(Semaphore::new(programs));
+        self
     }
 
     /// Runs a program with no input until it ends. Processes that it leaves behind are ended too.

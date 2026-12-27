@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use core_domain::{AccountId, Amount, WindowKey};
+use core_domain::{AccountId, Amount, WindowKey, WindowKind};
 use time::{Date, Duration, Month, UtcDateTime};
 
 /// The highest use of one limit in one day.
@@ -39,7 +39,10 @@ pub enum Projection {
     /// There are not enough recent values to say something.
     Unknown,
     /// It starts again before it is used up.
-    Lasts,
+    Lasts {
+        /// Percentage that is left then, at the fastest rate. `None` without a known reset.
+        left: Option<Amount>,
+    },
     /// It can be used up before it starts again.
     RunsOut {
         /// At the fastest rate.
@@ -60,11 +63,47 @@ const ROUNDING: i64 = 500_000;
 /// Use between two values that are further apart cannot be given to an hour.
 const HOUR_GAP: Duration = Duration::hours(1);
 
-/// Extends the use of the current period. It takes the rate of the whole period and the rate of its last
-/// third, so that the distance between both shows how uncertain the result is. `samples` are oldest first.
+/// The rate of a long limit covers at least a day, because nobody works at night.
+const DAY: Duration = Duration::days(1);
+
+/// When the period that ends at a moment began. `None` when the length of the limit is not known.
+fn period_start(kind: WindowKind, end: UtcDateTime) -> Option<UtcDateTime> {
+    let length = match kind {
+        WindowKind::Rolling { minutes } => Duration::minutes(minutes.into()),
+        WindowKind::Weekly => Duration::days(7),
+        WindowKind::Monthly => {
+            let (year, month) = match end.month() {
+                Month::January => (end.year() - 1, Month::December),
+                month => (end.year(), month.previous()),
+            };
+            Duration::days(month.length(year).into())
+        }
+        WindowKind::Other => return None,
+    };
+    end.checked_sub(length)
+}
+
+/// Extends the use of the current period. It takes the rate of the whole period and the rate of its last part, so
+/// that the distance between both shows how uncertain the result is. `samples` are oldest first.
+///
+/// A period starts with nothing used. When its start is known, the whole of it counts, also what was used before the
+/// first sample.
 #[must_use]
-pub fn project(samples: &[Sample], now: UtcDateTime) -> Projection {
-    let period = current_period(samples);
+pub fn project(samples: &[Sample], kind: WindowKind, now: UtcDateTime) -> Projection {
+    let (earlier, current) = split_period(samples);
+    let start = current
+        .first()
+        .zip(current.last().and_then(|s| s.resets_at))
+        .and_then(|(first, end)| period_start(kind, end).filter(|start| *start < first.from))
+        // It started again before its time, so the real start is not known.
+        .filter(|start| earlier.last().is_none_or(|s| s.to <= *start))
+        .map(|start| Sample {
+            from: start,
+            to: start,
+            used: Amount::ZERO,
+            resets_at: None,
+        });
+    let period: Vec<Sample> = start.into_iter().chain(current.iter().copied()).collect();
     let (Some(first), Some(last)) = (period.first(), period.last()) else {
         return Projection::Unknown;
     };
@@ -77,7 +116,13 @@ pub fn project(samples: &[Sample], now: UtcDateTime) -> Projection {
     {
         return Projection::Unknown;
     }
-    let recent_start = last.to - seen / 3;
+    let long = matches!(kind, WindowKind::Weekly | WindowKind::Monthly);
+    let part = if long && seen >= DAY * 2 {
+        DAY.max(seen / 3)
+    } else {
+        seen / 3
+    };
+    let recent_start = last.to - part;
     let recent = period
         .iter()
         .rev()
@@ -117,17 +162,27 @@ pub fn project(samples: &[Sample], now: UtcDateTime) -> Projection {
             from: from.max(now),
             to: slow.filter(in_time).and_then(moment).map(|to| to.max(now)),
         },
-        None => Projection::Lasts,
+        None => Projection::Lasts {
+            left: period_left.map(|rest| {
+                // The part of what is left now that is used until then.
+                let used = fast.map_or(0, |fast| {
+                    let part = i128::from(left) * i128::from(rest.whole_seconds())
+                        / i128::from(fast.whole_seconds().max(1));
+                    i64::try_from(part).unwrap_or(left)
+                });
+                Amount::from_micros((left - used).max(0)).unwrap_or(Amount::ZERO)
+            }),
+        },
     }
 }
 
-/// The samples since the limit last started again.
-fn current_period(samples: &[Sample]) -> &[Sample] {
+/// The samples before and since the limit last started again.
+fn split_period(samples: &[Sample]) -> (&[Sample], &[Sample]) {
     let start = samples
         .windows(2)
         .rposition(|pair| started_again(&pair[0], &pair[1]))
         .map_or(0, |index| index + 1);
-    &samples[start..]
+    samples.split_at(start)
 }
 
 fn started_again(before: &Sample, after: &Sample) -> bool {
@@ -212,6 +267,59 @@ mod tests {
         }
     }
 
+    fn project(samples: &[Sample], now: UtcDateTime) -> Projection {
+        super::project(samples, WindowKind::Other, now)
+    }
+
+    /// Whole points left at the reset.
+    fn lasts(projection: &Projection) -> Option<i64> {
+        match projection {
+            Projection::Lasts { left } => left.map(|left| left.micros() / 1_000_000),
+            other => panic!("it lasts: {other:?}"),
+        }
+    }
+
+    #[test]
+    fn the_use_before_the_first_sample_counts() {
+        // Seen for ten minutes, at the end of the fourth hour of five: 40 points in four hours.
+        let samples = [sample(230, 40, Some(300)), sample(240, 40, Some(300))];
+        assert_eq!(project(&samples, at(240)), Projection::Unknown);
+        let five_hours = WindowKind::Rolling { minutes: 300 };
+        let left = lasts(&super::project(&samples, five_hours, at(240))).unwrap();
+        assert!((44..=50).contains(&left), "{left}");
+        // The old period went on after the supposed start, so the start is not known.
+        let mut early = vec![sample(100, 90, Some(300))];
+        early.extend(samples);
+        assert_eq!(
+            super::project(&early, five_hours, at(240)),
+            Projection::Unknown
+        );
+    }
+
+    #[test]
+    fn a_busy_afternoon_is_not_the_rate_of_a_week() {
+        // Two points a day during three days, and four in the last three hours.
+        let day = 24 * 60;
+        let samples = [
+            sample(day, 2, Some(7 * day)),
+            sample(2 * day, 4, Some(7 * day)),
+            sample(3 * day - 180, 6, Some(7 * day)),
+            sample(3 * day, 10, Some(7 * day)),
+        ];
+        let left = lasts(&super::project(&samples, WindowKind::Weekly, at(3 * day))).unwrap();
+        assert!((60..=68).contains(&left), "{left}");
+    }
+
+    #[test]
+    fn a_month_has_its_own_length() {
+        let start = |text: &str| {
+            let end = UtcDateTime::new(parse_day(text).unwrap(), time::Time::MIDNIGHT);
+            period_start(WindowKind::Monthly, end).unwrap().date()
+        };
+        assert_eq!(start("2027-01-01"), parse_day("2026-12-01").unwrap());
+        assert_eq!(start("2024-03-01"), parse_day("2024-02-01").unwrap());
+    }
+
     fn steady(reset: Option<i64>) -> Vec<Sample> {
         // Ten points each half hour.
         (0..=4).map(|i| sample(i * 30, i * 10, reset)).collect()
@@ -230,7 +338,8 @@ mod tests {
 
     #[test]
     fn a_reset_in_between_changes_the_answer() {
-        assert_eq!(project(&steady(Some(250)), at(120)), Projection::Lasts);
+        let left = lasts(&project(&steady(Some(250)), at(120))).unwrap();
+        assert!((14..=17).contains(&left), "{left}");
         // Only the fast rate arrives before the reset.
         let result = project(&steady(Some(300)), at(120));
         assert!(matches!(result, Projection::RunsOut { to: None, .. }));
@@ -285,7 +394,7 @@ mod tests {
             sample(0, 40, Some(600)),
             sample(60, 40, Some(600)),
         ];
-        assert_eq!(project(&samples, at(60)), Projection::Lasts);
+        assert_eq!(lasts(&project(&samples, at(60))), Some(60));
     }
 
     #[test]

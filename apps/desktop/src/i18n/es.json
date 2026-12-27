@@ -177,13 +177,15 @@
   "sync": {
     "action": "Sincronizar",
     "all": "Sincronizar todo",
-    "running": "Sincronizando…",
-    "updated": "Todo al día",
-    "failed": "Algunas cuentas no se pudieron sincronizar",
+    "running": "Actualizando…",
+    "updated": "Listo, todo al día",
+    "failed": "Algunas cuentas no se pudieron actualizar",
     "rate_limited": "El proveedor pide esperar un poco",
-    "too_soon": "Acabas de sincronizar. Espera 30 segundos.",
     "skipped": "No se sincronizó nada",
-    "nothing": "No hay cuentas que sincronizar"
+    "nothing": "No hay cuentas que sincronizar",
+    "progress": "Actualizando, {{done}} de {{total}} listas",
+    "recent": "Ya tienes los datos más recientes",
+    "just_tried": "Lo acabamos de intentar. Prueba de nuevo en un momento."
   },
   "monitoring": {
     "paused": "La sincronización automática está en pausa.",
@@ -386,11 +388,6 @@
   "insights": {
     "limit": "Límite",
     "exhausted": "Agotado",
-    "projection": {
-      "lasts": "te alcanza hasta que se restablezca",
-      "maybe": "Podría agotarse a partir de {{from}}",
-      "runsOut": "Podría agotarse entre {{from}} y {{to}}"
-    },
     "percent": "{{percent}}%",
     "noHistory": "Todavía no hay historial.",
     "step": "Agrupar por",
@@ -427,7 +424,18 @@
     "highest": "Uso más alto",
     "peakHour": "Hora pico",
     "ofUse": "{{percent}} del uso",
-    "pace": "A este ritmo"
+    "pace": "A este ritmo",
+    "outlook": {
+      "lasts": "Te alcanza",
+      "left": "Te quedaría al menos un {{percent}}% cuando se restablezca.",
+      "tight": "Te alcanza, pero justo",
+      "tightNote": "Llegarías casi sin nada a cuando se restablezca.",
+      "maybe": "Podría no alcanzarte",
+      "maybeNote": "En el peor caso, se agotaría {{from}}.",
+      "runsOut": "No te alcanzaría",
+      "moment": "Se agotaría {{from}}, más o menos.",
+      "between": "Se agotaría entre {{from}} y {{to}}."
+    }
   },
   "status": {
     "available": "Todavía te queda",
@@ -444,5 +452,23 @@
     "before": "Mes anterior",
     "after": "Mes siguiente",
     "half": "AM/PM"
+  },
+  "filter": {
+    "title": "Filtros",
+    "limit": "Filtrar por límite",
+    "provider": "Filtrar por proveedor",
+    "status": "Filtrar por disponible",
+    "any": {
+      "limit": "Cualquier límite",
+      "provider": "Todos los proveedores",
+      "status": "Cualquier disponible"
+    },
+    "available": "Más del 25% libre",
+    "low": "25% libre o menos",
+    "exhausted": "Agotadas",
+    "unknown": "Sin datos",
+    "shown": "{{shown}} de {{total}} cuentas",
+    "clear": "Quitar filtros",
+    "nothing": "Ninguna cuenta coincide con estos filtros."
   }
 }

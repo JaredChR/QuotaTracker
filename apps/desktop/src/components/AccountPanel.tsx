@@ -200,7 +200,7 @@ function Readings({ account }: { account: AccountView }) {
         busy={busy}
         error={error}
         submit={t("manual.save")}
-        status={<Status text={saved ? t("settings.saved") : ""} good />}
+        status={<Status text={saved ? t("settings.saved") : ""} look="good" />}
         onSubmit={(values) => {
           setSaved(false);
           run(

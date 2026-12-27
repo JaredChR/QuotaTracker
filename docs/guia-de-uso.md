@@ -45,12 +45,16 @@ Argos solo ejecuta los programas oficiales, nunca ve tu sesión, y puedes pausar
   desconocido, nunca 0% ni 100%. El panel de la bandeja tiene las mismas filas, y un clic en una cuenta la abre.
 - Una fila no dice nada de la antigüedad cuando sus valores son recientes. "Sin actualizar desde hace" avisa de lo contrario. Si un límite ya se restableció y su valor nuevo no ha llegado, lo dice.
 
+- Las listas de arriba filtran las cuentas por límite, proveedor o disponible. Elige "Semanal" para ver ese límite en todas.
+- Mientras Argos sincroniza, gira un icono pequeño en cada cuenta que aún no ha respondido. Las demás ya están al día.
+
 ## Una cuenta
 
 Tiene tres partes:
 
 - **Límites**: lo que queda en cada uno y cuándo se restablece. Avisa si uno puede agotarse antes al ritmo actual.
 - **Historial**: el uso más alto, las veces que se agotó, tu hora pico y el uso por día, semana o mes.
+  "A este ritmo" dice si el límite te alcanza hasta que se restablezca. Es una estimación y necesita algo de uso para aparecer.
 - **Cuenta**: la suscripción que escribes, el nombre, la sincronización automática, de dónde sale el dato y cómo
   eliminarla.
 

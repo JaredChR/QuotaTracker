@@ -118,7 +118,8 @@ An adapter receives only its own `Account`.
 4. Create the process suspended, assign it to a Job Object with kill-on-close, then resume it. The whole tree
    ends with the execution, even if this app crashes.
 5. `CREATE_NO_WINDOW`; the working directory is an empty app-owned folder.
-6. Total deadline 45 s, not counting the wait for the turn; output capped at 1 MiB; one CLI at a time.
+6. Total deadline 45 s, not counting the wait for the turn; output capped at 1 MiB; one CLI at a time for each provider, and up to
+   three for Codex and Copilot, whose accounts have separate profiles.
 7. Pipes only; no pseudoconsole. Of the error output, only the first 64 KiB are kept, to tell the causes of a
    failure apart; they are never logged or shown. ANSI sequences can be removed before parsing.
 
@@ -151,7 +152,7 @@ for `codex` 0.175.0 (0.8 s), `copilot` 1.0.103 (2.4 s) and `agy` 1.6.1 (8.2 s), 
 
 | Area | Commands |
 |---|---|
-| Quotas | `list_overview`, `sync_accounts` (one or all), `set_monitoring_paused` |
+| Quotas | `list_overview`, `sync_account` (the page asks for each one), `set_monitoring_paused` |
 | Accounts | `connect_with_key`, `replace_key`, `connect_with_browser`, `connect_local`, `get_tool`, `accept_tool`, `sign_in_again`, `cancel_sign_in`, `add_manual_account`, `record_manual`, `update_account`, `delete_account` |
 | Alerts | `get_alert_settings`, `set_alert_settings`, `read_alerts`, `dismiss_alerts` |
 | Open account, data | `list_limits`, `limit_history`, `list_plans`, `set_subscription`, `export_history` |

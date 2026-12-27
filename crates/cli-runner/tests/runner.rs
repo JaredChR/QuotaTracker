@@ -227,6 +227,19 @@ async fn programs_run_one_at_a_time_and_waiting_does_not_spend_the_deadline() {
 }
 
 #[tokio::test]
+async fn programs_that_share_nothing_run_at_once() {
+    let mut f = fixture(Duration::from_secs(20));
+    f.runner = f.runner.at_once(2);
+    let talk = || f.runner.open(f.command(&["echo"]));
+    // Both are open at the same time, which one turn would never allow.
+    let (mut one, mut two) = tokio::try_join!(talk(), talk()).unwrap();
+    for session in [&mut one, &mut two] {
+        session.send_line("a").await.unwrap();
+        assert_eq!(session.read_line().await.unwrap(), b"echo a");
+    }
+}
+
+#[tokio::test]
 async fn long_error_output_neither_blocks_nor_grows() {
     let f = fixture(Duration::from_secs(20));
     let output = f.run(&["error-flood"]).await.unwrap();

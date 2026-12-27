@@ -114,7 +114,7 @@ function Plan({
                 ? ""
                 : t(message === "saved" ? "settings.saved" : "plan.removed")
             }
-            good
+            look="good"
           />
           <Button
             onClick={() => {

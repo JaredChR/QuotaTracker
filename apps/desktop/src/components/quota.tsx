@@ -14,11 +14,12 @@ import { useTranslation } from "react-i18next";
 import type { AccountView } from "../generated/AccountView";
 import type { FreshnessView } from "../generated/FreshnessView";
 import type { LimitView } from "../generated/LimitView";
+import type { ProjectionView } from "../generated/ProjectionView";
 import type { QuotaView } from "../generated/QuotaView";
 import type { SourceView } from "../generated/SourceView";
 import type { WindowName } from "../generated/WindowName";
-import { type Level, decidingWindow, levelOf, problemOf, providerName } from "../model";
-import { formatDuration, formatMoment } from "../time";
+import { type Level, levelOf, problemOf, providerName } from "../model";
+import { formatDuration, formatEstimate, formatEstimates, formatMoment } from "../time";
 import { ProviderLogo } from "./ProviderLogo";
 import { CARD } from "./ui";
 
@@ -284,35 +285,70 @@ export function RowNotes({ account, now }: { account: AccountView; now: number }
 }
 
 /** The limit that stops an account first, the models it is about, and whether some other limit is unknown. */
-export function DecidingLimit({ account }: { account: AccountView }) {
+export function DecidingLimit({
+  quota,
+  incomplete,
+}: {
+  quota: QuotaView | undefined;
+  incomplete: boolean;
+}) {
   const { t } = useTranslation();
   const nameOf = useWindowName();
-  const quota = decidingWindow(account);
   if (quota === undefined) return null;
   return (
     <span className="flex flex-wrap items-baseline gap-x-2 text-sm leading-snug">
       <span className="font-medium">{nameOf(quota.name)}</span>
       {quota.group !== null && <span className="text-xs text-muted">{quota.group}</span>}
-      {account.summary.incomplete && (
-        <span className="text-xs text-muted">{t("list.incomplete")}</span>
-      )}
+      {incomplete && <span className="text-xs text-muted">{t("list.incomplete")}</span>}
     </span>
   );
 }
 
+interface Outlook {
+  /** The answer in a few words. */
+  title: string;
+  note: string | undefined;
+  /** It may not last. */
+  warn: boolean;
+}
+
 /** Whether a limit lasts until its reset, if the use of now goes on. `undefined` when nobody can say. */
-export function useOutlook(
-  now: number,
-): (projection: LimitView["projection"]) => string | undefined {
+export function useOutlook(now: number): (projection: ProjectionView) => Outlook | undefined {
   const { t, i18n } = useTranslation();
-  const moment = (at: number) => formatMoment(at, now, i18n.language);
   return (projection) => {
     if (projection.kind === "unknown") return undefined;
-    if (projection.kind === "lasts") return t("insights.projection.lasts");
-    const from = moment(projection.from);
-    return projection.to === null
-      ? t("insights.projection.maybe", { from })
-      : t("insights.projection.runsOut", { from, to: moment(projection.to) });
+    if (projection.kind === "lasts") {
+      const { left } = projection;
+      const tight = left !== null && left < 10;
+      return {
+        title: t(tight ? "insights.outlook.tight" : "insights.outlook.lasts"),
+        note:
+          left === null
+            ? undefined
+            : tight
+              ? t("insights.outlook.tightNote")
+              : // Rounded down, so that it never promises more.
+                t("insights.outlook.left", { percent: Math.floor(left / 5) * 5 }),
+        warn: false,
+      };
+    }
+    if (projection.to === null) {
+      const from = formatEstimate(projection.from, now, i18n.language);
+      return {
+        title: t("insights.outlook.maybe"),
+        note: t("insights.outlook.maybeNote", { from }),
+        warn: true,
+      };
+    }
+    const [from, to] = formatEstimates(projection.from, projection.to, now, i18n.language);
+    return {
+      title: t("insights.outlook.runsOut"),
+      note:
+        from === to
+          ? t("insights.outlook.moment", { from })
+          : t("insights.outlook.between", { from, to }),
+      warn: true,
+    };
   };
 }
 
@@ -335,7 +371,8 @@ export function AccountLimits({
   return (
     <ul className={CARD}>
       {account.windows.map((quota) => {
-        const projection = limits.find(({ window }) => window === quota.id)?.projection;
+        const known = limits.find(({ window }) => window === quota.id);
+        const outlook = known && quota.left !== 0 ? outlookOf(known.projection) : undefined;
         return (
           <li key={quota.id} className="flex flex-col gap-2 px-4 py-3.5">
             <div className="flex items-baseline justify-between gap-4">
@@ -344,10 +381,12 @@ export function AccountLimits({
             </div>
             <QuotaBar left={quota.left} />
             <LimitReset quota={quota} now={now} />
-            {projection?.kind === "runs_out" && quota.left !== 0 && (
+            {outlook?.warn === true && (
               <p className="flex items-start gap-1.5 text-xs text-warn">
                 <TrendingDown aria-hidden="true" size={14} className="mt-0.5 shrink-0" />
-                {outlookOf(projection)}
+                <span>
+                  <span className="font-semibold">{outlook.title}.</span> {outlook.note}
+                </span>
               </p>
             )}
           </li>

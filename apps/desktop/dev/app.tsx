@@ -76,7 +76,9 @@ const limits: LimitView[] = accounts.slice(0, 5).flatMap(({ id: account, windows
     peak: left === null ? null : 100 - left / 2,
     exhausted: i,
     projection:
-      i === 1 ? { kind: "runs_out", from: now + DAY / 4, to: now + DAY / 2 } : { kind: "lasts" },
+      i === 1
+        ? { kind: "runs_out", from: now + DAY / 4, to: now + DAY / 2 }
+        : { kind: "lasts", left: i === 0 ? 38 : 4 },
   })),
 );
 const history: HistoryView = {
@@ -130,11 +132,24 @@ const answers: Record<string, unknown> = {
   get_autostart: true,
   get_updates: { automatic: true, available: null, checkedAt: now - 3_600_000 },
   get_tool: { path: "C:/tools/official.exe", before: null },
-  sync_accounts: query.has("offline") ? ["failed"] : ["updated"],
 };
 
 mockWindows("main");
-mockIPC((command) => answers[command] ?? null, { shouldMockEvents: true });
+// Each account takes a different time, as the real ones do.
+const syncAccount = (account: string) =>
+  new Promise((resolve) => {
+    const end = () => {
+      resolve(query.has("offline") ? "failed" : query.has("soon") ? "too_soon" : "updated");
+    };
+    setTimeout(end, 600 + 700 * accounts.findIndex((a) => a.id === account));
+  });
+mockIPC(
+  (command, args) =>
+    command === "sync_account" && args !== undefined && "id" in args
+      ? syncAccount(String(args.id))
+      : (answers[command] ?? null),
+  { shouldMockEvents: true },
+);
 await initI18n(
   query.get("lang") === "en" ? "en" : "es",
   query.has("hours") ? query.get("hours") === "24" : null,

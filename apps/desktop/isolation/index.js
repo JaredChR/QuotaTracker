@@ -4,7 +4,7 @@ const ALLOWED = new Set([
   "get_preferences",
   "set_preferences",
   "list_overview",
-  "sync_accounts",
+  "sync_account",
   "set_monitoring_paused",
   "connect_with_key",
   "replace_key",

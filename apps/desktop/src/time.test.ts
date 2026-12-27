@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
-import { formatClock, formatDuration, formatMoment, uses24Hours } from "./time";
+import { formatClock, formatDuration, formatEstimates, formatMoment, uses24Hours } from "./time";
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -54,5 +54,18 @@ describe("the clock", () => {
     expect(evening("en-u-hc-h23")).toBe("20:05");
     expect(formatClock(0, "en-u-hc-h23")).toBe("00:00");
     expect(formatClock(0, "en", true)).toMatch(/^12\sAM$/);
+  });
+});
+
+describe("an estimate", () => {
+  it("is never more exact than it can be", () => {
+    // Here, because the tests above change the time zone.
+    const now = new Date(2026, 11, 21, 12, 0).getTime();
+    const range = (from: number, to: number) =>
+      formatEstimates(now + from * HOUR, now + to * HOUR, now, "es");
+    expect(range(2.9, 5.1)).toEqual(["hoy 15:00", "17:00"]);
+    expect(range(11, 13)).toEqual(["hoy 23:00", "mañana 1:00"]);
+    expect(range(50, 55)).toEqual(["miércoles", "miércoles"]);
+    expect(range(50, 20 * 24)).toEqual(["miércoles", "10 de enero"]);
   });
 });

@@ -2,10 +2,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { providerName } from "./model";
+import type { AccountView } from "./generated/AccountView";
 import type { CommandError } from "./generated/CommandError";
 import type { Overview } from "./generated/Overview";
 import type { SyncResult } from "./generated/SyncResult";
-import { listOverview, onOverviewChanged, syncAccounts } from "./ipc";
+import { listOverview, onOverviewChanged, syncAccount } from "./ipc";
 
 /**
  * The accounts as the core sees them. It reads them again after each change and each minute, because values
@@ -41,52 +42,62 @@ export function useOverview(now: number): { overview: Overview | undefined; fail
   return { overview: state.overview, failed: state.failed };
 }
 
-/** Starts syncs and says in one sentence how they ended. */
-export function useSync(): {
-  syncing: boolean;
-  message: string;
-  /** The message says that everything is up to date. */
-  good: boolean;
-  /** The sync goes on. Any other message is soon out of date, and the rows keep every problem. */
-  stays: boolean;
+/** How a sync ended for the user. The core refuses one that comes right after another. */
+type Ending = Exclude<SyncResult, "too_soon"> | "recent" | "just_tried";
+
+/** Starts syncs, tells which accounts are still at it, and says in one sentence how they ended. */
+export function useSync(accounts: AccountView[]): {
+  /** The accounts that have not answered yet. */
+  syncing: ReadonlySet<string>;
+  /** What the foot of the page says. A sync that goes on stays, and the rows keep every problem. */
+  status: { text: string; stays: boolean; look?: "busy" | "good" | "bad" };
+  /** Without `id`, every account that has something to sync. */
   sync: (id?: string) => void;
 } {
   const { t } = useTranslation();
-  const [syncing, setSyncing] = useState(false);
-  const [result, setResult] = useState<ReturnType<typeof worst> | "running">();
-  const sync = useCallback(
-    (id?: string) => {
-      if (syncing) return;
-      setSyncing(true);
-      setResult("running");
-      syncAccounts(id ?? null)
-        .then(
-          (results) => {
-            setResult(worst(results));
-          },
-          () => {
-            setResult("failed");
-          },
-        )
-        .finally(() => {
-          setSyncing(false);
+  const [batch, setBatch] = useState<{ waiting: string[]; ended: Ending[] }>();
+  const { waiting = [], ended = [] } = batch ?? {};
+  const running = waiting.length > 0;
+  const sync = (id?: string) => {
+    if (running) return;
+    const chosen = accounts.filter((account) =>
+      id === undefined ? !account.manual && !account.paused : account.id === id,
+    );
+    setBatch({ waiting: chosen.map((account) => account.id), ended: [] });
+    for (const account of chosen)
+      void syncAccount(account.id)
+        .catch((): SyncResult => "failed")
+        .then((result) => {
+          // The values are only recent when the last attempt worked.
+          const early = account.error === null ? "recent" : "just_tried";
+          const ending = result === "too_soon" ? early : result;
+          setBatch((now) => ({
+            waiting: (now?.waiting ?? []).filter((other) => other !== account.id),
+            ended: [...(now?.ended ?? []), ending],
+          }));
         });
-    },
-    [syncing],
-  );
-  const message = result === undefined ? "" : t(`sync.${result}`);
+  };
+  const syncing = new Set(waiting);
+  if (batch === undefined) return { syncing, status: { text: "", stays: false }, sync };
+  if (running) {
+    const total = waiting.length + ended.length;
+    const text =
+      total === 1 ? t("sync.running") : t("sync.progress", { done: ended.length, total });
+    return { syncing, status: { text, stays: true, look: "busy" }, sync };
+  }
+  const result = worst(ended);
+  const good = result === "updated" || result === "recent";
+  const look = good ? "good" : result === "skipped" || result === "nothing" ? undefined : "bad";
   return {
     syncing,
-    message,
-    good: result === "updated",
-    stays: result === "running",
+    status: { text: t(`sync.${result}`), stays: false, ...(look && { look }) },
     sync,
   };
 }
 
 /** What the user most needs to know about several results. */
-export function worst(results: SyncResult[]): SyncResult | "nothing" {
-  const order: SyncResult[] = ["failed", "rate_limited", "updated", "too_soon", "skipped"];
+export function worst(results: Ending[]): Ending | "nothing" {
+  const order: Ending[] = ["failed", "rate_limited", "just_tried", "updated", "recent", "skipped"];
   return order.find((result) => results.includes(result)) ?? "nothing";
 }
 

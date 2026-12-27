@@ -24,8 +24,8 @@ export function Popover() {
   const { t } = useTranslation();
   const now = useNow();
   const { overview, failed } = useOverview(now);
-  const { syncing, message, good, stays, sync } = useSync();
   const accounts = overview?.accounts ?? [];
+  const { syncing, status, sync } = useSync(accounts);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -48,12 +48,16 @@ export function Popover() {
           <Button
             look="plain"
             className="-mr-3"
-            disabled={syncing}
+            disabled={syncing.size > 0}
             onClick={() => {
               sync();
             }}
           >
-            <RefreshCw aria-hidden="true" size={14} />
+            <RefreshCw
+              aria-hidden="true"
+              size={14}
+              className={syncing.size > 0 ? "motion-safe:animate-spin" : ""}
+            />
             {t("sync.action")}
           </Button>
         )}
@@ -82,9 +86,9 @@ export function Popover() {
       </main>
       <div className="border-t border-line px-3.5 py-2 has-[span:empty]:hidden">
         <Status
-          text={message || (overview?.paused === true ? t("monitoring.paused") : "")}
-          good={good}
-          stays={message === "" || stays}
+          {...(status.text === "" && overview?.paused === true
+            ? { text: t("monitoring.paused"), stays: true }
+            : status)}
         />
       </div>
       <footer className="flex min-h-13 items-center justify-between border-t border-line bg-side px-3.5">
@@ -127,7 +131,7 @@ function Line({ account, now }: { account: AccountView; now: number }) {
       {quota !== undefined && (
         <div className="flex flex-wrap items-baseline justify-between gap-x-3 text-xs text-muted">
           <span className="text-text">
-            <DecidingLimit account={account} />
+            <DecidingLimit quota={quota} incomplete={account.summary.incomplete} />
           </span>
           <ResetCell quota={quota} now={now} />
         </div>

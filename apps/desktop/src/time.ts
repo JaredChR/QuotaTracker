@@ -45,6 +45,31 @@ export function formatMoment(at: number, now: number, locale: string, short = fa
   return short && !near ? day : `${day} ${time}`;
 }
 
+/** A moment that is only an estimate: to the half hour when it is near, and otherwise only its day. */
+export function formatEstimate(at: number, now: number, locale: string): string {
+  const half = 30 * MINUTE;
+  const near = Math.round(at / half) * half;
+  const days = daysUntil(near, now);
+  if (days <= 1) return formatMoment(near, now, locale);
+  const day: Intl.DateTimeFormatOptions =
+    days < 7 ? { weekday: "long" } : { day: "numeric", month: "long" };
+  return new Intl.DateTimeFormat(locale, day).format(near);
+}
+
+/** Two estimates in order. The second one does not repeat the day. */
+export function formatEstimates(
+  from: number,
+  to: number,
+  now: number,
+  locale: string,
+): [string, string] {
+  const [first, last] = [from, to].map((at) => formatEstimate(at, now, locale));
+  const day = daysUntil(from, now);
+  if (first === undefined || last === undefined) return ["", ""];
+  if (first === last || day > 1 || daysUntil(to, now) !== day) return [first, last];
+  return [first, last.replace(`${nearDay(day, locale)} `, "")];
+}
+
 /** Whether hours go from 0 to 23. */
 export const uses24Hours = (locale: string): boolean =>
   new Intl.DateTimeFormat(locale, { hour: "numeric" }).resolvedOptions().hourCycle === "h23";

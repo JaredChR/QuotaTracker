@@ -1,3 +1,4 @@
+import { CircleCheck, TrendingDown } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -130,6 +131,7 @@ function Use({ limit, history, now }: { limit: LimitView; history: HistoryView; 
   // A round number above the highest column, so that the axis can be read.
   const ceiling = Math.max(10, Math.ceil(top / 10) * 10);
   const outlook = outlookOf(limit.projection);
+  const OutlookIcon = outlook?.warn === true ? TrendingDown : CircleCheck;
   return (
     <>
       <div className={CARD}>
@@ -155,12 +157,18 @@ function Use({ limit, history, now }: { limit: LimitView; history: HistoryView; 
           />
         </dl>
         {outlook !== undefined && (
-          <p className="flex flex-wrap justify-between gap-x-3 px-3.5 py-2.5">
-            <span className="text-muted">{t("insights.pace")}</span>
-            <span className={limit.projection.kind === "runs_out" ? "text-warn" : ""}>
-              {outlook}
-            </span>
-          </p>
+          <div className="flex items-start gap-2.5 px-3.5 py-3">
+            <OutlookIcon
+              aria-hidden="true"
+              size={17}
+              className={`mt-0.5 shrink-0 ${outlook.warn ? "text-warn" : "text-ok"}`}
+            />
+            <div className="min-w-0">
+              <p className="text-xs text-muted">{t("insights.pace")}</p>
+              <p className="font-semibold">{outlook.title}</p>
+              {outlook.note !== undefined && <p className="text-muted">{outlook.note}</p>}
+            </div>
+          </div>
         )}
       </div>
       <Columns

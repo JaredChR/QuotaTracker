@@ -1,8 +1,8 @@
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, RefreshCw } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import type { AccountView } from "../generated/AccountView";
-import { byProvider, decidingWindow, statusOf } from "../model";
+import { ALL, byProvider, shownLimit, statusOf } from "../model";
 import { ProviderLogo } from "./ProviderLogo";
 import { DecidingLimit, QuotaBar, QuotaText, ResetCell, RowNotes, useProviderName } from "./quota";
 import { WHOLE_ROW } from "./ui";
@@ -12,6 +12,10 @@ interface Props {
   now: number;
   /** The account that is open next to the list. */
   selected?: string | undefined;
+  /** The kind of limit to show, instead of the one that stops each account first. */
+  limit?: string;
+  /** The accounts that are syncing now. */
+  syncing?: ReadonlySet<string>;
   onOpen: (id: string) => void;
 }
 
@@ -23,7 +27,7 @@ const LIMIT =
   "grid min-w-0 grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1.5 @3xl:grid-cols-[7.5rem_minmax(0,1fr)] @3xl:gap-x-5";
 
 /** One row for each account, with the limit that stops it first. The other limits are one click away. */
-export function AccountList({ accounts, now, selected, onOpen }: Props) {
+export function AccountList({ accounts, now, selected, limit = ALL, syncing, onOpen }: Props) {
   const { t } = useTranslation();
   return (
     <div className="@container -mx-5">
@@ -46,6 +50,8 @@ export function AccountList({ accounts, now, selected, onOpen }: Props) {
             account={account}
             now={now}
             selected={account.id === selected}
+            limit={limit}
+            syncing={syncing?.has(account.id) === true}
             onOpen={onOpen}
           />
         ))}
@@ -58,17 +64,20 @@ function Row({
   account,
   now,
   selected,
+  limit,
+  syncing,
   onOpen,
 }: {
   account: AccountView;
   now: number;
   selected: boolean;
+  limit: string;
+  syncing: boolean;
   onOpen: (id: string) => void;
 }) {
   const { t } = useTranslation();
   const providerOf = useProviderName();
-  const { summary } = account;
-  const quota = decidingWindow(account);
+  const { quota, left, incomplete } = shownLimit(account, limit);
   return (
     <li
       className={`relative ${GRID} items-center border-b border-line py-3.5 focus-within:bg-card hover:bg-card ${selected ? "bg-card" : ""}`}
@@ -80,7 +89,7 @@ function Row({
         <div className="flex min-w-0 flex-col gap-0.5">
           <button
             type="button"
-            title={t(`status.${statusOf(summary.left)}`)}
+            title={t(`status.${statusOf(left)}`)}
             data-account={account.id}
             aria-current={selected ? "true" : undefined}
             className={`line-clamp-2 text-left text-name leading-snug font-semibold break-words ${WHOLE_ROW}`}
@@ -90,17 +99,22 @@ function Row({
           >
             {account.alias}
           </button>
-          <span className="text-xs text-muted">{providerOf(account.provider)}</span>
+          <span className="flex items-center gap-1.5 text-xs text-muted">
+            {providerOf(account.provider)}
+            {syncing && (
+              <RefreshCw aria-hidden="true" size={12} className="motion-safe:animate-spin" />
+            )}
+          </span>
           <RowNotes account={account} now={now} />
         </div>
       </div>
       <div className={LIMIT}>
         <div className="min-w-0 self-center @3xl:row-span-2">
-          <DecidingLimit account={account} />
+          <DecidingLimit quota={quota} incomplete={incomplete} />
         </div>
-        <QuotaText left={summary.left} large />
+        <QuotaText left={left} large />
         <div className="col-span-2 @3xl:col-span-1 @3xl:col-start-2">
-          <QuotaBar left={summary.left} />
+          <QuotaBar left={left} />
         </div>
       </div>
       <div className="col-start-2 mt-1 text-xs @3xl:col-start-3 @3xl:mt-0 @3xl:text-sm">

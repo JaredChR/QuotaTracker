@@ -62,7 +62,10 @@ pub(crate) struct LimitView {
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub(crate) enum ProjectionView {
     Unknown,
-    Lasts,
+    Lasts {
+        /// Percentage left at the reset, at least. `null` without a known reset.
+        left: Option<f64>,
+    },
     RunsOut {
         #[cfg_attr(test, ts(type = "number"))]
         from: i64,
@@ -174,7 +177,9 @@ impl From<Projection> for ProjectionView {
     fn from(projection: Projection) -> Self {
         match projection {
             Projection::Unknown => Self::Unknown,
-            Projection::Lasts => Self::Lasts,
+            Projection::Lasts { left } => Self::Lasts {
+                left: left.map(percent),
+            },
             Projection::RunsOut { from, to } => Self::RunsOut {
                 from: milliseconds(from),
                 to: to.map(milliseconds),
@@ -275,7 +280,12 @@ where
             group: group(&m),
             peak: own().filter_map(|d| d.used).max().map(percent),
             exhausted: own().map(|d| d.exhausted).sum(),
-            projection: project(&recent_samples(database, &m, now).await?, now).into(),
+            projection: project(
+                &recent_samples(database, &m, now).await?,
+                m.window().kind,
+                now,
+            )
+            .into(),
         });
     }
     Ok(views)
