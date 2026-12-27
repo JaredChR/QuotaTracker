@@ -16,17 +16,24 @@ export function pickLocale(preferred: readonly string[]): Locale {
   return "en";
 }
 
-export async function initI18n(locale: Locale): Promise<void> {
+/**
+ * The language for texts and formats. The choice of hours goes in the tag, as in `es-u-hc-h12`, so every date of
+ * the app follows it. Without a choice, the language decides.
+ */
+const tagOf = (locale: Locale, hours24: boolean | null) =>
+  hours24 === null ? locale : `${locale}-u-hc-${hours24 ? "h23" : "h12"}`;
+
+export async function initI18n(locale: Locale, hours24: boolean | null = null): Promise<void> {
   document.documentElement.lang = locale;
   await i18next.use(initReactI18next).init({
     resources,
-    lng: locale,
+    lng: tagOf(locale, hours24),
     fallbackLng: false,
     interpolation: { escapeValue: false },
   });
 }
 
-export async function changeLocale(locale: Locale): Promise<void> {
+export async function changeLocale(locale: Locale, hours24: boolean | null): Promise<void> {
   document.documentElement.lang = locale;
-  await i18next.changeLanguage(locale);
+  await i18next.changeLanguage(tagOf(locale, hours24));
 }

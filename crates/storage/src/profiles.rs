@@ -38,9 +38,23 @@ impl ProfileStore for ProfileDirectories {
         // A link here would send the deletion to a directory of someone else. Links further inside are
         // safe: the standard library deletes the link and not its target.
         if is_plain_directory(&self.root)? && is_plain_directory(&path)? {
-            fs::remove_dir_all(path)?;
+            remove_all(&path)?;
         }
         Ok(())
+    }
+}
+
+/// Windows keeps the files of a program for a moment after it ends.
+fn remove_all(path: &Path) -> io::Result<()> {
+    let mut tries = 0;
+    loop {
+        match fs::remove_dir_all(path) {
+            Err(error) if tries < 20 && error.kind() != io::ErrorKind::NotFound => {
+                tries += 1;
+                std::thread::sleep(std::time::Duration::from_millis(100));
+            }
+            result => return result,
+        }
     }
 }
 

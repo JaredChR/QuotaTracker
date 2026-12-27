@@ -4,6 +4,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-26
+
 ### Added
 - Provider feasibility study, design documents and decision records.
 - Project skeleton: Rust workspace, Tauri shell with isolation and strict CSP, React frontend in English and
@@ -14,14 +16,41 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - Sync engine with limits for every provider, and a runner that starts official CLIs in a restricted environment and
   never leaves a process behind.
 - OpenCode Go: reads the 5-hour, weekly and monthly limits of each account.
-- Tray icon with a small panel, main window with a console look, dark and light themes, and a choice of theme and
+- Tray icon with a small panel, main window, dark and light themes, and a choice of theme and
   language.
-- Overview that shows which account to use now and which limit resets next. Accounts can be added, renamed, paused,
-  synced and deleted, also with the keyboard only.
+- Two pages, Quotas and Settings. Quotas has a row for each account, always in the same order, with the limit that stops it
+  first and its reset. The tray panel has the same rows, and opens the account that is clicked.
+- An account opens next to the list, in three views: limits, history, and account with its subscription and connection.
+- Accounts can be added in a dialog of two steps, renamed, paused, synced and deleted, also with the keyboard only.
 - Manual accounts for Gemini on the web and any other provider, with the age of each value.
-- Command palette, optional start with Windows, and repair of damaged local data.
+- Codex: reads the 5-hour and weekly limits through the official CLI, with a separate session for each account.
+- Claude: reads the 5-hour and weekly limits with the `/usage` command of Claude Code, with the session that already
+  exists. It works however Claude is used, and changes no settings.
+- Antigravity: reads the limit of each group of models through the official CLI, with the session that already exists.
+- GitHub Copilot: reads the monthly credits through the official CLI, with a separate profile for each account.
+- Alerts when 50, 25 or 10% of a limit is left and when it is used up, when a limit that was almost used up starts again, when a session ends and when
+  an account keeps failing. They appear in a bell on the top bar and as grouped Windows notifications, with quiet hours.
+  They can be marked as seen, one or all, without clearing them.
+- A 12 or 24-hour clock.
+- Filters by limit, provider and what is left.
+- Accounts of one provider sync at once, and each one shows its new values as soon as it answers.
+- Larger text, percentages, bars and buttons. Our own lists, check boxes, switches, calendar and hours.
+- Windows installer for the current user, with the licences of every library. If the user deletes the data,
+  uninstalling closes every session.
+- Each account shows the official program that Argos runs, and warns when it changes.
+- History of each account: highest use by day, week and month, peak hours, times used up and an estimate with its range.
+  Settings adds up the spending by currency and exports to CSV and JSON without account names.
+- An account can be deleted even when its provider session cannot be closed.
+- A search for accounts and actions, where the shortcuts also work, optional start with Windows, and repair of damaged local data.
+- One bar with the pages and our own window buttons, and our own lists, switches and scroll bars, in neutral greys.
+- Optional updates: a daily check that the user accepts first, and installation after a click with a mandatory signature.
 
 ### Fixed
 - Credentials that Windows brought back after their account was deleted are removed at the next start.
+- An official program that is slow or locked for a moment, for example when Windows starts, is tried again alone.
+- GitHub Copilot is found when `winget` could not make a link to it.
+- Deleting the data when uninstalling also deletes the keys if the database is damaged.
+- An interrupted backup is never offered, and a wrong waiting time of a provider never stops an account for over a day.
+- A sign-in can be cancelled from its first moment.
 - A credential deleted while another one was written could come back.
 - A backup can be restored while another program has the damaged file open for a moment.

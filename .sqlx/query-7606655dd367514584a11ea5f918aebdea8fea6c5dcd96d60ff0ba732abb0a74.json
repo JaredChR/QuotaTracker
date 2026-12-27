@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO alert_event (account_id, window_id, kind, dedup_key, raised_at, seen_at, cycle_ends_at)\n                 VALUES (?1, (SELECT id FROM quota_window WHERE account_id = ?1 AND window_key = ?2), ?3, ?4, ?5, ?6, ?7)\n                 ON CONFLICT (dedup_key) DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 7
+    },
+    "nullable": []
+  },
+  "hash": "7606655dd367514584a11ea5f918aebdea8fea6c5dcd96d60ff0ba732abb0a74"
+}

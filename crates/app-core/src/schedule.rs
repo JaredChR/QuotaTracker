@@ -9,6 +9,8 @@ const MIN_INTERVAL: Duration = Duration::minutes(5);
 const AFTER_RESET: Duration = Duration::minutes(1);
 const FIRST_RETRY: Duration = Duration::minutes(1);
 const LONGEST_RETRY: Duration = Duration::minutes(60);
+/// A provider cannot stop an account for longer than this, for example by mistake.
+const LONGEST_ASKED: Duration = Duration::DAY;
 /// From this number of failures on, the account is tried rarely.
 const BREAKER_FAILURES: u32 = 5;
 const BREAKER_PAUSE: Duration = Duration::minutes(30);
@@ -22,15 +24,13 @@ pub enum Transport {
     Http,
     /// An official CLI, slow to start.
     Cli,
-    /// The provider's tool brings the data. Nothing is scheduled.
-    Push,
 }
 
 impl Transport {
     const fn default_interval(self) -> Duration {
         match self {
             Self::Http => Duration::minutes(5),
-            Self::Cli | Self::Push => Duration::minutes(15),
+            Self::Cli => Duration::minutes(15),
         }
     }
 }
@@ -45,9 +45,6 @@ pub fn next_after_success(
     measurements: &[QuotaMeasurement],
     random: f64,
 ) -> Option<UtcDateTime> {
-    if transport == Transport::Push {
-        return None;
-    }
     let default = transport.default_interval();
     let interval = chosen.map_or(default, |c| c.max(default)).max(MIN_INTERVAL);
     let regular = now.saturating_add(interval * (0.9 + 0.2 * random));
@@ -75,9 +72,10 @@ pub fn next_after_failure(
         UnexpectedFormat, Upstream,
     };
     let wait = match error {
-        AuthExpired | NotEntitled | CliMissing | CliOutdated => return None,
-        // The answer will not change soon, and insisting could look like abuse.
-        UnexpectedFormat => BREAKER_PAUSE,
+        AuthExpired | NotEntitled => return None,
+        // The answer will not change soon, and insisting could look like abuse. A program can also be missing for a
+        // moment, while it is updated, or be too slow when Windows starts.
+        UnexpectedFormat | CliMissing | CliOutdated => BREAKER_PAUSE,
         RateLimited | Timeout | Offline | Upstream | Internal => {
             let exponent = failures.saturating_sub(1).min(10);
             let longest = (FIRST_RETRY * 2_i32.pow(exponent)).min(LONGEST_RETRY);
@@ -90,7 +88,7 @@ pub fn next_after_failure(
             }
         }
     };
-    Some(now.saturating_add(retry_after.map_or(wait, |asked| asked.max(wait))))
+    Some(now.saturating_add(retry_after.map_or(wait, |asked| asked.min(LONGEST_ASKED).max(wait))))
 }
 
 /// Whether a scheduled sync should start now.
@@ -100,7 +98,8 @@ pub fn is_due(status: &SyncStatus, now: UtcDateTime) -> bool {
         return true;
     };
     let Some(next) = status.next_attempt_at else {
-        return false;
+        // Every success has a next time, except those of old versions for an account that is now read alone.
+        return status.error.is_none();
     };
     // After the clock moves back, the stored times are in a future that may take long to arrive.
     next <= now || last > now.saturating_add(CLOCK_TOLERANCE)
@@ -158,10 +157,6 @@ mod tests {
             next(Transport::Http, Some(Duration::minutes(60)), 0.5),
             60.0,
         );
-        assert_eq!(
-            next_after_success(NOW, Transport::Push, None, &[], 0.5),
-            None
-        );
     }
 
     #[test]
@@ -211,18 +206,20 @@ mod tests {
         assert_eq!(wait(Duration::hours(3)), 180);
         assert_eq!(wait(Duration::ZERO), 1);
         assert_eq!(wait(-Duration::HOUR), 1);
-        // An absurd value must not panic.
-        assert!(
-            next_after_failure(NOW, SyncErrorKind::RateLimited, 1, Some(Duration::MAX), 1.0)
-                .is_some()
-        );
+        // An absurd value must not panic or stop the account for years.
+        assert_eq!(wait(Duration::MAX), 24 * 60);
     }
 
     #[test]
     fn some_errors_wait_for_the_user() {
         use SyncErrorKind::{AuthExpired, CliMissing, CliOutdated, NotEntitled};
-        for error in [AuthExpired, CliMissing, CliOutdated, NotEntitled] {
+        for error in [AuthExpired, NotEntitled] {
             assert_eq!(next_after_failure(NOW, error, 1, None, 0.5), None);
+        }
+        // A program that is being updated comes back alone.
+        for error in [CliMissing, CliOutdated] {
+            let next = next_after_failure(NOW, error, 1, None, 0.5);
+            assert!((minutes(next) - 30.0).abs() < 0.001);
         }
     }
 
@@ -236,7 +233,13 @@ mod tests {
         assert!(is_due(&SyncStatus::default(), NOW));
         assert!(is_due(&status(-15, Some(0)), NOW));
         assert!(!is_due(&status(-1, Some(1)), NOW));
-        assert!(!is_due(&status(-60, None), NOW));
+        // Old versions left this after a success, and only the user can fix the second one.
+        assert!(is_due(&status(-60, None), NOW));
+        let failed = SyncStatus {
+            error: Some(SyncErrorKind::AuthExpired),
+            ..status(-60, None)
+        };
+        assert!(!is_due(&failed, NOW));
         assert!(
             is_due(&status(120, Some(135)), NOW),
             "the clock moved back two hours"

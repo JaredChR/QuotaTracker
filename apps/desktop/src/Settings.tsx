@@ -1,57 +1,97 @@
+import { Bell, Database, Palette, RefreshCw, SlidersHorizontal } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { FormError, Section } from "./components/console";
+import { AlertSettings } from "./components/AlertSettings";
+import { DataSettings } from "./components/DataSettings";
+import { Choice, FormError, Row, Section, Segments, Switch } from "./components/ui";
+import { UpdateSettings, type useUpdates } from "./components/Updates";
 import type { Preferences } from "./generated/Preferences";
 import { changeLocale } from "./i18n";
 import { getAutostart, setAutostart, setPreferences } from "./ipc";
 import { useCommand } from "./overview";
+import { uses24Hours } from "./time";
 
-const THEMES = ["dark", "light", "auto"] as const;
+const THEMES = ["auto", "light", "dark"] as const;
 const LANGUAGES = ["auto", "es", "en"] as const;
 
 interface Props {
   preferences: Preferences;
+  updates: ReturnType<typeof useUpdates>;
+  version: string | undefined;
+  now: number;
   onChange: (preferences: Preferences) => void;
 }
 
-export function Settings({ preferences, onChange }: Props) {
-  const { t } = useTranslation();
-  const [result, setResult] = useState<"saved" | "failed">();
+export function Settings({ preferences, updates, version, now, onChange }: Props) {
+  const { t, i18n } = useTranslation();
+  const [result, setResult] = useState<{ of: keyof Preferences; end: "saved" | "failed" }>();
 
-  const save = async (changes: Partial<Preferences>) => {
+  const save = async (of: keyof Preferences, changes: Partial<Preferences>) => {
     setResult(undefined);
     try {
       const appearance = await setPreferences({ ...preferences, ...changes });
-      await changeLocale(appearance.locale);
+      await changeLocale(appearance.locale, appearance.preferences.hours24);
       onChange(appearance.preferences);
-      setResult("saved");
+      setResult({ of, end: "saved" });
     } catch {
-      setResult("failed");
+      setResult({ of, end: "failed" });
     }
   };
 
+  // The control already shows the new value, so only screen readers hear that it was saved.
+  const status = (of: keyof Preferences) => (
+    <p
+      role="status"
+      className={result?.end === "failed" ? "text-critical empty:hidden" : "sr-only"}
+    >
+      {result?.of === of && t(`settings.${result.end}`)}
+    </p>
+  );
+
   return (
     <>
-      <Section title={t("settings.appearance")}>
-        <Choice
-          label={t("settings.theme")}
-          value={preferences.theme}
-          options={THEMES.map((theme) => [theme, t(`settings.themes.${theme}`)])}
-          onChange={(theme) => void save({ theme })}
-        />
-        <Choice
-          label={t("settings.language")}
-          value={preferences.language}
-          options={LANGUAGES.map((language) => [language, t(`settings.languages.${language}`)])}
-          onChange={(language) => void save({ language })}
-        />
-        <p role="status" className={result === "failed" ? "text-critical" : "text-muted"}>
-          {result !== undefined && t(`settings.${result}`)}
-        </p>
-      </Section>
-      <Section title={t("settings.start")}>
+      <Section title={t("settings.general")} icon={<SlidersHorizontal size={16} />}>
         <Autostart />
+        <Row>
+          <Choice
+            label={t("settings.language")}
+            value={preferences.language}
+            options={LANGUAGES.map((language) => [language, t(`settings.languages.${language}`)])}
+            onChange={(language) => void save("language", { language })}
+          />
+          {status("language")}
+        </Row>
+        <Row>
+          <Switch
+            label={t("settings.hours24")}
+            note={t("settings.hours24Help")}
+            disabled={false}
+            checked={uses24Hours(i18n.language)}
+            onChange={(hours24) => void save("hours24", { hours24 })}
+          />
+          {status("hours24")}
+        </Row>
+      </Section>
+      <Section title={t("settings.appearance")} icon={<Palette size={16} />}>
+        <Row>
+          <Segments
+            label={t("settings.theme")}
+            value={preferences.theme}
+            options={THEMES.map((theme) => [theme, t(`settings.themes.${theme}`)])}
+            onChange={(theme) => void save("theme", { theme })}
+          />
+          {status("theme")}
+        </Row>
+      </Section>
+      <Section title={t("alerts.title")} icon={<Bell size={16} />}>
+        <AlertSettings />
+      </Section>
+      <Section title={t("settings.data")} icon={<Database size={16} />}>
+        <DataSettings />
+      </Section>
+      <Section title={t("updates.title")} icon={<RefreshCw size={16} />}>
+        <UpdateSettings updates={updates} version={version} now={now} />
       </Section>
     </>
   );
@@ -66,58 +106,22 @@ function Autostart() {
     getAutostart().then(setEnabled, () => undefined);
   }, []);
   return (
-    <>
-      <label className="flex items-center gap-2">
-        <input
-          type="checkbox"
-          className="size-4 accent-accent"
-          disabled={busy || enabled === undefined}
-          checked={enabled ?? false}
-          onChange={(event) => {
-            const wanted = event.target.checked;
-            run(
-              () => setAutostart(wanted),
-              () => {
-                setEnabled(wanted);
-              },
-            );
-          }}
-        />
-        {t("settings.autostart")}
-      </label>
-      <FormError text={error} />
-    </>
-  );
-}
-
-function Choice<T extends string>({
-  label,
-  value,
-  options,
-  onChange,
-}: {
-  label: string;
-  value: T;
-  options: [T, string][];
-  onChange: (value: T) => void;
-}) {
-  return (
-    <label className="flex max-w-md flex-wrap items-center justify-between gap-2">
-      {label}
-      <select
-        className="min-h-7 border border-line-strong bg-bg px-2 text-text"
-        value={value}
-        onChange={(event) => {
-          const chosen = options.find(([option]) => option === event.target.value);
-          if (chosen) onChange(chosen[0]);
+    <Row>
+      <Switch
+        label={t("settings.autostart")}
+        note={t("settings.autostartHelp")}
+        disabled={busy || enabled === undefined}
+        checked={enabled ?? false}
+        onChange={(wanted) => {
+          run(
+            () => setAutostart(wanted),
+            () => {
+              setEnabled(wanted);
+            },
+          );
         }}
-      >
-        {options.map(([option, text]) => (
-          <option key={option} value={option}>
-            {text}
-          </option>
-        ))}
-      </select>
-    </label>
+      />
+      <FormError text={error} />
+    </Row>
   );
 }

@@ -15,12 +15,13 @@ diff; en/es complete; keyboard accessible; docs and CHANGELOG updated; ADR for r
 | 6 | Design system, tray and window shell | 1 | Must | L |
 | 7 | Overview, Accounts, wizard, manual entry | 5, 6 | Must | L |
 | 8a | Codex | 7 | Must | M |
-| 8b | Claude bridge | 7 | Must | M |
+| 8b | Claude bridge (later replaced, ADR-0019) | 7 | Must | M |
 | 8c | Antigravity | 7 | Must | M |
 | 8d | Copilot | 7 | Must | M |
 | 9 | Notifications | 7 | Must | M |
 | 10 | Audit, performance, packaging, updater | 8, 9 | Must | L |
 | 11 | v1.x features | 10 | Should | XL |
+| 12 | Two screens, without recommendations | 11 | Must | XL |
 
 ## 1. Project and CI
 - **Goal:** empty app that builds, with every quality gate active.
@@ -62,10 +63,11 @@ diff; en/es complete; keyboard accessible; docs and CHANGELOG updated; ADR for r
 - **Accept:** all states from the wireframes exist; add and delete work with the keyboard only.
 - From Phase 6: connect the sync engine to the windows, sync and pause in the popover, the Ctrl+R, Ctrl+N and Ctrl+K
   shortcuts, optional autostart, and restoring a backup from the damaged data message.
-- **Not included:** a colour for each account. The console design uses colour only for quota levels.
+- **Not included:** a colour for each account. The design uses colour only for quota levels.
 
 ## 8. Remaining adapters
-- **8a Codex:** two profiles; refuses plain-text credentials; windows classified by duration.
+- **8a Codex:** two profiles; refuses plain-text credentials; windows classified by duration. Deletion can continue when
+  the session cannot be closed.
 - **8b Claude:** settings round trip restores the original file byte for byte; existing status line kept.
 - **8c Antigravity:** built from the fixture captured with `agy` 1.6.1; unused windows show no countdown.
 - **8d Copilot:** `gh` fallback aborts; `resetDate` is ignored; reset on the first of the month UTC.
@@ -78,7 +80,29 @@ diff; en/es complete; keyboard accessible; docs and CHANGELOG updated; ADR for r
 ## 10. Audit, performance, packaging, updater
 - **Tasks:** threat model review, budgets, NSIS per-user installer, updater, licence report, user docs.
 - **Risks:** SmartScreen warning until signed; losing the updater key ends updates for installed users.
-- **Accept:** budgets met or changed by ADR; tampered update refused; clean uninstall.
+- **Accept:** budgets met or changed by ADR; clean uninstall.
+- **Later:** the updater was added after Phase 11, with the key of the owner (ADR-0017).
 
 ## 11. v1.x
 History and Analytics, Smart Account Advisor, reset calendar, subscription costs, CSV/JSON export.
+
+## 12. Two screens, without recommendations
+- **Goal:** what is left and when it comes back, at a glance. The rest is one click away. Asked for by the owner on
+  2026-12-26. The target is `design-system.md` and `docs/wireframes`.
+- The owner reviews each step:
+  - **12a Design (approved 2026-12-26):** principles, wireframes, sizes, bars, switch, and the new row, which only the gallery shows.
+  - **12b No recommendations:** remove the advisor from the page, IPC, capabilities, isolation and Rust. ADR-0020
+    replaces that part of ADR-0018. The saved rules stay in the database, unused, so no migration deletes data.
+  - **12c Quotas (done):** two pages; Overview and Accounts become one list in a fixed order.
+  - **12d Open account (done):** limits, history, subscription and management next to the list; no Insights page. An account
+    without history never shows the history of another one.
+  - **12e Add account and Settings (done):** a dialog in two steps; settings by purpose; shorter texts in both languages.
+  - **12f Tray panel (done):** the same rows and order as Quotas.
+  - **12g Validation (2026-12-26):** axe and overflow in 71 views, real keys and focus, high contrast, 200% scale, smallest
+    window, packaged app and user guides. Pending: Narrator, which only a person can judge.
+  - **12h Before the first release (2026-12-26):** alerts in a bell, which can be marked as seen, filters, syncs that show each account, a better projection, a 12 or 24-hour clock, the open account in three views, a logo
+    that is clear when small, less reading of the history, and the findings of a security audit. axe and overflow in 110
+    views. Not tested: Windows Narrator, and a real install, update and uninstall of this version.
+- **Risks:** hiding a warning while removing text. Stale, incomplete, paused, failed and unknown always stay in sight.
+- **Accept:** two pages; one click to the analysis of an account; one percentage for each account in the list; nothing
+  recommends; axe finds nothing at 1000 x 720 and at 420 x 480; no data is lost.

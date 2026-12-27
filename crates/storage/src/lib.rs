@@ -1,7 +1,10 @@
 //! SQLite persistence. Credentials are never stored here.
 
 mod accounts;
+mod alerts;
 mod database;
+mod history;
+mod plans;
 mod profiles;
 mod quotas;
 mod settings;

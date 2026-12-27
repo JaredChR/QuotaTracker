@@ -55,6 +55,14 @@ fn main() {
             let mut out = io::stdout();
             while out.write_all(&block).is_ok() {}
         }
+        "error-flood" => {
+            let block = [b'e'; 8192];
+            for _ in 0..64 {
+                io::stderr().write_all(&block).unwrap();
+            }
+            println!("done");
+            exit(1);
+        }
         "ansi" => println!("\u{1b}[32m{{\"percent\":40}}\u{1b}[0m"),
         "signed-out" => {
             eprint_nothing();

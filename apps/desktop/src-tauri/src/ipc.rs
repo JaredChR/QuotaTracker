@@ -94,9 +94,31 @@ pub(crate) enum CommandError {
     NoValues,
     InvalidPercent,
     InvalidReset,
+    InvalidTime,
+    /// The official CLI is not installed.
+    CliMissing,
+    CliOutdated,
+    /// The sign-in in the browser was not completed.
+    SignInFailed,
+    /// The CLI did not protect the session, so it was closed.
+    Unprotected,
+    /// Another account already belongs to the person who signed in.
+    AccountInUse,
+    /// Someone else signed in to an existing account.
+    OtherAccount,
+    /// The provider session could not be closed, so nothing was deleted yet.
+    SessionOpen,
     /// The account is still listed, so the user can try again.
     DeletionStopped,
     Autostart,
+    /// The plan has a wrong text, price or date.
+    InvalidPlan,
+    /// The file could not be written.
+    Export,
+    /// The new version could not be found, downloaded or started.
+    UpdateFailed,
+    /// The new version is not signed by the owner, or comes from somewhere else.
+    UpdateRefused,
 }
 
 fn storage_state(storage: &Storage) -> StorageState {
@@ -145,7 +167,7 @@ fn made_at(backup: &Path) -> Option<i64> {
     let seconds: i64 = backup
         .file_stem()?
         .to_str()?
-        .strip_prefix("cupo-")?
+        .strip_prefix("argos-")?
         .parse()
         .ok()?;
     seconds.checked_mul(1000)
@@ -195,7 +217,7 @@ pub(crate) fn set_autostart(app: AppHandle, enabled: bool) -> Result<(), Command
     .map_err(|_| CommandError::Autostart)
 }
 
-/// Returns the theme and language.
+/// Returns the preferences of the interface.
 #[tauri::command]
 pub(crate) async fn get_preferences(
     storage: State<'_, Storage>,
@@ -207,7 +229,7 @@ pub(crate) async fn get_preferences(
     })
 }
 
-/// Stores the theme and language and applies them.
+/// Stores the preferences of the interface and applies them.
 #[tauri::command]
 pub(crate) async fn set_preferences(
     app: AppHandle,
@@ -226,11 +248,21 @@ pub(crate) async fn set_preferences(
     })
 }
 
-/// Opens the dashboard from the popover. It is async because Tauri cannot create a window from a
-/// synchronous command on Windows.
+/// Opens the dashboard from the popover, on the page of `account` if there is one. It is async because Tauri
+/// cannot create a window from a synchronous command on Windows.
 #[tauri::command]
-pub(crate) async fn open_dashboard(app: AppHandle) -> Result<(), CommandError> {
-    shell::open_dashboard(&app).map_err(|_| CommandError::Window)
+pub(crate) async fn open_dashboard(
+    app: AppHandle,
+    account: Option<String>,
+) -> Result<(), CommandError> {
+    shell::open_dashboard_on(&app, account).map_err(|_| CommandError::Window)
+}
+
+/// The account that the popover asked for, once. The page only looks for it in its own list.
+#[tauri::command]
+#[allow(clippy::needless_pass_by_value)] // Tauri gives the state by value.
+pub(crate) fn take_account(asked: State<'_, shell::Asked>) -> Option<String> {
+    asked.take()
 }
 
 /// Hides the popover.
@@ -263,7 +295,7 @@ mod tests {
     #[test]
     fn the_date_of_a_backup_is_in_its_name() {
         assert_eq!(
-            made_at(Path::new("x/cupo-000000000012.sqlite")),
+            made_at(Path::new("x/argos-000000000012.sqlite")),
             Some(12_000)
         );
         assert_eq!(made_at(Path::new("x/other.sqlite")), None);

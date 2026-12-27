@@ -1,64 +1,143 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  Gauge,
+  Pause,
+  Play,
+  Plus,
+  RefreshCw,
+  Search,
+  Settings as SettingsIcon,
+} from "lucide-react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { Button, ErrorState, FormError, Prompt } from "./components/console";
+import { AccountPanel } from "./components/AccountPanel";
+import { AddAccount } from "./components/AddAccount";
+import { Notifications } from "./components/Alerts";
 import { type Action, Palette } from "./components/Palette";
+import { Mark } from "./components/Mark";
+import { ProviderLogo } from "./components/ProviderLogo";
+import { QuotaText, useProviderName } from "./components/quota";
+import { Button, ErrorState, FormError, NOTICE, PageTitle, Toast } from "./components/ui";
+import { UpdateNotice, useUpdates } from "./components/Updates";
+import { WindowButtons } from "./components/WindowButtons";
 import type { AppInfo } from "./generated/AppInfo";
-import type { Overview } from "./generated/Overview";
 import type { Preferences } from "./generated/Preferences";
-import { getAppInfo, repairStorage, setMonitoringPaused } from "./ipc";
-import { levelOf } from "./model";
+import { getAppInfo, onAccountAsked, repairStorage, setMonitoringPaused, takeAccount } from "./ipc";
+import { NO_FILTERS, byProvider } from "./model";
 import { useCommand, useOverview, useSync } from "./overview";
-import { AccountPage } from "./pages/AccountPage";
-import { AccountsPage } from "./pages/AccountsPage";
-import { AddAccountPage } from "./pages/AddAccountPage";
-import { OverviewPage, useProviderName } from "./pages/OverviewPage";
+import { QuotasPage } from "./pages/QuotasPage";
 import { Settings } from "./Settings";
 import { formatMoment, useNow } from "./time";
 
-const TABS = ["overview", "accounts", "settings"] as const;
-type Page = { name: (typeof TABS)[number] | "add" } | { name: "account"; id: string };
+const TABS = ["quotas", "settings"] as const;
+type Page =
+  | { name: "settings" }
+  | {
+      name: "quotas";
+      /** The account that is open next to the list. */
+      open?: string;
+      /** The account that was just closed, whose row gets the focus. */
+      closed?: string;
+    };
+
+/** Controls with their own use for Esc. */
+const TYPING = "select, option, textarea, input:not([type=checkbox], [type=radio])";
 
 /** The main window. */
 export function App({ initial }: { initial: Preferences }) {
   const { t } = useTranslation();
   const nameOf = useProviderName();
   const now = useNow();
-  const [page, setPage] = useState<Page>({ name: "overview" });
+  const [page, setPage] = useState<Page>({ name: "quotas" });
   const [preferences, setPreferences] = useState(initial);
   const [palette, setPalette] = useState(false);
+  const [adding, setAdding] = useState(false);
   const info = useAppInfo();
+  const updates = useUpdates();
   const { overview, failed } = useOverview(now);
-  const { syncing, message, sync } = useSync();
-  const header = useRef<HTMLElement>(null);
+  const accounts = overview?.accounts ?? [];
+  const { syncing, status, sync } = useSync(accounts);
+  const [filters, setFilters] = useState(NO_FILTERS);
+  const main = useRef<HTMLElement>(null);
+  const list = useRef<HTMLDivElement>(null);
   const ready = overview !== undefined;
 
   const go = useCallback((next: Page) => {
     setPage(next);
-    // Tells screen readers where they are, as a page load would. A form can take the focus after this.
-    header.current?.querySelector("h1")?.focus();
   }, []);
+  // The popover opens this window on one account.
+  useEffect(() => {
+    const show = () => {
+      takeAccount().then(
+        (id) => {
+          if (id !== null) go({ name: "quotas", open: id });
+        },
+        () => undefined,
+      );
+    };
+    show();
+    const stop = onAccountAsked(show);
+    return () => {
+      void stop.then((unlisten) => {
+        unlisten();
+      });
+    };
+  }, [go]);
+  // Tells screen readers where they are, as a page load would. A form can take the focus after this.
+  const loaded = useRef(page);
+  useEffect(() => {
+    if (loaded.current === page) return;
+    if (page.name === "quotas" && page.open !== undefined) {
+      const title = main.current?.querySelector<HTMLElement>("#account-title");
+      // The tray can ask for an account before the accounts are here.
+      if (title != null) loaded.current = page;
+      title?.focus();
+      return;
+    }
+    loaded.current = page;
+    if (list.current === null) return;
+    if (page.name === "quotas" && page.closed !== undefined) {
+      const row = [...list.current.querySelectorAll<HTMLElement>("[data-account]")].find(
+        ({ dataset }) => dataset.account === page.closed,
+      );
+      if (row !== undefined) {
+        row.focus();
+        return;
+      }
+    }
+    list.current.scrollTop = 0;
+    list.current.querySelector("h1")?.focus();
+  }, [page, ready]);
   const open = (id: string) => {
-    go({ name: "account", id });
+    go({ name: "quotas", open: id });
   };
   const add = () => {
-    go({ name: "add" });
+    setAdding(true);
   };
 
-  useEffect(() => {
+  // Before the page is painted, so that a key never meets the shortcuts of the page before.
+  useLayoutEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (!event.ctrlKey || event.altKey || event.shiftKey) return;
       const key = event.key.toLowerCase();
       const tab = TABS[Number(key) - 1];
+      if (tab === undefined && !["r", "n", "k"].includes(key)) return;
+      event.preventDefault();
+      // What is open over the page comes first. The search only lists what these keys do, so it gives way.
+      const over = document.querySelector<HTMLDialogElement>("dialog[open]");
+      if (over !== null) {
+        if (over.dataset.palette === undefined) return;
+        over.close();
+        if (key === "k") return;
+      }
+      document.querySelector<HTMLElement>("[data-picker-open]")?.hidePopover();
       if (tab !== undefined) go({ name: tab });
       // Without data these do nothing, but the browser must not reload the page or open a window.
       else if (key === "r") {
         if (ready) sync();
       } else if (key === "n") {
-        if (ready) go({ name: "add" });
-      } else if (key === "k") setPalette(true);
-      else return;
-      event.preventDefault();
+        if (ready) setAdding(true);
+      } else setPalette(true);
     };
     window.addEventListener("keydown", onKey);
     return () => {
@@ -67,140 +146,220 @@ export function App({ initial }: { initial: Preferences }) {
   }, [go, ready, sync]);
 
   const account =
-    page.name === "account" ? overview?.accounts.find(({ id }) => id === page.id) : undefined;
-  const title = account?.alias ?? t(`nav.${page.name === "account" ? "accounts" : page.name}`);
+    page.name === "quotas" ? overview?.accounts.find(({ id }) => id === page.open) : undefined;
+  const opened = account?.id;
+  const close = () => {
+    go(opened === undefined ? { name: "quotas" } : { name: "quotas", closed: opened });
+  };
+  useEffect(() => {
+    if (opened === undefined) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.defaultPrevented) return;
+      // A dialog and an open list close first, and Esc never loses what the user types.
+      if (document.querySelector("dialog[open], [data-picker-open]") !== null) return;
+      if (event.target instanceof Element && event.target.matches(TYPING)) return;
+      go({ name: "quotas", closed: opened });
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [opened, go]);
+  const keys = (text: string) => (
+    <kbd aria-hidden="true" className="font-sans text-xs text-muted">
+      {text}
+    </kbd>
+  );
   const actions: Action[] = [
-    ...TABS.map((name) => ({
+    ...byProvider(accounts).map(({ id, provider, alias, summary }): Action => ({
+      id,
+      group: "accounts",
+      label: alias,
+      note: nameOf(provider),
+      icon: <ProviderLogo provider={provider} />,
+      end: <QuotaText left={summary.left} />,
+      run: () => {
+        open(id);
+      },
+    })),
+    ...TABS.map((name, index): Action => ({
       id: name,
+      group: "actions",
       label: t("palette.go", { page: t(`nav.${name}`) }),
+      icon: name === "quotas" ? <Gauge size={16} /> : <SettingsIcon size={16} />,
+      end: keys(`Ctrl+${String(index + 1)}`),
       run: () => {
         go({ name });
       },
     })),
     ...(overview === undefined
       ? []
-      : [
+      : ([
           {
             id: "sync",
+            group: "actions",
             label: t("sync.all"),
+            icon: <RefreshCw size={16} />,
+            end: keys("Ctrl+R"),
             run: () => {
               sync();
             },
           },
-          { id: "add", label: t("nav.add"), run: add },
+          {
+            id: "add",
+            group: "actions",
+            label: t("nav.add"),
+            icon: <Plus size={16} />,
+            end: keys("Ctrl+N"),
+            run: add,
+          },
           {
             id: "pause",
+            group: "actions",
             label: t(overview.paused ? "monitoring.resume" : "monitoring.pause"),
+            icon: overview.paused ? <Play size={16} /> : <Pause size={16} />,
             run: () => void setMonitoringPaused(!overview.paused).catch(() => undefined),
           },
-          ...overview.accounts.map(({ id, provider, alias }) => ({
-            id,
-            label: `${nameOf(provider)}/${alias}`,
-            run: () => {
-              open(id);
-            },
-          })),
-        ]),
+        ] satisfies Action[])),
   ];
 
   return (
-    <div className="flex h-screen flex-col">
-      <header
-        ref={header}
-        className="flex min-h-11 items-center justify-between gap-4 border-b border-line px-5"
-      >
-        <Prompt page={title} />
-        {overview !== undefined && overview.accounts.some(({ manual }) => !manual) && (
-          <Button
-            primary
-            aria-keyshortcuts="Control+R"
-            disabled={syncing}
-            onClick={() => {
-              sync();
-            }}
-          >
-            {t("sync.all")}
-          </Button>
-        )}
-      </header>
-      <div className="flex min-h-0 flex-1 flex-col sm:flex-row">
-        <nav
-          aria-label={t("nav.label")}
-          className="flex shrink-0 flex-col gap-0.5 border-line p-2.5 max-sm:border-b sm:w-44 sm:border-r"
+    <div className="relative flex h-screen flex-col overflow-hidden bg-bg">
+      <header className="flex shrink-0 flex-wrap items-stretch border-b border-line bg-side px-3 sm:h-11 sm:pr-34.5 sm:pl-6">
+        <div
+          data-tauri-drag-region="deep"
+          className="flex h-11 items-center gap-2.5 px-2 text-sm font-semibold select-none max-sm:basis-full"
         >
+          <Mark />
+          {t("app.name")}
+        </div>
+        <nav aria-label={t("nav.label")} className="flex max-sm:h-9 max-sm:flex-1 sm:ml-3">
           {TABS.map((name, index) => (
             <NavButton
               key={name}
               text={t(`nav.${name}`)}
               digit={index + 1}
-              current={
-                name === page.name ||
-                (name === "accounts" && (page.name === "account" || page.name === "add"))
-              }
+              current={name === page.name}
               onClick={() => {
                 go({ name });
               }}
             />
           ))}
         </nav>
-        <main className="flex min-w-0 flex-1 flex-col gap-6 overflow-y-auto p-5 sm:px-6">
-          {info !== undefined && info.storage !== "ready" ? (
-            <StorageError info={info} now={now} />
-          ) : (
-            failed && <ErrorState title={t("load.failedTitle")} body={t("load.failedBody")} />
-          )}
-          {overview?.paused === true && page.name !== "settings" && (
-            <div role="status" className="flex flex-wrap items-center gap-2 border border-line p-2">
-              <span className="px-1.5">{t("monitoring.paused")}</span>
-              <Button onClick={() => void setMonitoringPaused(false).catch(() => undefined)}>
-                {t("monitoring.resume")}
-              </Button>
-            </div>
-          )}
-          {page.name === "settings" ? (
-            <Settings preferences={preferences} onChange={setPreferences} />
-          ) : overview === undefined ? (
-            !failed && <p role="status">{t("load.loading")}</p>
-          ) : page.name === "overview" ? (
-            <OverviewPage overview={overview} now={now} onOpen={open} onAdd={add} />
-          ) : page.name === "add" ? (
-            <AddAccountPage
-              onAdded={open}
-              onCancel={() => {
-                go({ name: "accounts" });
-              }}
-            />
-          ) : account !== undefined ? (
-            <AccountPage
-              key={account.id}
-              account={account}
-              now={now}
-              syncing={syncing}
-              onSync={sync}
-              onBack={() => {
-                go({ name: "accounts" });
-              }}
-            />
-          ) : (
-            <AccountsPage overview={overview} onOpen={open} onAdd={add} />
-          )}
-        </main>
-      </div>
-      <footer className="flex min-h-8 flex-wrap items-center justify-between gap-x-5 bg-raised px-5 text-xs">
-        <span className="flex flex-wrap gap-x-3">
-          {overview !== undefined && <Counts overview={overview} />}
-          <span role="status">{message}</span>
-        </span>
-        <span className="flex flex-wrap gap-x-4 text-muted">
-          {overview !== undefined && (
-            <>
-              <Hint letter="N" text={t("nav.add")} />
-              <Hint letter="K" text={t("palette.title")} />
-            </>
-          )}
-          {info !== undefined && t("app.version", { version: info.version })}
-        </span>
-      </footer>
+        {/* The window also moves from the empty part. */}
+        <div data-tauri-drag-region="deep" className="flex-1 max-sm:hidden" />
+        <button
+          type="button"
+          aria-label={t("palette.title")}
+          aria-keyshortcuts="Control+K"
+          title={`${t("palette.title")} (Ctrl+K)`}
+          className="grid w-11 cursor-pointer place-items-center text-muted -outline-offset-2! hover:bg-raised hover:text-text max-sm:hidden"
+          onClick={() => {
+            setPalette(true);
+          }}
+        >
+          <Search aria-hidden="true" size={15} />
+        </button>
+        <Notifications overview={overview} now={now} onOpen={open} />
+      </header>
+      <WindowButtons />
+      {/* The open account is a part of the page, also when it takes the place of the list. */}
+      <main ref={main} className="flex min-h-0 flex-1">
+        <div
+          ref={list}
+          className={`relative min-w-0 flex-1 overflow-y-auto px-5 [scrollbar-gutter:stable_both-edges] ${account === undefined ? "" : "max-[859px]:hidden"}`}
+        >
+          <div
+            className={`mx-auto flex flex-col gap-6 pt-8 pb-10 max-sm:pt-4 ${page.name === "settings" ? "max-w-190" : "max-w-240"}`}
+          >
+            <PageTitle title={t(`nav.${page.name}`)}>
+              {page.name === "quotas" &&
+                overview?.accounts.some(({ manual }) => !manual) === true && (
+                  <Button
+                    aria-keyshortcuts="Control+R"
+                    disabled={syncing.size > 0}
+                    onClick={() => {
+                      sync();
+                    }}
+                  >
+                    <RefreshCw
+                      aria-hidden="true"
+                      size={13}
+                      className={syncing.size > 0 ? "motion-safe:animate-spin" : ""}
+                    />
+                    {t("sync.all")}
+                  </Button>
+                )}
+              {page.name === "quotas" && accounts.length > 0 && (
+                <Button look="primary" aria-keyshortcuts="Control+N" onClick={add}>
+                  <Plus aria-hidden="true" size={14} />
+                  {t("nav.add")}
+                </Button>
+              )}
+            </PageTitle>
+            {info !== undefined && info.storage !== "ready" ? (
+              <StorageError info={info} now={now} />
+            ) : (
+              failed && <ErrorState title={t("load.failedTitle")} body={t("load.failedBody")} />
+            )}
+            {overview?.paused === true && page.name !== "settings" && (
+              <div role="status" className={NOTICE}>
+                <span className="mr-auto">{t("monitoring.paused")}</span>
+                <Button onClick={() => void setMonitoringPaused(false).catch(() => undefined)}>
+                  {t("monitoring.resume")}
+                </Button>
+              </div>
+            )}
+            {page.name !== "settings" && (
+              <UpdateNotice updates={updates} ask={accounts.length > 0} />
+            )}
+            {page.name === "settings" ? (
+              <Settings
+                preferences={preferences}
+                updates={updates}
+                version={info?.version}
+                now={now}
+                onChange={setPreferences}
+              />
+            ) : overview === undefined ? (
+              !failed && <p role="status">{t("load.loading")}</p>
+            ) : (
+              <QuotasPage
+                overview={overview}
+                now={now}
+                selected={opened}
+                filters={filters}
+                syncing={syncing}
+                onFilter={setFilters}
+                onOpen={open}
+                onAdd={add}
+              />
+            )}
+          </div>
+        </div>
+        {account !== undefined && (
+          <AccountPanel
+            key={account.id}
+            account={account}
+            now={now}
+            syncing={syncing.has(account.id)}
+            onSync={sync}
+            onClose={close}
+            onDeleted={() => {
+              go({ name: "quotas" });
+            }}
+          />
+        )}
+      </main>
+      <Toast {...status} />
+      {adding && (
+        <AddAccount
+          onAdded={open}
+          onClose={() => {
+            setAdding(false);
+          }}
+        />
+      )}
       {palette && (
         <Palette
           actions={actions}
@@ -210,36 +369,6 @@ export function App({ initial }: { initial: Preferences }) {
         />
       )}
     </div>
-  );
-}
-
-function Hint({ letter, text }: { letter: string; text: string }) {
-  return (
-    <span aria-hidden="true" className="max-sm:hidden">
-      <span className="text-accent">{`^${letter}`}</span> {text}
-    </span>
-  );
-}
-
-function Counts({ overview: { accounts } }: { overview: Overview }) {
-  const { t } = useTranslation();
-  const levels = accounts.map(({ summary }) => levelOf(summary.left));
-  const count = (level: string) => levels.filter((l) => l === level).length;
-  return (
-    <>
-      <span>{t("status.accounts", { count: accounts.length })}</span>
-      {count("exhausted") > 0 && (
-        <span className="text-exhausted">
-          {t("status.exhausted", { count: count("exhausted") })}
-        </span>
-      )}
-      {count("critical") > 0 && (
-        <span className="text-critical">{t("status.critical", { count: count("critical") })}</span>
-      )}
-      {count("unknown") > 0 && (
-        <span className="text-muted">{t("status.unknown", { count: count("unknown") })}</span>
-      )}
-    </>
   );
 }
 
@@ -260,7 +389,7 @@ function StorageError({ info, now }: { info: AppInfo; now: number }) {
             </p>
             <FormError text={error} />
             <Button
-              primary
+              look="primary"
               disabled={busy}
               onClick={() => {
                 run(repairStorage);
@@ -291,18 +420,11 @@ function NavButton({
       type="button"
       aria-current={current ? "page" : undefined}
       aria-keyshortcuts={`Control+${String(digit)}`}
-      className={`flex min-h-8 cursor-pointer items-center justify-between gap-2 px-2.5 text-left lowercase hover:bg-raised ${current ? "bg-raised font-semibold text-accent" : ""}`}
+      title={`Ctrl+${String(digit)}`}
+      className={`relative flex cursor-pointer items-center gap-2 px-3 whitespace-nowrap -outline-offset-2! ${current ? "font-semibold after:absolute after:inset-x-3 after:-bottom-px after:border-b-2 after:border-text" : "text-muted hover:text-text"}`}
       onClick={onClick}
     >
-      <span>
-        <span aria-hidden="true" className="inline-block w-4">
-          {current ? ">" : ""}
-        </span>
-        {text}
-      </span>
-      <span aria-hidden="true" className="font-normal text-muted">
-        ^{digit}
-      </span>
+      {text}
     </button>
   );
 }

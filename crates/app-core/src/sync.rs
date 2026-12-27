@@ -311,17 +311,13 @@ where
             Err(error) => error,
         };
         let failures = failures.saturating_add(1);
-        let next = if transport == Transport::Push {
-            None
-        } else {
-            next_after_failure(
-                now,
-                error.kind,
-                failures,
-                error.retry_after,
-                (self.random)(),
-            )
-        };
+        let next = next_after_failure(
+            now,
+            error.kind,
+            failures,
+            error.retry_after,
+            (self.random)(),
+        );
         // If this fails too, the cooldown keeps the account from being tried in a loop.
         let _ = self.store.record_failure(id, error.kind, now, next).await;
         SyncOutcome::Failed(error.kind)
@@ -393,11 +389,7 @@ where
         }
         let mut delay = StdDuration::ZERO;
         for account in self.store.list_accounts().await.unwrap_or_default() {
-            let scheduled = self
-                .adapters
-                .0
-                .get(&account.provider_id)
-                .is_some_and(|a| a.transport() != Transport::Push);
+            let scheduled = self.adapters.0.contains_key(&account.provider_id);
             if account.paused || !scheduled || self.is_busy(account.id) {
                 continue;
             }

@@ -1,6 +1,6 @@
 # ADR-0004: Claude usage through the status line
 
-Status: accepted by the owner · 2026-12-21
+Status: replaced by ADR-0019 · accepted by the owner on 2026-12-21
 
 **Context.** Anthropic does not permit third-party apps to offer Claude.ai login or handle its
 credentials. The status line receives official usage percentages and costs no tokens.

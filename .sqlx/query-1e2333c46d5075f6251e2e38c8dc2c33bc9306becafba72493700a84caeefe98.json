@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE alert_event SET read_at = ?1\n             WHERE read_at IS NULL AND raised_at <= ?1 AND (?2 IS NULL OR dedup_key = ?2)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "1e2333c46d5075f6251e2e38c8dc2c33bc9306becafba72493700a84caeefe98"
+}

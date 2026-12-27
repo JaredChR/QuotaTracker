@@ -3,44 +3,66 @@
 /* Windows decides the scheme from the theme that the user chose, so there is one source of truth. */
 :root {
   color-scheme: light dark;
-  --bg: light-dark(#f4f7f5, #070a08);
-  --raised: light-dark(#e2eae4, #18211c);
-  --line: light-dark(#c3cfc7, #223029);
-  --line-strong: light-dark(#66786d, #6b7f73);
-  --text: light-dark(#122018, #dcebe1);
-  --muted: light-dark(#475a4e, #8fa398);
-  --accent: light-dark(#0b6340, #5ee0a8);
-  --quota-ok: light-dark(#0b6340, #5ee0a8);
-  --quota-warn: light-dark(#744700, #f2b84b);
-  --quota-critical: light-dark(#a02f0c, #ff8a5c);
-  --quota-exhausted: light-dark(#9b103c, #ff6f91);
-  --quota-unknown: light-dark(#475a4e, #8fa398);
+  --side: light-dark(#f0f0f2, #1a1b1e);
+  --bg: light-dark(#fcfcfd, #212226);
+  --card: light-dark(#f4f4f6, #292a30);
+  --raised: light-dark(#e6e6ea, #323339);
+  --line: light-dark(#e0e0e5, #313238);
+  --line-strong: light-dark(#74767f, #858791);
+  --text: light-dark(#1b1c1f, #ececee);
+  --muted: light-dark(#5a5c65, #a5a7b0);
+  --accent: light-dark(#26272c, #ececee);
+  --accent-strong: light-dark(#000000, #ffffff);
+  --on-accent: light-dark(#ffffff, #1a1b1e);
+  --quota-ok: light-dark(#4d4f59, #c9cbd3);
+  --quota-warn: light-dark(#7a4f00, #e9b04c);
+  --quota-critical: light-dark(#a03410, #ff9a6c);
+  --quota-exhausted: light-dark(#ab1f38, #ff8585);
+  --quota-unknown: light-dark(#5a5c65, #a5a7b0);
+  /* The green of Argos, only for its logo. */
+  --iris: light-dark(#13795a, #5ee0a8);
 }
 
 @theme inline {
   --color-*: initial;
+  --color-transparent: transparent;
+  --color-side: var(--side);
   --color-bg: var(--bg);
+  --color-card: var(--card);
   --color-raised: var(--raised);
   --color-line: var(--line);
   --color-line-strong: var(--line-strong);
   --color-text: var(--text);
   --color-muted: var(--muted);
   --color-accent: var(--accent);
+  --color-accent-strong: var(--accent-strong);
+  --color-on-accent: var(--on-accent);
   --color-ok: var(--quota-ok);
   --color-warn: var(--quota-warn);
   --color-critical: var(--quota-critical);
   --color-exhausted: var(--quota-exhausted);
   --color-unknown: var(--quota-unknown);
+  --color-iris: var(--iris);
+  /* Both fonts come with Windows 11. */
+  --font-display: "Segoe UI Variable Display", "Segoe UI", sans-serif;
+  --font-mono: "Cascadia Mono", Consolas, monospace;
+  /* Notes, text, the name of an account and its percentage. */
+  --text-xs: 13px;
+  --text-xs--line-height: 18px;
+  --text-sm: 14px;
+  --text-sm--line-height: 20px;
+  --text-name: 15px;
+  --text-quota: 20px;
 }
 
 body {
   background: var(--bg);
   color: var(--text);
-  /* Cascadia Mono comes with Windows 11. */
   font:
-    13px/1.5 "Cascadia Mono",
-    Consolas,
-    monospace;
+    14px/1.45 "Segoe UI Variable Text",
+    "Segoe UI",
+    sans-serif;
+  font-variant-numeric: tabular-nums;
 }
 
 :focus-visible {
@@ -53,17 +75,258 @@ h1:focus-visible {
   outline: none;
 }
 
-/* The palette would cut a ring outside its field. */
-dialog input:focus-visible {
-  outline-offset: -2px;
+/* The field of the palette always has the focus while it is open, and its cursor shows it. */
+dialog [role="combobox"]:focus-visible {
+  outline: none;
 }
 
 .quota-unknown-bar {
-  border: 1px dashed var(--line-strong);
-  background: repeating-linear-gradient(135deg, transparent 0 5px, var(--line-strong) 5px 6px);
+  background: repeating-linear-gradient(135deg, transparent 0 4px, var(--line-strong) 4px 6px);
 }
 
-/* High contrast replaces backgrounds, which would hide the bars. */
+/* Quieter than an unknown limit, because it can fill most of a chart. */
+.no-data {
+  background: repeating-linear-gradient(135deg, transparent 0 6px, var(--line) 6px 7px);
+}
+
+::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+::-webkit-scrollbar-thumb {
+  /* The transparent edge makes it look thinner than the area that can be dragged. */
+  border: 3px solid transparent;
+  border-radius: 6px;
+  background: var(--line-strong) content-box;
+}
+::-webkit-scrollbar-thumb:hover,
+::-webkit-scrollbar-thumb:active {
+  background-color: var(--muted);
+}
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+/* Lists stay native, with their keyboard and screen reader support. An older WebView2 shows its own look. */
+@supports (appearance: base-select) {
+  select,
+  ::picker(select) {
+    appearance: base-select;
+  }
+  select {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    white-space: nowrap;
+  }
+  select::picker-icon {
+    content: "";
+    flex: none;
+    width: 7px;
+    height: 7px;
+    margin: 0 3px 4px auto;
+    border: solid var(--muted);
+    border-width: 0 1.75px 1.75px 0;
+    border-radius: 1px;
+    rotate: 45deg;
+  }
+  select:hover::picker-icon {
+    border-color: var(--text);
+  }
+  select:open::picker-icon {
+    margin-bottom: -4px;
+    border-color: var(--accent);
+    rotate: 225deg;
+  }
+  ::picker(select) {
+    position-area: block-end span-inline-start;
+    min-width: anchor-size(width);
+    max-height: 320px;
+    margin-block: 6px;
+    padding: 5px;
+    border: 1px solid var(--line-strong);
+    border-radius: 10px;
+    background: var(--bg);
+    color: var(--text);
+    box-shadow: 0 12px 32px rgb(0 0 0 / 32%);
+  }
+  option {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    min-height: 34px;
+    padding: 4px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  option + option {
+    margin-top: 2px;
+  }
+  option:hover,
+  option:focus-visible {
+    outline: none;
+    background: var(--raised);
+  }
+  option:focus-visible {
+    box-shadow: inset 0 0 0 2px var(--accent);
+  }
+  option:checked {
+    background: var(--card);
+    font-weight: 600;
+  }
+  option:checked:hover {
+    background: var(--raised);
+  }
+  option::checkmark {
+    content: "";
+    order: 1;
+    width: 5px;
+    height: 9px;
+    margin: -3px 3px 0 auto;
+    border: solid var(--accent);
+    border-width: 0 2px 2px 0;
+    border-radius: 1px;
+    rotate: 45deg;
+  }
+}
+
+/* Fields share their look. A list looks like a button, because nobody types in it. */
+select {
+  background: var(--card);
+}
+select:hover,
+select:focus-visible {
+  border-color: var(--text);
+}
+select:open {
+  border-color: var(--accent);
+}
+
+/* A list of days or hours, over everything and next to its button. */
+.picker {
+  position-area: block-end span-inline-start;
+  position-try-fallbacks:
+    flip-block,
+    flip-inline,
+    flip-block flip-inline;
+  inset: auto;
+  margin: 6px 0;
+  max-width: calc(100vw - 16px);
+  padding: 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--text);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 32%);
+}
+
+/* The usual switch: the knob goes to the right when it is on. */
+.switch {
+  appearance: none;
+  display: grid;
+  flex: none;
+  align-items: center;
+  width: 40px;
+  height: 22px;
+  padding: 0 3px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: var(--raised);
+  cursor: inherit;
+}
+.switch::before {
+  content: "";
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+.switch:checked {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+.switch:checked::before {
+  translate: 18px 0;
+  background: var(--on-accent);
+}
+.switch:enabled:hover {
+  border-color: var(--accent);
+}
+.switch:disabled {
+  opacity: 0.6;
+}
+
+/* The tick grows from the middle when the box is chosen. */
+.check {
+  appearance: none;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 6px;
+  background: var(--bg);
+  cursor: inherit;
+}
+.check:enabled:hover {
+  border-color: var(--text);
+}
+.check::before {
+  content: "";
+  width: 6px;
+  height: 10px;
+  margin-top: -2px;
+  border: solid var(--on-accent);
+  border-width: 0 2px 2px 0;
+  border-radius: 1px;
+  rotate: 45deg;
+  scale: 0;
+}
+.check:checked {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+.check:checked:enabled:hover {
+  border-color: var(--text);
+}
+.check:checked::before {
+  scale: 1;
+}
+.check:disabled {
+  opacity: 0.6;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .switch::before {
+    transition: translate 140ms;
+  }
+  .check,
+  .switch {
+    transition:
+      background 120ms,
+      border-color 120ms;
+  }
+  .check::before {
+    transition: scale 140ms cubic-bezier(0.3, 1.6, 0.6, 1);
+  }
+  select::picker-icon {
+    transition: rotate 140ms;
+  }
+  ::picker(select) {
+    transition:
+      opacity 120ms,
+      translate 120ms;
+  }
+  @starting-style {
+    ::picker(select):popover-open {
+      opacity: 0;
+      translate: 0 -4px;
+    }
+  }
+}
+
+/* High contrast replaces backgrounds, which would hide the bars and the switches. */
 @media (forced-colors: active) {
   .quota-bar {
     border: 1px solid CanvasText;
@@ -71,6 +334,30 @@ dialog input:focus-visible {
   .quota-fill {
     forced-color-adjust: none;
     background: CanvasText;
+  }
+  /* The row of the open account and the chosen option only had a background. */
+  li:has([aria-current="true"]),
+  label:has(> [type="radio"]:checked),
+  [aria-selected="true"] > button,
+  [role="option"][aria-selected="true"] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+  /* The focus is always on the chosen tab, so an outline would hide the one of the focus. */
+  [role="tab"][aria-selected="true"] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+  .switch,
+  .check {
+    appearance: auto;
+    width: 16px;
+    height: 16px;
+  }
+  .switch::before,
+  .check::before {
+    content: none !important;
   }
 }
 

@@ -1,0 +1,98 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT account_id, plan, kind, price_minor, currency, billing, renews_on FROM subscription",
+  "describe": {
+    "columns": [
+      {
+        "name": "account_id",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "subscription",
+            "name": "account_id"
+          }
+        }
+      },
+      {
+        "name": "plan",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "subscription",
+            "name": "plan"
+          }
+        }
+      },
+      {
+        "name": "kind",
+        "ordinal": 2,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "subscription",
+            "name": "kind"
+          }
+        }
+      },
+      {
+        "name": "price_minor",
+        "ordinal": 3,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "subscription",
+            "name": "price_minor"
+          }
+        }
+      },
+      {
+        "name": "currency",
+        "ordinal": 4,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "subscription",
+            "name": "currency"
+          }
+        }
+      },
+      {
+        "name": "billing",
+        "ordinal": 5,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "subscription",
+            "name": "billing"
+          }
+        }
+      },
+      {
+        "name": "renews_on",
+        "ordinal": 6,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "subscription",
+            "name": "renews_on"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 0
+    },
+    "nullable": [
+      false,
+      true,
+      false,
+      true,
+      true,
+      false,
+      true
+    ]
+  },
+  "hash": "0a2546bde34aec7e93733892969434ffbc9ea02eaa97404a29851c47c8145a37"
+}

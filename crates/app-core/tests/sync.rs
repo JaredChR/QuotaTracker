@@ -101,6 +101,10 @@ impl AccountRepository for Store {
     async fn update_account(&self, _: AccountId, _: &AccountChanges) -> Result<(), StoreError> {
         Err(StoreError::Unavailable)
     }
+    async fn set_identity(&self, _: AccountId, _: &str) -> Result<(), StoreError> {
+        unreachable!("the engine does not change accounts")
+    }
+
     async fn delete_account(&self, _: AccountId) -> Result<(), StoreError> {
         Err(StoreError::Unavailable)
     }
@@ -355,7 +359,6 @@ async fn one_day_of_syncs_stays_within_its_limits() {
     let cases = [
         ("http", Transport::Http, Behaviour::Work, 255..=325),
         ("cli", Transport::Cli, Behaviour::Work, 85..=108),
-        ("push", Transport::Push, Behaviour::Work, 0..=0),
         (
             "signed-out",
             Transport::Http,
@@ -400,8 +403,8 @@ async fn one_day_of_syncs_stays_within_its_limits() {
         );
         assert!(!adapter.overlapped.load(SeqCst), "{name}");
     }
-    assert_eq!(store.status(ids[7]).error, Some(SyncErrorKind::Internal));
-    assert_eq!(store.status(ids[8]).error, Some(SyncErrorKind::Timeout));
+    assert_eq!(store.status(ids[6]).error, Some(SyncErrorKind::Internal));
+    assert_eq!(store.status(ids[7]).error, Some(SyncErrorKind::Timeout));
     assert_eq!(store.0.lock().unwrap().prunes, 1);
 }
 

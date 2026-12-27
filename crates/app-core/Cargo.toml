@@ -9,6 +9,7 @@ publish.workspace = true
 
 [dependencies]
 core-domain = { path = "../core-domain" }
+sha2 = "0.11"
 thiserror = "2"
 time = { version = "0.3.47", default-features = false, features = ["std"] }
 tokio = { version = "1", features = ["macros", "rt", "sync", "time"] }
@@ -16,6 +17,7 @@ uuid = { version = "1", features = ["v4"] }
 zeroize = "1"
 
 [dev-dependencies]
+time = { version = "0.3.47", default-features = false, features = ["macros"] }
 tokio = { version = "1", features = ["test-util"] }
 
 [lints]

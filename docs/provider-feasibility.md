@@ -38,7 +38,7 @@ with the GitHub usage page.
 6. **Consumes quota?** Not documented. Two consecutive reads were identical on both accounts (local spike).
 7. **Multi-account.** The keyring entry is `Codex Auth` / `cli|<sha256(CODEX_HOME)[..16]>`, so each home has its own entry; `auth.json` is deleted after a successful save [A5]. This is source code, not a documented contract. Local spike: two fresh homes both reported "signed out" while the default home existed, so they do not inherit its session. After signing in to a different account in each home, both were read at the same time and returned different usage. No `auth.json` was left in either.
 8. **Shared quota.** The help centre says ChatGPT and Codex share one allowance "on Plus accounts with shared usage" [A6]. Whether each account has it is `UNVERIFIED`.
-9. **Terms.** App-server is the documented interface for embedding Codex in other clients [A1]. No specific clause on quota polling was found.
+9. **Terms.** App-server is the documented interface for embedding Codex in other clients [A1]. Read again on 2026-12-22, its "Auth endpoints" section says that a local or open-source application that already uses app-server authentication "can continue using it", recommends moving to Sign in with ChatGPT, and says it "has never been permitted for commercial or hosted services". Argos is local, open source and not commercial, but new, so this is **ambiguous**. The owner accepted it with conditions on 2026-12-22 (ADR-0015). Sign in with ChatGPT does not replace it: its documentation describes AI requests paid with the plan, documents no way to read the remaining quota, and makes the app keep the tokens [A7]. No specific clause on quota polling was found.
 10. **Stability.** Fields are nullable and windows may be absent. **Classify windows by `windowDurationMins` (300, 10080), never by `primary`/`secondary`.**
 
 Local spike: a full read took 3.3-3.8 s (9 s on the very first run); a signed-out read returns error `-32600`.
@@ -65,21 +65,15 @@ exact resets, and two consecutive reads were identical. The second account was n
 ### Anthropic: Claude Pro and Claude Code
 
 1. **Quotas.** Five-hour and weekly windows [C1].
-2. **Official mechanism.** Claude Code pipes JSON to the user's status line command; `rate_limits.five_hour` and `.seven_day` carry `used_percentage` and `resets_at` [C1].
+2. **Official mechanism.** `claude -p /usage` with a JSON output has a `usage_report` with a percentage and a reset for each limit [C7]. The status line has them too, only for sessions in a terminal [C1].
 3. **Authentication.** None in the app. Claude Code stays signed in on its own.
-4. **Reset.** Exact, Unix seconds [C1].
-5. **Local data.** Only what the bridge receives. The credentials file is never read.
-6. **Consumes quota?** No: the status line runs locally [C1].
-7. **Multi-account.** `CLAUDE_CONFIG_DIR` separates settings, history and credentials, and is documented for accounts side by side [C3][C6]. The status line payload has no account identity we rely on; the binding is the config directory.
+4. **Reset.** Exact, ISO 8601 [C7].
+5. **Local data.** None. The credentials file is never read.
+6. **Consumes quota?** Not documented. Two reads on 2026-12-23 had 0 turns, 0 tokens and no cost.
+7. **Multi-account.** `CLAUDE_CONFIG_DIR` separates settings, history and credentials, and is documented for accounts side by side [C3][C6]. The app uses one account, the one of this PC.
 8. **Shared quota.** Claude and Claude Code share the same limits; Pro has no separate per-model weekly limit [C4][C5]. They form one `QuotaPool`.
-9. **Terms.** Third-party developers may not offer Claude.ai login or handle those credentials [C2]. Receiving status line data does neither.
-10. **Stability.** Documented. Data appears only after the first response in a session, and each window may be absent [C1].
-
-Limitation accepted by the owner: if only the web app is used, the value goes stale and is shown as stale.
-
-Local spike: the bridge kept only the two windows from synthetic input, dropped paths and session IDs, and
-rejected malformed or out-of-range data. A live Claude Code 2.1.353 session on Claude Pro then delivered both windows with
-whole percentages and exact resets.
+9. **Terms.** Third-party developers may not offer Claude.ai login or handle those credentials [C2]. The app does neither. The Consumer Terms restrict automated access and no page names this command: ambiguous, accepted by the owner (ADR-0019) [C8].
+10. **Stability.** Experimental: the shape may change [C7].
 
 ### GitHub: Copilot Student
 
@@ -121,11 +115,11 @@ forward on every read (always read time + 7 days), so it is not a real countdown
 
 | ID | Outcome |
 |---|---|
-| D1 | Official CLIs as subprocesses, isolated profile and login per account; no token access. Claude through the status line. Antigravity uses the existing `agy` session. |
+| D1 | Official CLIs as subprocesses, isolated profile and login per account; no token access. Claude and Antigravity use the session that their CLI already has (ADR-0019). |
 | D2 | Undocumented endpoints are forbidden in v1. |
 | D3 | No embedded webview login. |
 | D4 | v1 scope as in `implementation-plan.md`. |
-| D5 | Working name "Cupo". No trademark search was done. |
+| D5 | Name "Argos", chosen by the owner on 2026-12-22 in place of the working name "Cupo". No trademark search was done. |
 | D6 | Open source, `MIT OR Apache-2.0`, per-user NSIS installer, SignPath application after the first release. |
 
 ## Prior art
@@ -149,6 +143,7 @@ No code was copied. [P1][P2]
 - A4 https://learn.chatgpt.com/docs/auth
 - A5 https://raw.githubusercontent.com/openai/codex/main/codex-rs/login/src/auth/storage.rs
 - A6 https://help.openai.com/en/articles/11369540
+- A7 https://developers.openai.com/siwc/token-sharing-open-source.md and its Codex app-server and preview limitations pages (read 2026-12-22)
 - O1 https://opencode.ai/docs/go/
 - O2 https://opencode.ai/docs/console/api/
 - C1 https://code.claude.com/docs/en/statusline
@@ -157,11 +152,15 @@ No code was copied. [P1][P2]
 - C4 https://support.claude.com/en/articles/11145838-using-claude-code-with-your-pro-or-max-plan
 - C5 https://support.claude.com/en/articles/8325606-what-is-the-pro-plan
 - C6 https://code.claude.com/docs/en/env-vars
+- C7 https://code.claude.com/docs/en/agent-sdk/typescript (`SDKUsageReport`, read 2026-12-23)
+- C8 https://www.anthropic.com/legal/consumer-terms (read 2026-12-23)
 - G1 https://docs.github.com/en/copilot/get-started/plans
 - G2 https://docs.github.com/en/copilot/concepts/billing/usage-based-billing-for-individuals
 - G3 https://docs.github.com/en/copilot/how-tos/copilot-sdk/features/usage-and-billing
 - G4 https://docs.github.com/en/copilot/how-tos/copilot-sdk/auth/authenticate
 - G5 https://docs.github.com/en/rest/billing/usage
+- G7 https://github.com/github/copilot-sdk/blob/main/nodejs/src/client.ts (read 2026-12-22)
+- G8 https://docs.github.com/en/copilot/how-tos/copilot-cli/set-up-copilot-cli/authenticate-copilot-cli (read 2026-12-22)
 - G6 https://github.com/xpepper/copilot-powerline/issues/55 (third party)
 - T1 https://antigravity.google/docs/cli/commands/usage/
 - T2 https://antigravity.google/docs/plans

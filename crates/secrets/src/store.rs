@@ -26,11 +26,11 @@ pub struct CredentialManager(&'static str);
 
 impl CredentialManager {
     /// Accounts of the app.
-    pub const APP: Self = Self("Cupo account");
+    pub const APP: Self = Self("Argos account");
     /// Accounts of the developer commands.
-    pub const DEVELOPER: Self = Self("Cupo");
+    pub const DEVELOPER: Self = Self("Argos");
     /// Made-up values of automatic checks.
-    pub const TEST: Self = Self("Cupo test");
+    pub const TEST: Self = Self("Argos test");
 
     /// A `SecretRef` is always a UUID, so this can never name an entry of another program.
     fn target(self, reference: SecretRef) -> Vec<u16> {
@@ -144,7 +144,7 @@ fn exists(target: &[u16]) -> Result<bool, SecretStoreError> {
 }
 
 fn write(target: &[u16], secret: &Secret) -> Result<(), SecretStoreError> {
-    let mut user = wide("Cupo");
+    let mut user = wide("Argos");
     let bytes = secret.expose().as_bytes();
     let credential = CREDENTIALW {
         Type: CRED_TYPE_GENERIC,

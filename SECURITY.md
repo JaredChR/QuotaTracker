@@ -1,10 +1,10 @@
 # Security policy
 
-There is no supported release yet.
+Only the latest release is supported.
 
 ## Reporting
 
-Use GitHub private vulnerability reporting once the repository is public. Do not open public issues for
+Use GitHub private vulnerability reporting. Do not open public issues for
 vulnerabilities, and never include tokens, keys or full CLI output.
 
 ## Design summary
@@ -12,7 +12,7 @@ vulnerabilities, and never include tokens, keys or full CLI output.
 - The app stores one kind of secret, OpenCode API keys, in Windows Credential Manager.
 - Official CLIs keep their own sessions.
 - All app requests use verified TLS and a host allowlist. Traffic from official CLIs is outside it.
-- Updates require a valid signature.
+- Updates are optional, need a click, and are refused without the signature of the owner for that exact version.
 
 ## Not protected
 

@@ -1,6 +1,8 @@
 use time::{Duration, UtcDateTime};
 
-use crate::{AccountId, Amount, DomainError, Known, QuotaWindow, Reset, Unit, UnknownReason};
+use crate::{
+    AccountId, Amount, DomainError, Known, QuotaWindow, Reset, Scope, Unit, UnknownReason,
+};
 
 /// Clock differences up to this size are normal; larger ones mean the clock was changed.
 const CLOCK_TOLERANCE: Duration = Duration::minutes(5);
@@ -192,7 +194,7 @@ impl QuotaMeasurement {
     /// Builds a measurement.
     ///
     /// # Errors
-    /// Fails when the reading and the window use different units.
+    /// Fails when the reading and the window use different units, or when the group of models has no name.
     pub fn new(
         account_id: AccountId,
         window: QuotaWindow,
@@ -204,6 +206,9 @@ impl QuotaMeasurement {
         if reading.known().is_some_and(|r| *r.unit() != window.unit) {
             return Err(DomainError::UnitMismatch);
         }
+        // What cannot be read back must not be stored.
+        Scope::parse(&window.scope.to_text())?;
+        Unit::parse(&window.unit.to_text())?;
         Ok(Self {
             account_id,
             window,
@@ -288,7 +293,7 @@ mod tests {
     use proptest::prelude::*;
 
     use super::*;
-    use crate::{ResetPrecision, Scope, WindowKey, WindowKind};
+    use crate::{ResetPrecision, WindowKey, WindowKind};
 
     fn at(seconds: i64) -> UtcDateTime {
         UtcDateTime::from_unix_timestamp(seconds).unwrap()
@@ -327,6 +332,18 @@ mod tests {
             at: at(seconds),
             precision: ResetPrecision::Exact,
         })
+    }
+
+    #[test]
+    fn a_group_without_a_name_is_refused() {
+        let good = measure(Known::Unknown(UnknownReason::NotReported), exact(5000));
+        let mut window = good.window().clone();
+        window.scope = Scope::ModelGroup(String::new());
+        let unknown = Known::Unknown(UnknownReason::NotReported);
+        let (id, validity) = (good.account_id(), good.validity());
+        let result =
+            QuotaMeasurement::new(id, window, unknown, exact(5000), good.source(), validity);
+        assert!(result.is_err());
     }
 
     #[test]

@@ -18,7 +18,16 @@ export default tseslint.config(
     ignores: ["**/*.test.tsx"],
     extends: [jsxA11y.flatConfigs.strict, i18next.configs["flat/recommended"]],
     plugins: { "react-hooks": reactHooks },
-    rules: reactHooks.configs.recommended.rules,
+    rules: {
+      ...reactHooks.configs.recommended.rules,
+      // The pattern of the W3C for a calendar.
+      "jsx-a11y/no-noninteractive-element-to-interactive-role": [
+        "error",
+        { table: ["grid"], td: ["gridcell"] },
+      ],
+      // And the one for tabs: https://www.w3.org/WAI/ARIA/apg/patterns/tabs/
+      "jsx-a11y/no-noninteractive-tabindex": ["error", { tags: [], roles: ["tabpanel"] }],
+    },
   },
   {
     files: ["src/**/*.{ts,tsx}"],

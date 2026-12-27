@@ -5,6 +5,7 @@ use serde::{Deserialize, Serialize};
 
 const THEME: &str = "theme";
 const LANGUAGE: &str = "language";
+const HOURS: &str = "hours24";
 
 /// Colours of the windows.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
@@ -61,6 +62,8 @@ pub(crate) enum Locale {
 pub(crate) struct Preferences {
     pub(crate) theme: ThemeChoice,
     pub(crate) language: LanguageChoice,
+    /// Hours from 0 to 23 or with a. m. and p. m. `None` writes them as the language does.
+    pub(crate) hours24: Option<bool>,
 }
 
 impl ThemeChoice {
@@ -79,6 +82,9 @@ impl ThemeChoice {
         }
     }
 }
+
+const HOURS_ALL: [(Option<bool>, &str); 3] =
+    [(None, "auto"), (Some(true), "24"), (Some(false), "12")];
 
 impl LanguageChoice {
     const ALL: [(Self, &str); 3] = [(Self::Auto, "auto"), (Self::En, "en"), (Self::Es, "es")];
@@ -122,6 +128,7 @@ pub(crate) async fn load(settings: &impl SettingsRepository) -> Result<Preferenc
             &LanguageChoice::ALL,
             settings.setting(LANGUAGE).await?.as_deref(),
         ),
+        hours24: from_text(&HOURS_ALL, settings.setting(HOURS).await?.as_deref()),
     })
 }
 
@@ -135,6 +142,9 @@ pub(crate) async fn save(
         .await?;
     settings
         .set_setting(LANGUAGE, to_text(&LanguageChoice::ALL, new.language))
+        .await?;
+    settings
+        .set_setting(HOURS, to_text(&HOURS_ALL, new.hours24))
         .await
 }
 
@@ -164,9 +174,15 @@ mod tests {
         assert_eq!(load(&memory).await.unwrap(), Preferences::default());
         for (theme, _) in ThemeChoice::ALL {
             for (language, _) in LanguageChoice::ALL {
-                let chosen = Preferences { theme, language };
-                save(&memory, chosen).await.unwrap();
-                assert_eq!(load(&memory).await.unwrap(), chosen);
+                for (hours24, _) in HOURS_ALL {
+                    let chosen = Preferences {
+                        theme,
+                        language,
+                        hours24,
+                    };
+                    save(&memory, chosen).await.unwrap();
+                    assert_eq!(load(&memory).await.unwrap(), chosen);
+                }
             }
         }
         memory.set_setting(THEME, "purple").await.unwrap();

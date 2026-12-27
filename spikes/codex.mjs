@@ -15,7 +15,7 @@ const send = (o) => child.stdin.write(JSON.stringify(o) + "\n");
 const call = (method, params) => new Promise((r) => { const i = ++id; pending.set(i, r); send({ id: i, method, params }); });
 const brief = (m) => m.error ? { error: { code: m.error.code, message: redactText(m.error.message) } } : redact(m.result);
 const t0 = Date.now();
-await call("initialize", { clientInfo: { name: "cupo_spike", title: "Cupo spike", version: "0.0.0" } });
+await call("initialize", { clientInfo: { name: "argos_spike", title: "Argos spike", version: "0.0.0" } });
 send({ method: "initialized" });
 const initMs = Date.now() - t0;
 const account = await call("account/read", { refreshToken: false });

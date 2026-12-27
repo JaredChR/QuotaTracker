@@ -146,11 +146,17 @@ async fn last_migration(pool: &SqlitePool) -> Result<Option<i64>, sqlx::Error> {
 
 async fn back_up(pool: &SqlitePool, dir: &Path, now: UtcDateTime) -> Result<(), OpenError> {
     fs::create_dir_all(dir)?;
-    let target = free_name(dir, now, "sqlite")?;
+    // It gets its name when it is complete and on the disk, so that half a copy is never offered.
+    let partial = dir.join("argos.partial");
+    if partial.try_exists()? {
+        fs::remove_file(&partial)?;
+    }
     sqlx::query("VACUUM INTO ?")
-        .bind(target.to_string_lossy().into_owned())
+        .bind(partial.to_string_lossy().into_owned())
         .execute(pool)
         .await?;
+    fs::File::options().write(true).open(&partial)?.sync_all()?;
+    rename(&partial, &free_name(dir, now, "sqlite")?)?;
     for old in list_backups(dir)?.into_iter().skip(BACKUPS_KEPT) {
         fs::remove_file(old)?;
     }
@@ -161,7 +167,7 @@ async fn back_up(pool: &SqlitePool, dir: &Path, now: UtcDateTime) -> Result<(), 
 fn free_name(dir: &Path, now: UtcDateTime, extension: &str) -> io::Result<PathBuf> {
     let mut seconds = now.unix_timestamp();
     loop {
-        let path = dir.join(format!("cupo-{seconds:012}.{extension}"));
+        let path = dir.join(format!("argos-{seconds:012}.{extension}"));
         if !path.try_exists()? {
             return Ok(path);
         }
@@ -185,7 +191,7 @@ pub fn list_backups(dir: &Path) -> io::Result<Vec<PathBuf>> {
             .and_then(|n| n.to_str())
             .unwrap_or_default();
         let stamp = name
-            .strip_prefix("cupo-")
+            .strip_prefix("argos-")
             .and_then(|n| n.strip_suffix(".sqlite"));
         if stamp.is_some_and(|s| s.len() == 12 && s.bytes().all(|b| b.is_ascii_digit())) {
             backups.push(path);

@@ -15,5 +15,5 @@ Status: accepted with Phase 6 · 2026-12-21
 **Alternatives.** Hiding windows instead of destroying them opens faster, but keeps the webview memory all the time.
 Reading the language in the page would give the tray a second source of truth.
 
-**Consequences.** Opening the main window takes the start time of a webview. `CUPO_DATA_DIR` lets automatic checks use
+**Consequences.** Opening the main window takes the start time of a webview. `ARGOS_DATA_DIR` lets automatic checks use
 a temporary data folder; it holds no secret and gives no access that the user does not already have.

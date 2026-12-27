@@ -1,0 +1,12 @@
+{
+  "bundle": {
+    "resources": {
+      "bundle/THIRD-PARTY-LICENSES.txt": "THIRD-PARTY-LICENSES.txt"
+    },
+    "windows": {
+      "nsis": {
+        "installerHooks": "installer.nsh"
+      }
+    }
+  }
+}

@@ -1,6 +1,6 @@
 # Database design
 
-SQLite through SQLx with compile-time checked queries. File: `%LOCALAPPDATA%\<app id>\cupo.sqlite`.
+SQLite through SQLx with compile-time checked queries. File: `%LOCALAPPDATA%\<app id>\argos.sqlite`.
 No credentials are stored, only opaque references to the OS store.
 
 ```mermaid
@@ -8,6 +8,7 @@ erDiagram
   account ||--o{ quota_window : has
   account ||--|| sync_status : has
   account ||--o| subscription : has
+  account ||--o| account_rule : "has, unused since ADR-0020"
   quota_window ||--o{ quota_snapshot : records
   quota_window ||--o{ quota_daily : aggregates
   account ||--o{ alert_event : raises
@@ -16,7 +17,7 @@ erDiagram
 
 ## Schema
 
-The source of truth is [`0001_initial.sql`](../crates/storage/migrations/0001_initial.sql).
+The source of truth are the [migrations](../crates/storage/migrations).
 
 Times are Unix seconds in UTC. Amounts are integers in millionths, to avoid floating-point drift.
 A shared limit is only a `pool_id` on the window; it needs no table of its own.
@@ -30,7 +31,7 @@ A window that the provider stops reporting gets `listed = 0`: hidden, but with i
 | `idx_snapshot_window` | Latest snapshot per window; history of one window |
 | `idx_alert_account`, `idx_alert_window` | Cascades when an account is deleted |
 | `idx_snapshot_observed` | Retention delete by age |
-| `idx_alert_unseen` | Badge count and alert panel |
+| `idx_alert_unseen` | Alerts that were not cleared |
 | `UNIQUE (account_id, window_key)` | Upsert during sync; windows of an account |
 
 ## Write rules
@@ -39,9 +40,14 @@ A window that the provider stops reporting gets `listed = 0`: hidden, but with i
 - A value equal to the previous one, observed within 1 h of it, extends that row (`first_observed_at` to
   `observed_at`) instead of inserting. After a longer gap a new row starts.
 - "Latest" means last recorded, not highest `observed_at`, so a clock correction cannot freeze a value.
+- `quota_daily` uses UTC days. The history on screen uses local days, computed from the snapshots of the last 90 days;
+  only older days and the export come from this table.
+- `quota_daily.limit_micros` is the limit that belongs to the highest use of the day.
 - Unknown values are stored with their reason and never reach `quota_daily`.
-- Alert `dedup_key` = account + window + threshold + reset instant, so each threshold fires once per
-  window cycle.
+- Alert `dedup_key` = account + window + kind + reset instant. `cycle_ends_at` finds the same period when its reset
+  moved a little (ADR-0016), so each threshold fires once
+  per window cycle.
+- `alert_event.read_at` is when the user saw an alert, which stays in the list. `seen_at` is when it was cleared.
 
 ## Connection settings
 
@@ -65,7 +71,7 @@ compared in memory, because not even a hash of them is stored.
 Deletion runs in this order, and each step can be repeated:
 
 1. Pause the account.
-2. Provider `revoke`: stop the running sync, official logout, bridge removal. If it fails, the user can retry or
+2. Provider `revoke`: stop the running sync, official logout. If it fails, the user can retry or
    delete anyway, knowing that the session may stay open at the provider.
 3. Delete the OS store entry.
 4. Delete the profile directory. Links and junctions in its path are refused; links inside it are removed

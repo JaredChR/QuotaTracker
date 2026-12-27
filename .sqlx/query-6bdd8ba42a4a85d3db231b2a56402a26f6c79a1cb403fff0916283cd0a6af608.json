@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO quota_daily (window_id, day_utc, max_used_micros, last_used_micros, exhausted_count, samples,\n           limit_micros)\n         VALUES (?1, date(?2, 'unixepoch'), ?3, ?3, ?4, 1, ?5)\n         ON CONFLICT (window_id, day_utc) DO UPDATE SET\n           limit_micros = CASE WHEN excluded.max_used_micros >= coalesce(max_used_micros, 0)\n             THEN excluded.limit_micros ELSE limit_micros END,\n           max_used_micros = coalesce(max(max_used_micros, excluded.max_used_micros), max_used_micros,\n             excluded.max_used_micros),\n           last_used_micros = coalesce(excluded.last_used_micros, last_used_micros),\n           exhausted_count = exhausted_count + excluded.exhausted_count,\n           samples = samples + 1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 5
+    },
+    "nullable": []
+  },
+  "hash": "6bdd8ba42a4a85d3db231b2a56402a26f6c79a1cb403fff0916283cd0a6af608"
+}

@@ -1,0 +1,98 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT w.account_id, w.window_key, w.unit, d.day_utc, d.max_used_micros, d.limit_micros,\n               d.exhausted_count\n             FROM quota_daily d JOIN quota_window w ON w.id = d.window_id\n             WHERE d.day_utc >= ? ORDER BY w.account_id, w.id, d.day_utc",
+  "describe": {
+    "columns": [
+      {
+        "name": "account_id",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "quota_window",
+            "name": "account_id"
+          }
+        }
+      },
+      {
+        "name": "window_key",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "quota_window",
+            "name": "window_key"
+          }
+        }
+      },
+      {
+        "name": "unit",
+        "ordinal": 2,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "quota_window",
+            "name": "unit"
+          }
+        }
+      },
+      {
+        "name": "day_utc",
+        "ordinal": 3,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "quota_daily",
+            "name": "day_utc"
+          }
+        }
+      },
+      {
+        "name": "max_used_micros",
+        "ordinal": 4,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "quota_daily",
+            "name": "max_used_micros"
+          }
+        }
+      },
+      {
+        "name": "limit_micros",
+        "ordinal": 5,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "quota_daily",
+            "name": "limit_micros"
+          }
+        }
+      },
+      {
+        "name": "exhausted_count",
+        "ordinal": 6,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "quota_daily",
+            "name": "exhausted_count"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      false
+    ]
+  },
+  "hash": "a8d4893b399c4e19a91bab6184c725e7b7f29e18273073f2579c9ffd3333202a"
+}

@@ -1,11 +1,22 @@
+import { Search } from "lucide-react";
+import type { ReactNode } from "react";
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 export interface Action {
   id: string;
   label: string;
+  /** An account or something to do. They are listed apart. */
+  group: "accounts" | "actions";
+  icon: ReactNode;
+  /** A second line, which can be searched too. */
+  note?: string;
+  /** What is at the right: what is left of an account, or a shortcut. */
+  end?: ReactNode;
   run: () => void;
 }
+
+const GROUPS = ["accounts", "actions"] as const;
 
 const simplify = (text: string) =>
   text
@@ -21,12 +32,27 @@ export function Palette({ actions, onClose }: { actions: Action[]; onClose: () =
   const list = useId();
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState(0);
-  const found = actions.filter(({ label }) => simplify(label).includes(simplify(query.trim())));
+  const words = simplify(query).split(/\s+/);
+  const matches = actions.filter(({ label, note = "" }) => {
+    const text = simplify(`${label} ${note}`);
+    return words.every((word) => text.includes(word));
+  });
+  // In the order in which they are shown, which is the one of the arrows.
+  const found = GROUPS.flatMap((group) => matches.filter((action) => action.group === group));
   const current = found[Math.min(selected, found.length - 1)];
 
   useEffect(() => {
-    dialog.current?.showModal();
+    const box = dialog.current;
+    box?.showModal();
     input.current?.focus();
+    // The backdrop belongs to the dialog, and its content covers the rest of it.
+    const onPointerDown = (event: PointerEvent) => {
+      if (event.target === box) box?.close();
+    };
+    box?.addEventListener("pointerdown", onPointerDown);
+    return () => {
+      box?.removeEventListener("pointerdown", onPointerDown);
+    };
   }, []);
 
   const start = (action: Action) => {
@@ -38,14 +64,14 @@ export function Palette({ actions, onClose }: { actions: Action[]; onClose: () =
   return (
     <dialog
       ref={dialog}
+      // The shortcuts of the page also work here.
+      data-palette=""
       aria-label={t("palette.title")}
-      className="mx-auto mt-20 w-full max-w-md border border-line-strong bg-bg p-0 text-text backdrop:bg-black/50"
+      className="mx-auto mt-20 w-full max-w-lg overflow-hidden rounded-lg border border-line-strong bg-bg shadow-xl p-0 text-text backdrop:bg-black/50"
       onClose={onClose}
     >
       <label className="flex items-center gap-2 border-b border-line px-3">
-        <span aria-hidden="true" className="text-accent">
-          {">"}
-        </span>
+        <Search aria-hidden="true" size={16} className="text-muted" />
         <span className="sr-only">{t("palette.title")}</span>
         <input
           ref={input}
@@ -54,7 +80,7 @@ export function Palette({ actions, onClose }: { actions: Action[]; onClose: () =
           aria-controls={list}
           aria-activedescendant={current && `${list}-${current.id}`}
           placeholder={t("palette.hint")}
-          className="min-h-10 flex-1 bg-bg placeholder:text-muted"
+          className="min-h-11 flex-1 bg-bg placeholder:text-muted"
           value={query}
           onChange={(event) => {
             setQuery(event.target.value);
@@ -77,28 +103,52 @@ export function Palette({ actions, onClose }: { actions: Action[]; onClose: () =
         id={list}
         role="listbox"
         aria-label={t("palette.title")}
-        className="flex max-h-80 flex-col overflow-y-auto py-1"
+        className="flex max-h-[min(26rem,60vh)] flex-col gap-2 overflow-y-auto p-2"
       >
-        {found.map((action) => (
-          <button
-            key={action.id}
-            type="button"
-            id={`${list}-${action.id}`}
-            role="option"
-            // The keyboard works through the text field, which keeps the focus.
-            tabIndex={-1}
-            aria-selected={action === current}
-            ref={(element) => {
-              if (action === current) element?.scrollIntoView({ block: "nearest" });
-            }}
-            className={`cursor-pointer px-3 py-1 text-left hover:bg-raised ${action === current ? "bg-raised text-accent" : ""}`}
-            onClick={() => {
-              start(action);
-            }}
-          >
-            {action.label}
-          </button>
-        ))}
+        {GROUPS.map((group) => {
+          const own = found.filter((action) => action.group === group);
+          if (own.length === 0) return null;
+          return (
+            <div key={group} role="group" aria-labelledby={`${list}-${group}`}>
+              <p id={`${list}-${group}`} className="px-3 py-1 text-xs text-muted">
+                {t(`palette.${group}`)}
+              </p>
+              {own.map((action) => (
+                <button
+                  key={action.id}
+                  type="button"
+                  id={`${list}-${action.id}`}
+                  role="option"
+                  // The keyboard works through the text field, which keeps the focus.
+                  tabIndex={-1}
+                  aria-selected={action === current}
+                  ref={(element) => {
+                    if (action === current) element?.scrollIntoView({ block: "nearest" });
+                  }}
+                  className={`flex min-h-10 w-full cursor-pointer items-center gap-3 rounded-md px-3 py-1.5 text-left hover:bg-raised ${action === current ? "bg-raised" : ""}`}
+                  onClick={() => {
+                    start(action);
+                  }}
+                >
+                  <span className="grid w-5.5 shrink-0 place-items-center text-muted">
+                    {action.icon}
+                  </span>
+                  <span className="min-w-0 flex-1 leading-snug">
+                    <span
+                      className={`block truncate ${group === "accounts" ? "font-semibold" : ""}`}
+                    >
+                      {action.label}
+                    </span>
+                    {action.note !== undefined && (
+                      <span className="block text-xs text-muted">{action.note}</span>
+                    )}
+                  </span>
+                  {action.end}
+                </button>
+              ))}
+            </div>
+          );
+        })}
       </div>
       {found.length === 0 && (
         <p role="status" className="px-3 pb-3 text-muted">

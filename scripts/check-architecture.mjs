@@ -8,8 +8,7 @@ const ALLOWED = {
   secrets: ["app-core"],
   "cli-runner": [],
   providers: ["app-core", "cli-runner", "core-domain"],
-  "statusline-bridge": ["core-domain"],
-  "cupo-desktop": ["app-core", "cli-runner", "core-domain", "providers", "secrets", "storage"],
+  "argos-desktop": ["app-core", "cli-runner", "core-domain", "providers", "secrets", "storage"],
 };
 
 const metadata = JSON.parse(

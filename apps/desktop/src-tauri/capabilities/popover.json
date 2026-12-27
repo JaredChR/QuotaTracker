@@ -7,7 +7,7 @@
     "allow-app-info",
     "allow-get-preferences",
     "allow-list-overview",
-    "allow-sync-accounts",
+    "allow-sync-account",
     "allow-set-monitoring-paused",
     "allow-open-dashboard",
     "allow-hide-popover",

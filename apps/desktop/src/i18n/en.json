@@ -1,26 +1,23 @@
 {
   "app": {
-    "name": "Cupo",
+    "name": "Argos",
     "version": "Version {{version}}"
   },
   "nav": {
     "label": "Main",
-    "overview": "Overview",
-    "accounts": "Accounts",
+    "quotas": "Quotas",
     "settings": "Settings",
     "add": "Add account"
   },
-  "empty": {
-    "title": "See how much quota you have left",
-    "body": "Add an account to start. Everything stays on this PC.",
-    "action": "Add account"
+  "titleBar": {
+    "minimize": "Minimize",
+    "maximize": "Maximize",
+    "restore": "Restore",
+    "close": "Close"
   },
-  "status": {
-    "accounts_one": "{{count}} account",
-    "accounts_other": "{{count}} accounts",
-    "exhausted": "{{count}} used up",
-    "critical": "{{count}} almost used up",
-    "unknown": "{{count}} unknown"
+  "empty": {
+    "title": "See how much you have left",
+    "body": "Add your first account to get started. Everything stays on this PC."
   },
   "quota": {
     "left": "{{percent}}% left",
@@ -29,23 +26,24 @@
     "unknown": "Unknown"
   },
   "window": {
-    "weekly": "Week",
-    "monthly": "Month"
+    "weekly": "Weekly",
+    "monthly": "Monthly",
+    "hours_one": "{{count}} hour",
+    "hours_other": "{{count}} hours"
   },
   "reset": {
     "in": "resets in {{duration}}",
     "about": "resets in about {{duration}}",
-    "passed": "reset, waiting for sync",
-    "notStarted": "starts with next use",
-    "unknown": "no reset data"
+    "passed": "already reset, waiting for an update",
+    "notStarted": "not started yet",
+    "unknown": "reset time unknown"
   },
   "fresh": {
     "now": "just now",
     "ago": "{{age}} ago",
-    "stale": "stale, {{age}} ago",
-    "expired": "reset, waiting for sync",
-    "never": "never synced",
-    "old": "stale"
+    "stale": "not updated for {{age}}",
+    "expired": "already reset, waiting for an update",
+    "never": "not synced yet"
   },
   "source": {
     "official": "Official",
@@ -57,7 +55,7 @@
     "appearance": "Appearance",
     "theme": "Theme",
     "themes": {
-      "auto": "Same as Windows",
+      "auto": "System",
       "light": "Light",
       "dark": "Dark"
     },
@@ -68,90 +66,125 @@
       "es": "Español"
     },
     "saved": "Saved",
-    "failed": "This could not be saved. Nothing changed.",
-    "start": "Start",
-    "autostart": "Start with Windows, only in the tray"
+    "failed": "That couldn't be saved. Nothing changed.",
+    "autostart": "Start with Windows",
+    "data": "Data",
+    "general": "General",
+    "autostartHelp": "It opens in the tray, without showing the window.",
+    "hours24": "24-hour clock",
+    "hours24Help": "You'll see 15:30 instead of 3:30 PM."
+  },
+  "updates": {
+    "title": "Updates",
+    "ask": "Want Argos to look for new versions every day?",
+    "yes": "Yes",
+    "no": "No",
+    "automatic": "Look for new versions every day",
+    "privacy": "Argos only asks GitHub and sends nothing about your accounts. It never installs anything unless you ask.",
+    "check": "Look now",
+    "checking": "Looking…",
+    "latest": "Argos is up to date",
+    "available": "Version {{version}} is ready to install",
+    "install": "Install {{version}} and restart",
+    "installing": "Downloading and checking the signature…",
+    "checked": "last checked {{date}}",
+    "never": "Not checked yet.",
+    "unchecked": "Couldn't check right now",
+    "offline": "There's no connection, but Argos keeps working.",
+    "later": "Try again later. Argos keeps working in the meantime."
   },
   "storage": {
     "damaged": {
-      "title": "The local data is damaged",
-      "body": "Cupo did not change the file, but it cannot show your accounts."
+      "title": "Argos's data is damaged",
+      "body": "That's why it can't show your accounts. It hasn't touched the file."
     },
     "newer": {
-      "title": "A newer version of Cupo wrote this data",
+      "title": "This data is from a newer version of Argos",
       "body": "Install the latest version to open it. Nothing was changed."
     },
     "unavailable": {
-      "title": "The local data cannot be opened",
-      "body": "Another program may be using the file, or the disk may be full. Quit Cupo and open it again."
+      "title": "Argos can't open its data",
+      "body": "Another program may be using the file, or the disk may be full. Quit Argos from the tray and open it again."
     },
-    "withBackup": "Changes made after the backup are lost. The damaged file is kept.",
-    "withoutBackup": "There is no backup. If you start over, you must add your accounts and their keys again. The damaged file is kept.",
+    "withBackup": "You'll lose any changes made after that backup, including accounts you added and their keys. The damaged file is kept.",
+    "withoutBackup": "There's no backup. If you start over, you'll need to add your accounts and their keys again. The damaged file is kept.",
     "restore": "Restore the backup from {{date}}",
     "startOver": "Start over"
   },
   "tray": {
-    "open": "Open Cupo",
+    "open": "Open Argos",
     "quit": "Quit"
   },
   "prompt": {
     "opencodeGo": "Paste the OpenCode Go API key of this account. The user name is only a label."
   },
   "provider": {
-    "other": "Other providers"
+    "other": "Other provider"
   },
   "load": {
     "loading": "Loading accounts…",
-    "failedTitle": "Your accounts cannot be read",
-    "failedBody": "Nothing was changed. Quit Cupo from the tray icon and open it again.",
-    "openForMore": "Open Cupo to see what happened."
+    "failedTitle": "Argos can't read your accounts",
+    "failedBody": "Nothing was changed. Quit Argos from the tray icon and open it again.",
+    "openForMore": "Open Argos to see what happened."
   },
   "offline": {
     "title": "No connection.",
-    "body": "You see the last values and their age."
+    "body": "For now, you're seeing the last saved data."
   },
-  "overview": {
-    "useNow": "Use now",
-    "nothingToUse": "No account has known quota left.",
-    "nextResets": "Next resets",
-    "noResets": "No known reset is coming.",
-    "incomplete": "{{name}}, other limits unknown"
+  "table": {
+    "hours": "{{duration}} limit",
+    "weekly": "Weekly limit",
+    "monthly": "Monthly limit"
+  },
+  "list": {
+    "available": "Available",
+    "resets": "Resets",
+    "in": "in {{duration}}",
+    "about": "in about {{duration}}",
+    "incomplete": "another limit has no data",
+    "back": "back {{moment}}",
+    "limit": "Limit"
   },
   "accounts": {
-    "name": "Account",
-    "provider": "Provider",
-    "state": "State",
-    "actions": "Actions",
-    "open": "open",
-    "openNamed": "Open {{name}}",
-    "add": "Add account",
-    "connected": "Connected"
+    "name": "Account"
   },
   "account": {
     "paused": "Paused",
     "noData": "No data yet",
-    "back": "Back to accounts",
-    "pause": "Pause",
-    "resume": "Resume",
     "replaceKey": "Change key",
     "source": "Where the data comes from",
-    "sourceOpencode": "The official OpenCode Go usage address, with the key of this account. The key is in Windows Credential Manager.",
-    "sourceManual": "You typed these values. Cupo does not update them.",
-    "name": "Name",
     "newName": "Account name",
     "rename": "Save name",
-    "replaceKeyOf": "Change the key of {{name}}"
+    "signInAgain": "Sign in again",
+    "sourceOf": {
+      "opencode-go": "Argos asks the official OpenCode address. Your key is kept in Windows Credential Manager.",
+      "manual": "You typed these, so Argos doesn't update them.",
+      "openai-codex": "Argos asks the official Codex CLI, with a session just for this account.",
+      "anthropic-claude": "Argos uses the official /usage command with your Claude Code session. It counts all your use of Claude.",
+      "github-copilot": "Argos asks the official Copilot CLI, with a profile just for this account.",
+      "google-antigravity": "Argos uses the official agy usage command with your Antigravity session."
+    },
+    "close": "Close account",
+    "auto": "Automatic sync",
+    "views": "Parts of the account",
+    "view": {
+      "limits": "Limits",
+      "history": "History",
+      "manage": "Account"
+    }
   },
   "sync": {
     "action": "Sync",
     "all": "Sync all",
-    "running": "Syncing…",
-    "updated": "Up to date",
-    "failed": "Some accounts could not sync",
-    "rate_limited": "The provider asked to wait",
-    "too_soon": "Synced a moment ago. Wait 30 seconds.",
+    "running": "Updating…",
+    "updated": "Done, everything is up to date",
+    "failed": "Some accounts couldn't update",
+    "rate_limited": "The provider wants you to wait a bit",
     "skipped": "Nothing was synced",
-    "nothing": "No account to sync"
+    "nothing": "There are no accounts to sync",
+    "progress": "Updating, {{done}} of {{total}} done",
+    "recent": "You already have the latest data",
+    "just_tried": "We just tried. Try again in a moment."
   },
   "monitoring": {
     "paused": "Automatic sync is paused.",
@@ -161,80 +194,278 @@
     "resumeShort": "Resume"
   },
   "problem": {
-    "auth_expired": "The key is no longer valid. Change it.",
-    "not_entitled": "This plan does not include usage data.",
-    "rate_limited": "The provider asked to wait.",
-    "cli_missing": "The official tool is not installed.",
-    "cli_outdated": "The official tool is too old.",
-    "timeout": "The provider did not answer in time.",
+    "auth_expired": "The provider no longer accepts this connection. Connect it again.",
+    "tool_signed_out": "The official tool isn't signed in. Sign in there, then sync.",
+    "not_entitled": "Your plan doesn't include usage data.",
+    "rate_limited": "The provider wants you to wait a bit.",
+    "cli_missing": "The official tool isn't installed.",
+    "cli_outdated": "The official tool needs an update.",
+    "timeout": "The provider took too long to answer.",
     "offline": "No connection.",
-    "unexpected_format": "The provider changed its answer. Look for a new version of Cupo.",
-    "upstream": "The provider has a problem.",
-    "internal": "Cupo could not finish the sync."
+    "unexpected_format": "The provider changed how it sends its data. Check for a new version of Argos.",
+    "upstream": "The provider is having problems.",
+    "internal": "Argos couldn't finish syncing."
   },
   "manual": {
     "title": "Update values",
-    "help": "Copy what the page of the provider shows. Leave empty what it does not show. If it shows the used share, subtract it from 100.",
-    "left": "% left",
-    "reset": "Resets on",
-    "save": "Save values"
+    "help": "If the provider doesn't show a value, leave it empty. If it shows how much you've used, subtract it from 100.",
+    "left": "Left",
+    "reset": "Resets on (optional)",
+    "save": "Save values",
+    "leftOf": "{{limit}}: % left",
+    "resetOf": "{{limit}}: resets on"
   },
   "add": {
     "cancel": "Cancel",
-    "back": "Other provider",
-    "chooseProvider": "Choose the provider",
-    "about": {
-      "opencode-go": "Automatic. 5-hour, weekly and monthly limits, with exact resets.",
-      "gemini-web": "Manual. Google offers no way to read these limits.",
-      "manual": "Manual. For any other account."
+    "close": "Close",
+    "back": "Choose another provider",
+    "automatic": "Argos updates them for you",
+    "manual": "You type the values",
+    "nameOther": "Name",
+    "how": "How it works",
+    "help": {
+      "anthropic-claude": "You need Claude Code 2.1.354 or newer, already signed in.",
+      "openai-codex": "You need the Codex CLI, which you install with npm. The OpenAI page will open in your browser.",
+      "github-copilot": "You need the Copilot CLI, which you install with winget. The GitHub page will open in your browser and ask for a code that you'll see here.",
+      "google-antigravity": "You need the Antigravity CLI 1.6.1 or newer, already signed in.",
+      "opencode-go": "Create a key just for Argos at opencode.ai. Windows will ask for it in its own window.",
+      "gemini-web": "Google shows these limits only in Gemini, under Settings, Usage limits.",
+      "manual": "For providers that Argos can't read yet. Give it a name you'll recognize."
     },
     "explain": {
-      "opencode-go": "Cupo reads the 5-hour, weekly and monthly limits from the official address every few minutes. Create a key only for Cupo in the OpenCode console (opencode.ai), so that you can revoke it on its own.",
-      "gemini-web": "Google shows these limits only in Gemini, under Settings, Usage limits. You type them here and Cupo shows their age.",
-      "manual": "You type the values and Cupo shows their age. Use it for a provider that Cupo cannot read yet."
+      "anthropic-claude": "Every 15 minutes or so, Argos runs the official /usage command. It sends no prompt, uses none of your quota and never sees your session. If you only use the desktop app, install Claude Code, open a terminal, type claude and sign in once.",
+      "openai-codex": "Every 15 minutes or so, Argos asks the official CLI for your limits. Each account has its own session, which the CLI keeps in Windows Credential Manager. Your usual Codex session doesn't change, and Argos never sees your password or tokens.",
+      "github-copilot": "Every 15 minutes or so, Argos asks the official CLI for your credits, without sending a prompt. They reset on the first of each month at 00:00 UTC, which is GitHub's rule. Before you connect, check that your browser is signed in to the account you want.",
+      "google-antigravity": "Every 15 minutes or so, Argos runs the official agy usage command. It sends no prompt, and doesn't sign you in or out.",
+      "opencode-go": "Argos checks the key with OpenCode before saving it in Windows, and it never passes through this screen. After that, it asks the official address for your limits every few minutes. The key is only for Argos, so you can revoke it whenever you like."
     },
-    "name": "Name to recognise it",
-    "nameOther": "Provider and account",
-    "keyHelp": "Windows will ask for the key in its own window. Cupo checks it with OpenCode before saving it, and it never passes through this screen.",
-    "enterKey": "Enter key",
-    "waiting": "Waiting for the Windows window…",
-    "save": "Add account"
+    "waiting": "Type the key in the Windows window…",
+    "connecting": "Connecting…",
+    "connect": {
+      "key": "Enter key",
+      "browser": "Connect",
+      "existing": "Add account"
+    }
   },
   "delete": {
-    "title": "Delete account",
-    "body": "Deletes its key, its history and its local folder from this PC. It does not cancel your subscription or revoke the key at the provider.",
-    "bodyManual": "Deletes its values and its history from this PC. It does not cancel your subscription.",
     "action": "Delete account…",
-    "question": "Delete {{name}}? This cannot be undone.",
+    "question": "Delete {{name}}? You can't undo this.",
     "cancel": "Cancel",
-    "confirm": "Delete"
+    "confirm": "Delete",
+    "anyway": "Delete anyway",
+    "about": {
+      "opencode-go": "This removes its key, history and folder from this PC. It doesn't cancel your subscription, and the key stays active at OpenCode until you revoke it.",
+      "manual": "This removes its values and history from this PC. It doesn't cancel your subscription.",
+      "openai-codex": "This closes its Codex session and removes its history and folder from this PC. It doesn't cancel your subscription.",
+      "anthropic-claude": "This removes its history from this PC. Your Claude Code session stays as it is.",
+      "github-copilot": "This removes its history and folder from this PC. The GitHub session may stay in Windows Credential Manager, because your usual Copilot could be using the same one. It doesn't cancel your plan.",
+      "google-antigravity": "This removes its history from this PC. Your Antigravity session stays as it is."
+    }
   },
   "palette": {
-    "title": "Commands",
-    "hint": "Type a command or an account",
+    "title": "Search",
+    "hint": "Search for an account or an action",
     "nothing": "Nothing matches.",
-    "go": "Go to {{page}}"
+    "go": "Go to {{page}}",
+    "accounts": "Accounts",
+    "actions": "Actions"
   },
   "error": {
-    "unknown": "Something unexpected failed. Try again.",
-    "storage": "The local data could not be changed.",
-    "window": "Windows could not show the window.",
+    "unknown": "Something went wrong. Try again.",
+    "storage": "Argos's data couldn't be changed.",
+    "window": "Windows couldn't show the window.",
     "not_found": "This account no longer exists.",
     "duplicate": "You already have an account with this name.",
-    "invalid_name": "Write a name of up to 60 characters.",
-    "cancelled": "You closed the window. Nothing was saved.",
-    "busy": "There is already a window waiting for a key.",
-    "invalid_key": "That text cannot be a key. Copy it again, without spaces.",
-    "key_in_use": "Another account already uses this key.",
-    "key_rejected": "OpenCode does not accept this key. Nothing was saved.",
-    "not_entitled": "This key has no OpenCode Go plan. Nothing was saved.",
-    "offline": "There is no connection to check the key. Nothing was saved.",
-    "provider": "OpenCode did not answer as expected. Nothing was saved.",
-    "credentials": "Windows could not save the key.",
-    "no_values": "Write the percentage of at least one limit.",
-    "invalid_percent": "Each percentage must be a whole number from 0 to 100.",
-    "invalid_reset": "A reset must be in the future and within the length of its limit.",
-    "deletion_stopped": "The account could not be deleted completely. It is still listed; try again.",
-    "autostart": "Windows did not accept the change."
+    "invalid_name": "Type a name of up to 60 characters.",
+    "cancelled": "You cancelled. Nothing was saved.",
+    "busy": "You already have a window open to sign in or type a key. Finish or cancel that first.",
+    "invalid_key": "That doesn't look like a key. Copy it again, without spaces.",
+    "key_in_use": "You already use this key in another account.",
+    "key_rejected": "OpenCode doesn't accept this key. Nothing was saved.",
+    "not_entitled": "This key doesn't have an OpenCode Go plan. Nothing was saved.",
+    "offline": "There's no connection. Nothing was saved.",
+    "provider": "{{provider}} sent something Argos didn't expect. Nothing was saved.",
+    "credentials": "Windows couldn't save the key.",
+    "no_values": "Type the percentage of at least one limit.",
+    "invalid_percent": "Type a whole number from 0 to 100 for each percentage.",
+    "invalid_reset": "The date must be in the future and can't go past the length of the limit.",
+    "deletion_stopped": "Not everything could be deleted, so the account is still in the list. Try again.",
+    "autostart": "Windows didn't accept the change.",
+    "cli_missing": "The official {{provider}} tool isn't on this PC. Install it and try again.",
+    "cli_outdated": "Your version of the {{provider}} tool is too old. Update it and try again.",
+    "sign_in_failed": "The sign-in wasn't completed. Nothing was saved.",
+    "unprotected": "The {{provider}} tool didn't protect the session, so Argos deleted it. Nothing was saved.",
+    "account_in_use": "You already added this {{provider}} account.",
+    "other_account": "You signed in with a different account. Use the same one as before, or add the other as a new account.",
+    "session_open": "The connection with {{provider}} couldn't be closed. If you delete the account anyway, its session or settings may stay on this PC.",
+    "theProvider": "The provider",
+    "invalid_time": "That time isn't valid.",
+    "invalid_plan": "Check the name, the price and the date of the plan.",
+    "export": "The file couldn't be saved in Downloads.",
+    "update_failed": "Couldn't get the new version, so you still have the one you had. Try again later.",
+    "update_refused": "The new version has no valid signature, so Argos didn't install it. Don't install it by hand.",
+    "history": "The history couldn't be read."
+  },
+  "signIn": {
+    "waiting": "Finish signing in in your browser.",
+    "cancel": "Cancel",
+    "code": "If {{page}} asks for a code, it's this one:"
+  },
+  "alerts": {
+    "title": "Notifications",
+    "notify": "Windows notifications",
+    "notifyHelp": "You'll always see them in the bell.",
+    "percent": "{{percent}}%",
+    "resets": "Tell me when a nearly used up limit resets",
+    "problems": "Tell me when an account fails",
+    "quiet": "Quiet hours",
+    "from": "From",
+    "to": "To",
+    "left": "Tell me when a limit is down to",
+    "nothing": "Nothing",
+    "quietHelp": "Windows won't show you notifications at these times.",
+    "clear": "Clear all",
+    "empty": "No notifications",
+    "emptyHelp": "News about your limits and accounts shows up here.",
+    "see": "Mark as seen",
+    "seeAll": "Mark all as seen",
+    "unseen": "{{count}} unseen",
+    "new": "unseen"
+  },
+  "notice": {
+    "used": "You have {{percent}}% or less left of the {{limit}}",
+    "exhausted": "You've used up the {{limit}}",
+    "reset": "The {{limit}} has reset",
+    "signedOut": "The session ended. Connect the account again",
+    "failing": "It hasn't updated for a while. Open the account to see why",
+    "several": "{{count}} notifications",
+    "more": "And {{count}} more",
+    "limit": {
+      "hours": "{{hours}}-hour limit",
+      "minutes": "{{minutes}}-minute limit",
+      "weekly": "weekly limit",
+      "monthly": "monthly limit",
+      "other": "limit {{label}}"
+    }
+  },
+  "tool": {
+    "path": "Program: {{path}}",
+    "changed": "Argos used to run a different program: {{path}}. If you didn't change it, check it before you go on.",
+    "accept": "That's fine, I knew"
+  },
+  "plan": {
+    "title": "Subscription",
+    "help": "Providers don't share this, so you type it. Everything is optional.",
+    "name": "Name of the plan",
+    "kind": "Type",
+    "kinds": {
+      "paid": "Paid",
+      "free": "Free",
+      "student": "Student"
+    },
+    "price": "Price",
+    "currency": "Currency (three letters)",
+    "billing": "Paid",
+    "billings": {
+      "monthly": "Each month",
+      "yearly": "Each year"
+    },
+    "renewsOn": "Renewal date",
+    "save": "Save",
+    "remove": "Remove this data",
+    "removed": "Removed",
+    "badPrice": "Type a price such as 20 or 19.99, and a currency such as USD.",
+    "none": "Note down your plan and what it costs",
+    "add": "Add",
+    "edit": "Edit",
+    "each": {
+      "monthly": "{{price}} a month",
+      "yearly": "{{price}} a year"
+    },
+    "renews": "renews on {{date}}"
+  },
+  "insights": {
+    "limit": "Limit",
+    "exhausted": "Used up",
+    "percent": "{{percent}}%",
+    "noHistory": "No history yet.",
+    "step": "Group by",
+    "steps": {
+      "day": "Day",
+      "week": "Week",
+      "month": "Month"
+    },
+    "use": "Use",
+    "useTitle": "Use",
+    "noData": "no data",
+    "hoursTitle": "When you use it",
+    "hour": "Hour",
+    "table": "See as a table",
+    "plans": "Subscription spending",
+    "noPlans": "Note down the subscription price in each account and you'll see the total here.",
+    "total": "{{monthly}} a month, {{yearly}} a year",
+    "export": "Export history",
+    "exportHelp": "It's saved in Downloads, without the names of your accounts.",
+    "formats": {
+      "csv": "CSV",
+      "json": "JSON"
+    },
+    "exported": "Saved in {{path}}",
+    "times_one": "used up {{count}} time",
+    "times_other": "used up {{count}} times",
+    "never": "Never",
+    "timesOnly_one": "{{count}} time",
+    "timesOnly_other": "{{count}} times",
+    "hoursHelp": "Last 90 days",
+    "lastMonth": "in 30 days",
+    "highest": "Highest use",
+    "peakHour": "Peak hour",
+    "ofUse": "{{percent}} of the use",
+    "pace": "At this pace",
+    "outlook": {
+      "lasts": "It will last",
+      "left": "You'd have at least {{percent}}% left when it resets.",
+      "tight": "It will last, but only just",
+      "tightNote": "You'd have almost nothing left when it resets.",
+      "maybe": "It might not last",
+      "maybeNote": "At worst, it would run out {{from}}.",
+      "runsOut": "It wouldn't last",
+      "moment": "It would run out around {{from}}.",
+      "between": "It would run out between {{from}} and {{to}}."
+    }
+  },
+  "status": {
+    "available": "You still have some left",
+    "low": "Running low",
+    "exhausted": "Used up for now",
+    "unknown": "No one knows how much is left"
+  },
+  "picker": {
+    "empty": "Choose",
+    "hour": "Hour",
+    "minute": "Minutes",
+    "done": "Done",
+    "clear": "Clear",
+    "before": "Month before",
+    "after": "Month after",
+    "half": "AM/PM"
+  },
+  "filter": {
+    "title": "Filters",
+    "limit": "Filter by limit",
+    "provider": "Filter by provider",
+    "status": "Filter by what is available",
+    "any": {
+      "limit": "Any limit",
+      "provider": "Every provider",
+      "status": "Any amount left"
+    },
+    "available": "More than 25% left",
+    "low": "25% left or less",
+    "exhausted": "Used up",
+    "unknown": "No data",
+    "shown": "{{shown}} of {{total}} accounts",
+    "clear": "Clear filters",
+    "nothing": "No account matches these filters."
   }
 }
