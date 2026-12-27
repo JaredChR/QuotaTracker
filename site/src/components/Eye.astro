@@ -1,0 +1,33 @@
+---
+/** A static copy of the scene, also used for the account readout. */
+interface Props {
+  id: string;
+  /** How many of the eight parts are lit. */
+  lit?: number;
+}
+const { id, lit = 6 } = Astro.props;
+---
+<svg class="still" aria-hidden="true" viewBox="0 0 440 300">
+  <defs>
+    <linearGradient id={id+"-rim"} x2="0.1" y2="1">
+      <stop stop-color="#425850" />
+      <stop offset=".09" stop-color="#132921" />
+      <stop offset=".26" stop-color="#081410" />
+      <stop offset=".85" stop-color="#1e332c" />
+      <stop offset="1" stop-color="#050e0a" />
+    </linearGradient>
+    <radialGradient id={id+"-white"} cx=".46" cy=".37" r=".65">
+      <stop offset=".46" stop-color="white" />
+      <stop offset=".86" stop-color="#e4f1eb" />
+      <stop offset="1" stop-color="#adc9bf" />
+    </radialGradient>
+  </defs>
+  <path d="M13 154 Q220 -110 427 154 Q220 432 13 154Z" fill="#081a13" stroke="#081a13" stroke-width="23" stroke-linejoin="round"/>
+  <path d="M13 147 Q220 -117 427 147 Q220 420 13 147Z" fill={`url(#${id}-white)`} stroke={`url(#${id}-rim)`} stroke-width="20" stroke-linejoin="round"/>
+  <g class="gauge" transform="translate(214 145)">
+    {Array.from({length:8},(_,i)=> (
+      <path transform={`rotate(${i*45})`} class:list={["segment",{ on: i < lit }]} d="M5 -88 A88 88 0 0 1 59 -65 L35 -41 A54 54 0 0 0 5 -54Z" stroke="currentColor" fill="currentColor" stroke-linejoin="round" stroke-width="5"/>
+    ))}
+    <rect x="-17" y="-33" width="34" height="66" rx="6" fill="#091911"/>
+  </g>
+</svg>

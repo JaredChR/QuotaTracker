@@ -1,0 +1,58 @@
+---
+import font from "../assets/fonts/geologica.woff2?url";
+import { TEXTS, type Lang } from "../i18n";
+import "../styles/site.css";
+
+interface Props {
+  lang: Lang;
+  /** Only for a page that search engines must not list. */
+  unlisted?: string;
+}
+const { lang, unlisted } = Astro.props;
+const t = TEXTS[lang];
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+const full = (path: string) => Astro.site && new URL(base + path, Astro.site).href;
+const canonical = full(lang === "es" ? "/" : "/en/");
+// Made with `scripts/social.mjs`.
+const image = full(`/social-${lang}.jpg`);
+---
+
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{unlisted ?? t.title}</title>
+    <meta name="theme-color" content="#f8fbf9" />
+    {unlisted ? <meta name="robots" content="noindex" /> : (
+      <>
+        <meta name="description" content={t.description} />
+        <meta property="og:site_name" content="Argos" />
+        <meta property="og:title" content={t.title} />
+        <meta property="og:description" content={t.description} />
+        <meta property="og:type" content="website" />
+        <meta property="og:locale" content={lang === "es" ? "es_ES" : "en_US"} />
+      </>
+    )}
+    {canonical && !unlisted && (
+      <>
+        <meta property="og:url" content={canonical} />
+        <meta property="og:image" content={image} />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+        <meta property="og:image:alt" content={t.hero.lines.join(" ")} />
+        <meta name="twitter:card" content="summary_large_image" />
+        <link rel="canonical" href={canonical} />
+        <link rel="alternate" hreflang="es" href={full("/")} />
+        <link rel="alternate" hreflang="en" href={full("/en/")} />
+        <link rel="alternate" hreflang="x-default" href={full("/")} />
+      </>
+    )}
+    <link rel="icon" href={`${base}/icon.svg`} type="image/svg+xml" />
+    <link rel="preload" href={font} as="font" type="font/woff2" crossorigin />
+  </head>
+  <body>
+    <a class="skip" href="#main">{t.skip}</a>
+    <slot />
+  </body>
+</html>
