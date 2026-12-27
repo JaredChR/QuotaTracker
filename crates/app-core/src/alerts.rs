@@ -84,6 +84,23 @@ pub struct Alert {
     pub raised_at: UtcDateTime,
     /// Whether the user dismissed it.
     pub seen: bool,
+    /// Whether the user marked it as read. It stays in the list.
+    pub read: bool,
+}
+
+impl Alert {
+    /// Tells it apart from every other one. The same news of the same period has the same key.
+    #[must_use]
+    pub fn key(&self) -> String {
+        let period = self.cycle_ends_at.unwrap_or(self.raised_at);
+        format!(
+            "{}/{}/{}/{}",
+            self.account_id,
+            self.window.as_ref().map_or("", WindowKey::as_str),
+            self.kind.to_text(),
+            period.unix_timestamp()
+        )
+    }
 }
 
 /// Finds what is new in one account. `previous` has its earlier alerts of the last weeks, so that nothing is
@@ -175,6 +192,7 @@ fn about_use(
             cycle_ends_at: cycle,
             raised_at: now,
             seen: kind == AlertKind::Low,
+            read: false,
         })
         .collect()
 }
@@ -201,6 +219,7 @@ fn about_reset(m: &QuotaMeasurement, previous: &[&Alert], now: UtcDateTime) -> O
         cycle_ends_at: Some(ended),
         raised_at: now,
         seen: false,
+        read: false,
     })
 }
 
@@ -225,6 +244,7 @@ fn about_problem(
         cycle_ends_at: None,
         raised_at: now,
         seen: false,
+        read: false,
     })
 }
 

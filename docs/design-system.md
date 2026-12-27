@@ -10,7 +10,8 @@ the table that gave an answer first. Five rules:
    their limits are not equivalent.
 4. Argos informs and does not recommend. Rows keep a fixed order, by provider and name, so a sync never moves them.
 5. Text appears when it is needed. All is well needs no words; stale, incomplete, paused, failed and unknown always do.
-   Terms, permissions and deletion are never hidden.
+   Deletion is never hidden. Terms and permissions of the providers are in the user guides, by decision of the owner
+   (2026-12-26).
 
 Greys only. Colour means "little left" or "a problem", or belongs to the logo of a provider. The green of Argos belongs to its
 logo only: what the user has chosen or turned on is white, or black in the light theme (asked by the owner on 2026-12-26).
@@ -90,7 +91,7 @@ the build.
 | `ResetCell` | "In 2 hr 14 min" under the heading "Resets", or the moment when the limit is used up, "Today 18:30". A narrow list has no heading, so it says the full sentence, as screen readers hear it |
 | `RowNotes` | What is out of the ordinary in a row: a problem, the age of old values, a source that is not official, a pause |
 | `AccountPanel` | The open account: its title, then three `Tabs`: Limits, History and Account. A problem and a new program that Argos runs are above every view |
-| `AddAccount` | A dialog of two steps: the provider, then the name and the connection. The providers are in two groups: the ones that Argos reads and the ones whose values the user writes. Terms and permissions are always in sight; "How it works" opens. Closing it cancels a sign-in that waits for the browser. A click outside does not close it |
+| `AddAccount` | A dialog of two steps: the provider, then the name and the connection. The providers are in two groups: the ones that Argos reads and the ones whose values the user writes. "How it works" opens. It has no notices about terms or permissions: the user guides have them. Closing it cancels a sign-in that waits for the browser. A click outside does not close it |
 | `Tabs` | Views of one thing, with the look of `Segments`. The arrows, Home and End move. A view is made when it is first opened, and keeps what was typed |
 | `Fold` | A part that is closed until asked for |
 | `QuotaBar` | 6 px high. Shows the share that is **left**, like the text next to it, "68% left". Unknown: hatched, no fill. Exhausted: empty, with its text. |
@@ -101,7 +102,7 @@ the build.
 | `ProviderLogo` | See "Provider logos" |
 | `ActionRow`, `Status` | A message about an action sits next to its button, on the same centre line, on the side where the button does not move. It leaves after 6 seconds, with a check when all went well. A saved setting says it only to screen readers, because the control already shows it |
 | `Toast` | How a sync ended, over the foot of the page, so that nothing moves. It leaves alone, because the rows keep every problem |
-| `Notifications` | A bell in the top bar with the number of alerts that were not cleared, on every page. It opens a list over the page: account, what happened and its age, and a click opens the account. "Clear all" empties it, and an empty list says so. Asked for by the owner on 2026-12-26, instead of a card over the list |
+| `Notifications` | A bell in the top bar with the number of alerts that were not seen, on every page. It opens a list over the page: account, what happened and its age, and a click opens the account and marks the alert as seen. A button marks one or all of them as seen: they stay in the list, in grey, without the check button. "Clear all" empties it, and an empty list says so. Asked for by the owner on 2026-12-26, instead of a card over the list |
 | `AccountLimits` | One card with a line for each limit: name, what is left, bar, moment of the reset and time until it. An estimate appears only when the limit may run out first |
 | `AccountHistory` | The limit, three facts (highest use, times used up, peak hour), the pace, and two charts |
 | `Section`, `Row` | A group of settings: an icon and a title over a card, with one line for each choice. The control is always at the right, and a short note goes under the name only when the name is not enough |
@@ -128,7 +129,7 @@ control. Targets are at least 30 px high, except links inside a line, above the 
 
 | Shortcut | Action |
 |---|---|
-| Ctrl+K | Command palette |
+| Ctrl+K | Command palette, and closes it. The other keys also work from there |
 | Ctrl+R | Sync all |
 | Ctrl+N | Add account |
 | Ctrl+1 / 2 | Quotas / Settings |

@@ -6,7 +6,7 @@ import type { HistoryView } from "../generated/HistoryView";
 import type { LimitView } from "../generated/LimitView";
 import { type Step, bucketsOf, isToday, withoutEmptyStart } from "../insights";
 import { limitHistory, listLimits } from "../ipc";
-import { nearDay } from "../time";
+import { formatClock, nearDay } from "../time";
 import { type Column, Columns } from "./Columns";
 import { useLimitName, useOutlook } from "./quota";
 import { CARD, Choice, FormError, Segments } from "./ui";
@@ -126,7 +126,7 @@ function Use({ limit, history, now }: { limit: LimitView; history: HistoryView; 
   const total = history.hours.reduce((sum, value) => sum + value, 0);
   const shares = history.hours.map((value) => (total > 0 ? (value / total) * 100 : 0));
   const top = Math.max(0, ...shares);
-  const hourOf = (hour: number) => `${String(hour).padStart(2, "0")}:00`;
+  const hourOf = (hour: number) => formatClock(hour * 60, i18n.language, true);
   // A round number above the highest column, so that the axis can be read.
   const ceiling = Math.max(10, Math.ceil(top / 10) * 10);
   const outlook = outlookOf(limit.projection);

@@ -88,6 +88,8 @@ export const deleteAccount = (id: string, anyway: boolean) =>
 export const getAlertSettings = () => invoke<AlertSettings>("get_alert_settings");
 export const setAlertSettings = (settings: AlertSettings) =>
   invoke<undefined>("set_alert_settings", { settings });
+/** Marks an alert as seen, or all of them with `null`. They stay in the list. */
+export const readAlerts = (id: string | null) => invoke<undefined>("read_alerts", { id });
 /** Hides the alerts of the overview. */
 export const dismissAlerts = () => invoke<undefined>("dismiss_alerts");
 

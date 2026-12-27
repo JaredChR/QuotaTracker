@@ -31,14 +31,6 @@ const PROVIDERS = {
 const GROUPS = ["automatic", "manual"] as const;
 type Provider = (typeof PROVIDERS)[(typeof GROUPS)[number]][number];
 
-/** Providers with something to know before connecting. It is always in sight. */
-const WITH_NOTICE = [
-  "anthropic-claude",
-  "openai-codex",
-  "github-copilot",
-  "google-antigravity",
-] as const;
-
 const CONNECT = {
   key: connectWithKey,
   browser: connectWithBrowser,
@@ -215,7 +207,6 @@ function Connect({
     );
   const connection = connectionOf(provider);
   if (connection === "manual") return null;
-  const notice = WITH_NOTICE.find((name) => name === provider);
   return (
     <form
       className="flex flex-col gap-3.5 pt-1"
@@ -227,9 +218,6 @@ function Connect({
     >
       {name}
       {help}
-      {notice !== undefined && (
-        <p className="rounded-md border border-line bg-card p-3">{t(`add.notice.${notice}`)}</p>
-      )}
       <Fold title={t("add.how")}>
         <p className="text-muted">{t(`add.explain.${provider}`)}</p>
       </Fold>

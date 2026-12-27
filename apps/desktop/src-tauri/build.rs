@@ -24,6 +24,7 @@ fn main() {
         "delete_account",
         "get_alert_settings",
         "set_alert_settings",
+        "read_alerts",
         "dismiss_alerts",
         "list_limits",
         "limit_history",

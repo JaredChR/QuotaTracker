@@ -45,6 +45,29 @@ export function formatMoment(at: number, now: number, locale: string, short = fa
   return short && !near ? day : `${day} ${time}`;
 }
 
+/** Whether hours go from 0 to 23. */
+export const uses24Hours = (locale: string): boolean =>
+  new Intl.DateTimeFormat(locale, { hour: "numeric" }).resolvedOptions().hourCycle === "h23";
+
+/** A time of the day, in minutes from midnight. With `short`, a whole hour. */
+export function formatClock(minute: number, locale: string, short = false): string {
+  const long = uses24Hours(locale);
+  return new Intl.DateTimeFormat(locale, {
+    timeZone: "UTC",
+    hour: long ? "2-digit" : "numeric",
+    ...((long || !short) && { minute: "2-digit" }),
+  }).format(minute * MINUTE);
+}
+
+/** The words for the two halves of the day, such as "a. m." and "p. m.". */
+export const halvesOfDay = (locale: string): string[] =>
+  [0, 12 * HOUR].map(
+    (at) =>
+      new Intl.DateTimeFormat(locale, { timeZone: "UTC", hour: "numeric", hourCycle: "h12" })
+        .formatToParts(at)
+        .find(({ type }) => type === "dayPeriod")?.value ?? "",
+  );
+
 /** The form that `<input type="datetime-local">` uses, in local time. */
 export function toLocalInput(at: number): string {
   const date = new Date(at);

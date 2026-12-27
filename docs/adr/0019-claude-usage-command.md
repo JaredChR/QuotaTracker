@@ -29,3 +29,5 @@ The app explains this before the account is added, and the account can be paused
 **Consequences.** Values are recent however Claude is used. The format can change without notice: the app then shows
 an error and never a guess. Anthropic says that `--bare`, which ignores the session of a subscription, will become the
 default of `-p` (<https://code.claude.com/docs/en/headless>); this will need a change. Read the terms again before each release.
+
+**Update (2026-12-26).** The owner removed the notice about the terms from the add account dialog. The user guides have it.

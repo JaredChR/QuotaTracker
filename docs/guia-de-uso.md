@@ -26,6 +26,17 @@ Pulsa Ctrl+N y elige el proveedor.
 
 Para la segunda cuenta de un proveedor, entra con la otra cuenta en el navegador o usa una ventana privada.
 
+Antes de conectar, conviene saber esto:
+
+- **GitHub Copilot**: su CLI le pide a GitHub permisos amplios, que incluyen tus repositorios y gists, y Argos no puede
+  reducirlos. La CLI guarda la sesión en el Administrador de credenciales de Windows.
+- **Claude**: Anthropic restringe el acceso automatizado a sus servicios y no dice nada del comando que ejecuta Argos.
+- **Codex**: OpenAI deja seguir a las apps locales o de código abierto que ya usan este acceso, y no aclara qué pasa con
+  las nuevas.
+- **Antigravity**: Google permite que otros programas ejecuten su CLI sin cambios. Sus términos no mencionan este comando.
+
+Argos solo ejecuta los programas oficiales, nunca ve tu sesión, y puedes pausar una cuenta cuando quieras.
+
 ## Leer los números
 
 - Cuotas tiene una fila por cuenta, siempre en el mismo lugar. Un clic en la fila la abre, y Esc la cierra.
@@ -49,8 +60,13 @@ suscripciones.
 ## Alertas
 
 La campana de la barra de arriba muestra cuántas tienes. Haz clic para verlas, y en una de ellas para abrir su cuenta.
-En Ajustes eliges los porcentajes, los resets, los problemas y el horario de silencio. Windows muestra las
+Márcalas como vistas para que dejen de contar sin perderlas, o bórralas todas.
+En Ajustes eliges los porcentajes, los límites que se restablecen, los problemas y el horario de silencio. Windows muestra las
 notificaciones solo si Argos se instaló con su instalador.
+
+## Formato de hora
+
+En Ajustes, General hay un interruptor para el formato de 24 horas. Cambia todas las horas que muestra Argos.
 
 ## Actualizaciones
 
@@ -69,4 +85,4 @@ sesiones que abrió. Una sesión de Copilot puede quedar en Windows, porque tu C
 
 ## Teclas
 
-Ctrl+1 y 2 cambian de página · Esc cierra la cuenta · Ctrl+R sincroniza · Ctrl+N agrega una cuenta · Ctrl+K busca una cuenta o una acción.
+Ctrl+1 y 2 cambian de página · Esc cierra la cuenta · Ctrl+R sincroniza · Ctrl+N agrega una cuenta · Ctrl+K busca una cuenta o una acción. Las demás teclas también funcionan con el buscador abierto.

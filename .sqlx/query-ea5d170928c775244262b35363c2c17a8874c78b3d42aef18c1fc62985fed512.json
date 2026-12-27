@@ -1,6 +1,6 @@
 {
   "db_name": "SQLite",
-  "query": "SELECT a.account_id, w.window_key AS \"window_key?\", a.kind, a.raised_at, a.seen_at, a.cycle_ends_at\n             FROM alert_event a LEFT JOIN quota_window w ON w.id = a.window_id\n             WHERE a.raised_at >= ? ORDER BY a.raised_at DESC, a.id DESC",
+  "query": "SELECT a.account_id, w.window_key AS \"window_key?\", a.kind, a.raised_at, a.seen_at, a.read_at, a.cycle_ends_at\n             FROM alert_event a LEFT JOIN quota_window w ON w.id = a.window_id\n             WHERE a.raised_at >= ? ORDER BY a.raised_at DESC, a.id DESC",
   "describe": {
     "columns": [
       {
@@ -59,8 +59,19 @@
         }
       },
       {
-        "name": "cycle_ends_at",
+        "name": "read_at",
         "ordinal": 5,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "alert_event",
+            "name": "read_at"
+          }
+        }
+      },
+      {
+        "name": "cycle_ends_at",
+        "ordinal": 6,
         "type_info": "Integer",
         "origin": {
           "Table": {
@@ -79,8 +90,9 @@
       false,
       false,
       true,
+      true,
       true
     ]
   },
-  "hash": "698f180882aaebf71cfa964bd202f78decee271f280ba1d1b6d13c3e07ec974a"
+  "hash": "ea5d170928c775244262b35363c2c17a8874c78b3d42aef18c1fc62985fed512"
 }

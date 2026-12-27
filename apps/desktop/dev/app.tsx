@@ -1,6 +1,6 @@
 // The whole app with made-up data and without Rust. Only the development server serves this page:
 // pnpm dev, then http://localhost:1420/dev/app.html?lang=es&theme=light&page=3 (or &popover). &new has one day of history and
-// &tired has mostly used up accounts
+// &hours=12 or 24 has that clock and &tired has mostly used up accounts
 import "../src/styles.css";
 
 import { mockIPC, mockWindows } from "@tauri-apps/api/mocks";
@@ -58,12 +58,14 @@ const accounts = query.has("tired") ? [...tired, ...all.slice(5, 7)] : all;
 const id = (index: number) => accounts[index]?.id ?? "";
 
 const alert: AlertView = {
+  id: "1",
   account: id(1),
   kind: "exhausted",
   percent: null,
   limit: { kind: "rolling", minutes: 300 },
   group: null,
   at: now - 720_000,
+  read: false,
 };
 const limits: LimitView[] = accounts.slice(0, 5).flatMap(({ id: account, windows }, i) =>
   windows.map(({ id: window, name, group, left }) => ({
@@ -107,7 +109,13 @@ const answers: Record<string, unknown> = {
   list_overview: {
     accounts: query.has("empty") ? [] : accounts,
     paused: false,
-    alerts: query.has("alerts") ? [alert, { ...alert, at: alert.at - 60_000, percent: 75 }] : [],
+    alerts: query.has("alerts")
+      ? [
+          alert,
+          { ...alert, id: "2", kind: "used", percent: 75, at: alert.at - 60_000 },
+          { ...alert, id: "3", kind: "reset", account: id(0), at: alert.at - DAY, read: true },
+        ]
+      : [],
   },
   list_limits: limits,
   limit_history: history,
@@ -127,13 +135,20 @@ const answers: Record<string, unknown> = {
 
 mockWindows("main");
 mockIPC((command) => answers[command] ?? null, { shouldMockEvents: true });
-await initI18n(query.get("lang") === "en" ? "en" : "es");
+await initI18n(
+  query.get("lang") === "en" ? "en" : "es",
+  query.has("hours") ? query.get("hours") === "24" : null,
+);
 const theme = query.get("theme") === "light" ? "light" : "dark";
 document.documentElement.style.colorScheme = theme;
 const root = document.getElementById("root");
 if (root)
   createRoot(root).render(
-    query.has("popover") ? <Popover /> : <App initial={{ theme, language: "auto" }} />,
+    query.has("popover") ? (
+      <Popover />
+    ) : (
+      <App initial={{ theme, language: "auto", hours24: null }} />
+    ),
   );
 const page = query.get("page");
 if (page !== null)

@@ -70,7 +70,9 @@
     "autostart": "Start with Windows",
     "data": "Data",
     "general": "General",
-    "autostartHelp": "It opens in the tray, without showing the window."
+    "autostartHelp": "It opens in the tray, without showing the window.",
+    "hours24": "24-hour clock",
+    "hours24Help": "You'll see 15:30 instead of 3:30 PM."
   },
   "updates": {
     "title": "Updates",
@@ -235,12 +237,6 @@
       "google-antigravity": "Every 15 minutes or so, Argos runs the official agy usage command. It sends no prompt, and doesn't sign you in or out.",
       "opencode-go": "Argos checks the key with OpenCode before saving it in Windows, and it never passes through this screen. After that, it asks the official address for your limits every few minutes. The key is only for Argos, so you can revoke it whenever you like."
     },
-    "notice": {
-      "anthropic-claude": "About the terms: Anthropic restricts automated access to its services and says nothing about this command. Argos only runs Claude Code as it is, with your session, but Anthropic could see it differently. You can pause the account whenever you like.",
-      "openai-codex": "About the terms: OpenAI lets local or open source apps that already use this access carry on, but doesn't allow it for commercial services. It isn't clear about new apps such as Argos, which only reads your limits.",
-      "github-copilot": "The Copilot CLI asks GitHub for broad permissions, which include your repositories and gists, and Argos can't reduce them. The CLI keeps the session in Windows Credential Manager and Argos never sees it.",
-      "google-antigravity": "About the terms: Google lets other programs run its CLI without changes, but forbids using its session outside it. Argos only runs the CLI. The terms don't mention this command, so Google could see it differently."
-    },
     "waiting": "Type the key in the Windows window…",
     "connecting": "Connecting…",
     "connect": {
@@ -328,7 +324,11 @@
     "quietHelp": "Windows won't show you notifications at these times.",
     "clear": "Clear all",
     "empty": "No notifications",
-    "emptyHelp": "News about your limits and accounts shows up here."
+    "emptyHelp": "News about your limits and accounts shows up here.",
+    "see": "Mark as seen",
+    "seeAll": "Mark all as seen",
+    "unseen": "{{count}} unseen",
+    "new": "unseen"
   },
   "notice": {
     "used": "You have {{percent}}% or less left of the {{limit}}",
@@ -439,6 +439,7 @@
     "done": "Done",
     "clear": "Clear",
     "before": "Month before",
-    "after": "Month after"
+    "after": "Month after",
+    "half": "AM/PM"
   }
 }

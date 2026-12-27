@@ -217,7 +217,7 @@ pub(crate) fn set_autostart(app: AppHandle, enabled: bool) -> Result<(), Command
     .map_err(|_| CommandError::Autostart)
 }
 
-/// Returns the theme and language.
+/// Returns the preferences of the interface.
 #[tauri::command]
 pub(crate) async fn get_preferences(
     storage: State<'_, Storage>,
@@ -229,7 +229,7 @@ pub(crate) async fn get_preferences(
     })
 }
 
-/// Stores the theme and language and applies them.
+/// Stores the preferences of the interface and applies them.
 #[tauri::command]
 pub(crate) async fn set_preferences(
     app: AppHandle,

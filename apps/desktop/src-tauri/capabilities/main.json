@@ -24,6 +24,7 @@
     "allow-delete-account",
     "allow-get-alert-settings",
     "allow-set-alert-settings",
+    "allow-read-alerts",
     "allow-dismiss-alerts",
     "allow-list-limits",
     "allow-limit-history",

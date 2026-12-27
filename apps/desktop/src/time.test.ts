@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
-import { formatDuration, formatMoment } from "./time";
+import { formatClock, formatDuration, formatMoment, uses24Hours } from "./time";
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -37,5 +37,22 @@ describe.each([
     expect(format(noonBefore - DAY)).toBe("ayer 12:00");
     expect(format(noonAfter + 2 * DAY)).toMatch(/^(martes|miércoles) 12:00$/);
     expect(format(noonAfter + 20 * DAY)).toMatch(/^\d+ nov 12:00$/);
+  });
+});
+
+describe("the clock", () => {
+  it("follows the language until the user chooses", () => {
+    expect(["es", "en", "es-u-hc-h12", "en-u-hc-h23"].map(uses24Hours)).toEqual([
+      true,
+      false,
+      false,
+      true,
+    ]);
+    const evening = (locale: string) => formatClock(20 * 60 + 5, locale).replace(/\s/g, " ");
+    expect(evening("es")).toBe("20:05");
+    expect(evening("es-u-hc-h12")).toBe("8:05 p. m.");
+    expect(evening("en-u-hc-h23")).toBe("20:05");
+    expect(formatClock(0, "en-u-hc-h23")).toBe("00:00");
+    expect(formatClock(0, "en", true)).toMatch(/^12\sAM$/);
   });
 });

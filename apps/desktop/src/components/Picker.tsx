@@ -3,11 +3,12 @@ import type { KeyboardEvent, ReactNode } from "react";
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { toLocalInput } from "../time";
+import { formatClock, halvesOfDay, toLocalInput, uses24Hours } from "../time";
 import { Button, FIELD } from "./ui";
 
 const DAY = 86_400_000;
 const two = (value: number) => String(value).padStart(2, "0");
+/** How a time is kept. What the user sees comes from `formatClock`. */
 const timeText = (minute: number) => `${two(Math.floor(minute / 60))}:${two(minute % 60)}`;
 const minuteOf = (text: string) => Number(text.slice(0, 2)) * 60 + Number(text.slice(3, 5));
 
@@ -108,16 +109,22 @@ function Shell({
   );
 }
 
-/** Hours or minutes. The arrows move, and two digits go straight to a number. */
+const numbers = (count: number) => Array.from({ length: count }, (_, number) => two(number));
+const HOURS = numbers(24);
+const MINUTES = numbers(60);
+const HALF = ["12", ...Array.from({ length: 11 }, (_, i) => String(i + 1))];
+
+/** Hours, minutes or halves of the day. The arrows move, and two digits go straight to a number. */
 function Column({
   label,
-  count,
+  items,
   value,
   first = false,
   onChange,
 }: {
   label: string;
-  count: number;
+  items: readonly string[];
+  /** The position of the chosen one. */
   value: number;
   /** It gets the focus when the picker opens. */
   first?: boolean;
@@ -132,9 +139,11 @@ function Column({
   const onKeyDown = (event: KeyboardEvent) => {
     if (!/^\d$/.test(event.key)) return;
     const recent = event.timeStamp - typed.current.at < 1_000 ? typed.current.text : "";
-    const joined = Number(recent + event.key) < count ? recent + event.key : event.key;
-    typed.current = { text: joined.slice(-1), at: event.timeStamp };
-    onChange(Number(joined));
+    const find = (text: string) => items.findIndex((item) => Number(item) === Number(text));
+    const joined = find(recent + event.key);
+    const next = joined < 0 ? find(event.key) : joined;
+    typed.current = { text: event.key, at: event.timeStamp };
+    if (next >= 0) onChange(next);
   };
   return (
     <div className="flex flex-col gap-1.5">
@@ -145,11 +154,11 @@ function Column({
         ref={list}
         role="radiogroup"
         aria-labelledby={`${name}-label`}
-        className="relative h-54 w-14 overflow-y-auto max-sm:w-11 rounded-md border border-line p-1 [scrollbar-width:none]"
+        className="relative max-h-54 w-14 overflow-y-auto max-sm:w-11 rounded-md border border-line p-1 [scrollbar-width:none]"
       >
-        {Array.from({ length: count }, (_, number) => (
+        {items.map((item, number) => (
           <label
-            key={number}
+            key={item}
             className="relative flex h-8 cursor-pointer items-center justify-center rounded-sm hover:bg-raised has-checked:bg-accent has-checked:font-semibold has-checked:text-on-accent has-focus-visible:outline-2 has-focus-visible:outline-offset-1 has-focus-visible:outline-accent"
           >
             <input
@@ -163,7 +172,7 @@ function Column({
                 onChange(number);
               }}
             />
-            {two(number)}
+            {item}
           </label>
         ))}
       </div>
@@ -180,27 +189,39 @@ function Time({
   first?: boolean;
   onChange: (minute: number) => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const hour = Math.floor(minute / 60);
+  const long = uses24Hours(i18n.language);
+  const afternoon = hour >= 12 ? 12 : 0;
   return (
     <div className="flex gap-2 max-sm:gap-1">
       <Column
         label={t("picker.hour")}
-        count={24}
-        value={hour}
+        items={long ? HOURS : HALF}
+        value={long ? hour : hour % 12}
         first={first}
         onChange={(next) => {
-          onChange(next * 60 + (minute % 60));
+          onChange((long ? next : next + afternoon) * 60 + (minute % 60));
         }}
       />
       <Column
         label={t("picker.minute")}
-        count={60}
+        items={MINUTES}
         value={minute % 60}
         onChange={(next) => {
           onChange(hour * 60 + next);
         }}
       />
+      {!long && (
+        <Column
+          label={t("picker.half")}
+          items={halvesOfDay(i18n.language)}
+          value={afternoon / 12}
+          onChange={(next) => {
+            onChange((minute % 720) + next * 720);
+          }}
+        />
+      )}
     </div>
   );
 }
@@ -215,14 +236,14 @@ export function TimePicker({
   value: number;
   onChange: (minute: number) => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [draft, setDraft] = useState(value);
   return (
     <Shell
       label={label}
-      text={timeText(value)}
+      text={formatClock(value, i18n.language)}
       icon={<Clock aria-hidden="true" size={15} className="text-muted" />}
-      size="w-26!"
+      size="w-32!"
       onOpen={() => {
         setDraft(value);
       }}
@@ -272,7 +293,10 @@ export function DatePicker({
       text={
         value === ""
           ? t("picker.empty")
-          : [date.format(atOf(value.slice(0, 10))), value.slice(11)].filter(Boolean).join(", ")
+          : [
+              date.format(atOf(value.slice(0, 10))),
+              ...(value.length > 10 ? [formatClock(minuteOf(value.slice(11)), i18n.language)] : []),
+            ].join(", ")
       }
       empty={value === ""}
       icon={<CalendarDays aria-hidden="true" size={15} className="shrink-0 text-muted" />}

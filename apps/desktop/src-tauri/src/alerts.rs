@@ -139,6 +139,21 @@ pub(crate) async fn dismiss_alerts(
     Ok(())
 }
 
+/// Marks one alert as read, or all of them without `id`. They stay in the overview.
+#[tauri::command]
+pub(crate) async fn read_alerts(
+    app: AppHandle,
+    storage: State<'_, Storage>,
+    id: Option<String>,
+) -> Result<(), CommandError> {
+    let core = storage.core.as_ref().map_err(|_| CommandError::Storage)?;
+    core.database
+        .read_alerts(id.as_deref(), UtcDateTime::now())
+        .await?;
+    announce(&app);
+    Ok(())
+}
+
 /// The alerts that the user did not dismiss and that are still true, newest first.
 pub(crate) async fn pending<S>(database: &S, now: UtcDateTime) -> Result<Vec<AlertView>, StoreError>
 where
@@ -386,6 +401,8 @@ mod tests {
         assert_eq!(new.len(), 1);
         assert_eq!(find_new(&db, &rules, NOW).await.unwrap().len(), 0);
         assert_eq!(pending(&db, NOW).await.unwrap().len(), 1);
+        db.read_alerts(None, NOW).await.unwrap();
+        assert!(pending(&db, NOW).await.unwrap()[0].read);
         db.dismiss_alerts(NOW).await.unwrap();
         assert_eq!(pending(&db, NOW).await.unwrap().len(), 0);
         assert_eq!(find_new(&db, &rules, NOW).await.unwrap().len(), 0);

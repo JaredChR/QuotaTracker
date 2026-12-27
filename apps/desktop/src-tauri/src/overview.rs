@@ -53,6 +53,8 @@ pub(crate) struct Overview {
     ts(export, export_to = "../../src/generated/")
 )]
 pub(crate) struct AlertView {
+    /// Tells it apart from the others.
+    id: String,
     /// Identifier of the account.
     account: String,
     kind: AlertName,
@@ -66,6 +68,8 @@ pub(crate) struct AlertView {
     window: Option<WindowKey>,
     #[cfg_attr(test, ts(type = "number"))]
     at: i64,
+    /// The user marked it as read.
+    pub(crate) read: bool,
 }
 
 /// What happened.
@@ -87,6 +91,7 @@ pub(crate) enum AlertName {
 impl AlertView {
     pub(crate) fn new(alert: &Alert, limit: Option<&QuotaMeasurement>) -> Self {
         Self {
+            id: alert.key(),
             account: alert.account_id.to_string(),
             kind: match alert.kind {
                 AlertKind::Used(100) => AlertName::Exhausted,
@@ -103,6 +108,7 @@ impl AlertView {
             group: limit.and_then(group),
             window: alert.window.clone(),
             at: milliseconds(alert.raised_at),
+            read: alert.read,
         }
     }
 

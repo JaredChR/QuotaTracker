@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-read-alerts"
+description = "Enables the read_alerts command without any pre-configured scope."
+commands.allow = ["read_alerts"]
+
+[[permission]]
+identifier = "deny-read-alerts"
+description = "Denies the read_alerts command without any pre-configured scope."
+commands.deny = ["read_alerts"]

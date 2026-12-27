@@ -26,6 +26,17 @@ Press Ctrl+N and choose the provider.
 
 For the second account of a provider, sign in with the other account in the browser, or use a private window.
 
+Before you connect, this is good to know:
+
+- **GitHub Copilot**: its CLI asks GitHub for broad permissions, which include your repositories and gists, and Argos
+  can't reduce them. The CLI keeps the session in Windows Credential Manager.
+- **Claude**: Anthropic restricts automated access to its services and says nothing about the command that Argos runs.
+- **Codex**: OpenAI lets local or open source apps that already use this access go on, and doesn't say what happens with
+  new ones.
+- **Antigravity**: Google lets other programs run its CLI unchanged. Its terms don't mention this command.
+
+Argos only runs the official programs, never sees your session, and you can pause an account at any time.
+
 ## Read the numbers
 
 - Quotas has a row for each account, always in the same place. Click a row to open it, and press Esc to close it.
@@ -49,8 +60,13 @@ subscriptions cost.
 ## Alerts
 
 The bell in the top bar shows how many you have. Click it to see them, and click one to open its account.
+Mark them as seen to stop counting them without losing them, or clear them all.
 In Settings you choose the percentages, the resets, the problems and the quiet hours. Windows shows notifications
 only when Argos was installed with its installer.
+
+## Hours
+
+Settings, General has a switch for the 24-hour clock. It changes every time that Argos shows.
 
 ## Updates
 
@@ -69,4 +85,4 @@ that it opened. A Copilot session can stay in Windows, because your normal Copil
 
 ## Keys
 
-Ctrl+1 and 2 change the page · Esc closes the account · Ctrl+R syncs · Ctrl+N adds an account · Ctrl+K searches for an account or an action.
+Ctrl+1 and 2 change the page · Esc closes the account · Ctrl+R syncs · Ctrl+N adds an account · Ctrl+K searches for an account or an action. The other keys also work with the search open.

@@ -5,4 +5,8 @@ import type { ThemeChoice } from "./ThemeChoice";
 /**
  * Every preference of the interface.
  */
-export type Preferences = { theme: ThemeChoice, language: LanguageChoice, };
+export type Preferences = { theme: ThemeChoice, language: LanguageChoice, 
+/**
+ * Hours from 0 to 23 or with a. m. and p. m. `None` writes them as the language does.
+ */
+hours24: boolean | null, };

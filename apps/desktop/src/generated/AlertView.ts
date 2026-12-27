@@ -7,6 +7,10 @@ import type { WindowName } from "./WindowName";
  */
 export type AlertView = { 
 /**
+ * Tells it apart from the others.
+ */
+id: string, 
+/**
  * Identifier of the account.
  */
 account: string, kind: AlertName, 
@@ -17,4 +21,8 @@ percent: number | null,
 /**
  * The limit, unless it is about the whole account.
  */
-limit: WindowName | null, group: string | null, at: number, };
+limit: WindowName | null, group: string | null, at: number, 
+/**
+ * The user marked it as read.
+ */
+read: boolean, };

@@ -14,11 +14,7 @@ impl AlertRepository for Database {
             let raised = alert.raised_at.unix_timestamp();
             let cycle = alert.cycle_ends_at.map(UtcDateTime::unix_timestamp);
             let seen = alert.seen.then_some(raised);
-            let dedup = format!(
-                "{account}/{}/{kind}/{}",
-                window.unwrap_or_default(),
-                cycle.unwrap_or(raised)
-            );
+            let dedup = alert.key();
             sqlx::query!(
                 "INSERT INTO alert_event (account_id, window_id, kind, dedup_key, raised_at, seen_at, cycle_ends_at)
                  VALUES (?1, (SELECT id FROM quota_window WHERE account_id = ?1 AND window_key = ?2), ?3, ?4, ?5, ?6, ?7)
@@ -41,7 +37,7 @@ impl AlertRepository for Database {
     async fn alerts_since(&self, since: UtcDateTime) -> Result<Vec<Alert>, StoreError> {
         let since = since.unix_timestamp();
         let rows = sqlx::query!(
-            "SELECT a.account_id, w.window_key AS \"window_key?\", a.kind, a.raised_at, a.seen_at, a.cycle_ends_at
+            "SELECT a.account_id, w.window_key AS \"window_key?\", a.kind, a.raised_at, a.seen_at, a.read_at, a.cycle_ends_at
              FROM alert_event a LEFT JOIN quota_window w ON w.id = a.window_id
              WHERE a.raised_at >= ? ORDER BY a.raised_at DESC, a.id DESC",
             since
@@ -62,6 +58,7 @@ impl AlertRepository for Database {
                     cycle_ends_at: row.cycle_ends_at.map(instant).transpose()?,
                     raised_at: instant(row.raised_at)?,
                     seen: row.seen_at.is_some(),
+                    read: row.read_at.is_some(),
                 })
             })
             .collect()
@@ -72,6 +69,20 @@ impl AlertRepository for Database {
         sqlx::query!(
             "UPDATE alert_event SET seen_at = ?1 WHERE seen_at IS NULL AND raised_at <= ?1",
             until
+        )
+        .execute(&self.writer)
+        .await
+        .map_err(|e| store_error(&e))?;
+        Ok(())
+    }
+
+    async fn read_alerts(&self, key: Option<&str>, until: UtcDateTime) -> Result<(), StoreError> {
+        let until = until.unix_timestamp();
+        sqlx::query!(
+            "UPDATE alert_event SET read_at = ?1
+             WHERE read_at IS NULL AND raised_at <= ?1 AND (?2 IS NULL OR dedup_key = ?2)",
+            until,
+            key
         )
         .execute(&self.writer)
         .await

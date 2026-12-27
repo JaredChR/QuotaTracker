@@ -14,10 +14,10 @@ const popover = location.hash === "#popover";
 // Each window loads only its own code, while it waits for the preferences.
 const page = popover ? import("./Popover") : import("./App");
 const appearance = await getPreferences().catch((): Appearance => ({
-  preferences: { theme: "dark", language: "auto" },
+  preferences: { theme: "dark", language: "auto", hours24: null },
   locale: pickLocale(navigator.languages),
 }));
-await initI18n(appearance.locale);
+await initI18n(appearance.locale, appearance.preferences.hours24);
 const loaded = await page;
 createRoot(root).render(
   <StrictMode>

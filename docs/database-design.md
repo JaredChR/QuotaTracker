@@ -31,7 +31,7 @@ A window that the provider stops reporting gets `listed = 0`: hidden, but with i
 | `idx_snapshot_window` | Latest snapshot per window; history of one window |
 | `idx_alert_account`, `idx_alert_window` | Cascades when an account is deleted |
 | `idx_snapshot_observed` | Retention delete by age |
-| `idx_alert_unseen` | Badge count and alert panel |
+| `idx_alert_unseen` | Alerts that were not cleared |
 | `UNIQUE (account_id, window_key)` | Upsert during sync; windows of an account |
 
 ## Write rules
@@ -47,6 +47,7 @@ A window that the provider stops reporting gets `listed = 0`: hidden, but with i
 - Alert `dedup_key` = account + window + kind + reset instant. `cycle_ends_at` finds the same period when its reset
   moved a little (ADR-0016), so each threshold fires once
   per window cycle.
+- `alert_event.read_at` is when the user saw an alert, which stays in the list. `seen_at` is when it was cleared.
 
 ## Connection settings
 

@@ -10,6 +10,7 @@ import type { Preferences } from "./generated/Preferences";
 import { changeLocale } from "./i18n";
 import { getAutostart, setAutostart, setPreferences } from "./ipc";
 import { useCommand } from "./overview";
+import { uses24Hours } from "./time";
 
 const THEMES = ["auto", "light", "dark"] as const;
 const LANGUAGES = ["auto", "es", "en"] as const;
@@ -23,14 +24,14 @@ interface Props {
 }
 
 export function Settings({ preferences, updates, version, now, onChange }: Props) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [result, setResult] = useState<{ of: keyof Preferences; end: "saved" | "failed" }>();
 
   const save = async (of: keyof Preferences, changes: Partial<Preferences>) => {
     setResult(undefined);
     try {
       const appearance = await setPreferences({ ...preferences, ...changes });
-      await changeLocale(appearance.locale);
+      await changeLocale(appearance.locale, appearance.preferences.hours24);
       onChange(appearance.preferences);
       setResult({ of, end: "saved" });
     } catch {
@@ -60,6 +61,16 @@ export function Settings({ preferences, updates, version, now, onChange }: Props
             onChange={(language) => void save("language", { language })}
           />
           {status("language")}
+        </Row>
+        <Row>
+          <Switch
+            label={t("settings.hours24")}
+            note={t("settings.hours24Help")}
+            disabled={false}
+            checked={uses24Hours(i18n.language)}
+            onChange={(hours24) => void save("hours24", { hours24 })}
+          />
+          {status("hours24")}
         </Row>
       </Section>
       <Section title={t("settings.appearance")} icon={<Palette size={16} />}>

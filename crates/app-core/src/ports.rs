@@ -239,6 +239,12 @@ pub trait AlertRepository {
         &self,
         until: UtcDateTime,
     ) -> impl Future<Output = Result<(), StoreError>> + Send;
+    /// Marks as read the alert with a key, or without one every alert raised until a moment. They stay listed.
+    fn read_alerts(
+        &self,
+        key: Option<&str>,
+        until: UtcDateTime,
+    ) -> impl Future<Output = Result<(), StoreError>> + Send;
     /// Deletes the alerts raised before `cutoff`.
     fn prune_alerts(
         &self,

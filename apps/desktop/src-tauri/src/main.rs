@@ -79,6 +79,7 @@ fn main() -> tauri::Result<()> {
             accounts::delete_account,
             alerts::get_alert_settings,
             alerts::set_alert_settings,
+            alerts::read_alerts,
             alerts::dismiss_alerts,
             insights::list_limits,
             insights::limit_history,

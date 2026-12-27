@@ -71,7 +71,9 @@
     "autostart": "Iniciar con Windows",
     "data": "Datos",
     "general": "General",
-    "autostartHelp": "Se abre en la bandeja, sin mostrar la ventana."
+    "autostartHelp": "Se abre en la bandeja, sin mostrar la ventana.",
+    "hours24": "Formato de 24 horas",
+    "hours24Help": "Verás 15:30 en lugar de 3:30 p. m."
   },
   "updates": {
     "title": "Actualizaciones",
@@ -236,12 +238,6 @@
       "google-antigravity": "Cada 15 minutos, más o menos, Argos ejecuta el comando oficial agy usage. No envía ningún prompt, y no inicia ni cierra tu sesión.",
       "opencode-go": "Argos comprueba la clave con OpenCode antes de guardarla en Windows, y nunca pasa por esta pantalla. Después consulta tus límites en la dirección oficial cada pocos minutos. Como la clave es solo para Argos, puedes revocarla cuando quieras."
     },
-    "notice": {
-      "anthropic-claude": "Sobre los términos: Anthropic restringe el acceso automatizado a sus servicios y no dice nada de este comando. Argos solo ejecuta Claude Code tal como es, con tu sesión, pero Anthropic podría verlo de otra forma. Puedes pausar la cuenta cuando quieras.",
-      "openai-codex": "Sobre los términos: OpenAI deja seguir a las apps locales o de código abierto que ya usan este acceso, pero no lo permite en servicios comerciales. No aclara qué pasa con apps nuevas como Argos, que solo lee tus límites.",
-      "github-copilot": "La CLI de Copilot le pide a GitHub permisos amplios, que incluyen tus repositorios y gists, y Argos no puede reducirlos. La CLI guarda la sesión en el Administrador de credenciales de Windows y Argos nunca la ve.",
-      "google-antigravity": "Sobre los términos: Google permite que otros programas ejecuten su CLI sin cambios, pero prohíbe usar su sesión fuera de ella. Argos solo ejecuta la CLI. Los términos no mencionan este comando, así que Google podría verlo de otra forma."
-    },
     "waiting": "Escribe la clave en la ventana de Windows…",
     "connecting": "Conectando…",
     "connect": {
@@ -329,7 +325,11 @@
     "quietHelp": "Windows no te mostrará avisos a esas horas.",
     "clear": "Borrar todas",
     "empty": "No tienes notificaciones",
-    "emptyHelp": "Aquí verás los avisos de tus límites y tus cuentas."
+    "emptyHelp": "Aquí verás los avisos de tus límites y tus cuentas.",
+    "see": "Marcar como vista",
+    "seeAll": "Marcar todas como vistas",
+    "unseen": "{{count}} sin ver",
+    "new": "sin ver"
   },
   "notice": {
     "used": "Te queda el {{percent}}% o menos del {{limit}}",
@@ -442,6 +442,7 @@
     "done": "Listo",
     "clear": "Quitar",
     "before": "Mes anterior",
-    "after": "Mes siguiente"
+    "after": "Mes siguiente",
+    "half": "AM/PM"
   }
 }

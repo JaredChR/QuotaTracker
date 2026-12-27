@@ -122,8 +122,14 @@ export function App({ initial }: { initial: Preferences }) {
       const tab = TABS[Number(key) - 1];
       if (tab === undefined && !["r", "n", "k"].includes(key)) return;
       event.preventDefault();
-      // What is open over the page comes first.
-      if (document.querySelector("dialog[open]") !== null) return;
+      // What is open over the page comes first. The search only lists what these keys do, so it gives way.
+      const over = document.querySelector<HTMLDialogElement>("dialog[open]");
+      if (over !== null) {
+        if (over.dataset.palette === undefined) return;
+        over.close();
+        if (key === "k") return;
+      }
+      document.querySelector<HTMLElement>("[data-picker-open]")?.hidePopover();
       if (tab !== undefined) go({ name: tab });
       // Without data these do nothing, but the browser must not reload the page or open a window.
       else if (key === "r") {

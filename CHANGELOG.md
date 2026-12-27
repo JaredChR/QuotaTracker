@@ -28,6 +28,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - GitHub Copilot: reads the monthly credits through the official CLI, with a separate profile for each account.
 - Alerts when 50, 25 or 10% of a limit is left and when it is used up, when a limit that was almost used up starts again, when a session ends and when
   an account keeps failing. They appear in a bell on the top bar and as grouped Windows notifications, with quiet hours.
+  They can be marked as seen, one or all, without clearing them.
+- A 12 or 24-hour clock.
 - Larger text, percentages, bars and buttons. Our own lists, check boxes, switches, calendar and hours.
 - Windows installer for the current user, with the licences of every library. If the user deletes the data,
   uninstalling closes every session.
@@ -35,7 +37,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - History of each account: highest use by day, week and month, peak hours, times used up and an estimate with its range.
   Settings adds up the spending by currency and exports to CSV and JSON without account names.
 - An account can be deleted even when its provider session cannot be closed.
-- A search for accounts and actions, optional start with Windows, and repair of damaged local data.
+- A search for accounts and actions, where the shortcuts also work, optional start with Windows, and repair of damaged local data.
 - One bar with the pages and our own window buttons, and our own lists, switches and scroll bars, in neutral greys.
 - Optional updates: a daily check that the user accepts first, and installation after a click with a mandatory signature.
 

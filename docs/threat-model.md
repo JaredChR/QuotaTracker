@@ -64,7 +64,7 @@ there is no log to redact (T04), no history of syncs (T19) and, at that time, no
 - R3 Traffic made by official CLIs is outside our host allowlist and can include their own telemetry.
 - R4 Withdrawn: the Copilot CLI now talks over its own pipes and opens no port.
 - R8 The official Copilot CLI login requests broad GitHub scopes, including `repo`, `gist` and `codespace`. The
-  token stays in the CLI's own store, but its theft would expose more than quota. The wizard says so.
+  token stays in the CLI's own store, but its theft would expose more than quota. The user guides say so.
 - R11 Windows keeps the notifications in its own history until the user clears them. They have the name of the account
   and the limit, never a credential.
 - R10 Deleting a Copilot account leaves its GitHub credential in Windows, because the normal Copilot CLI of the same

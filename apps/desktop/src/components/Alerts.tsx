@@ -1,11 +1,11 @@
-import { Bell, CircleSlash, Gauge, LogOut, RotateCcw, TriangleAlert } from "lucide-react";
+import { Bell, Check, CircleSlash, Gauge, LogOut, RotateCcw, TriangleAlert } from "lucide-react";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { AlertView } from "../generated/AlertView";
 import type { Overview } from "../generated/Overview";
 import type { WindowName } from "../generated/WindowName";
-import { dismissAlerts } from "../ipc";
+import { dismissAlerts, readAlerts } from "../ipc";
 import { formatDuration } from "../time";
 import { AccountName } from "./quota";
 import { Button, WHOLE_ROW } from "./ui";
@@ -35,7 +35,12 @@ export function Notifications({ overview, now, onOpen }: Props) {
     const account = overview?.accounts.find((a) => a.id === alert.account);
     return account === undefined ? [] : [{ alert, account }];
   });
-  const count = news.length;
+  const count = news.filter(({ alert }) => !alert.read).length;
+  const read = (which: string | null) => {
+    // The button goes away with what is new.
+    box()?.focus();
+    void readAlerts(which).catch(() => undefined);
+  };
   const label = t("alerts.title");
   return (
     <>
@@ -43,7 +48,7 @@ export function Notifications({ overview, now, onOpen }: Props) {
         type="button"
         popoverTarget={`${id}-box`}
         aria-haspopup="dialog"
-        aria-label={count === 0 ? label : `${label}, ${String(count)}`}
+        aria-label={count === 0 ? label : `${label}, ${t("alerts.unseen", { count })}`}
         title={label}
         className={`relative grid w-11 cursor-pointer place-items-center -outline-offset-2! hover:bg-raised hover:text-text ${open ? "bg-raised text-text" : "text-muted"}`}
       >
@@ -72,22 +77,8 @@ export function Notifications({ overview, now, onOpen }: Props) {
       >
         {open && (
           <>
-            <div className="flex min-h-12 items-center justify-between gap-3 border-b border-line py-1.5 pr-1.5 pl-4">
-              <h2 className="font-semibold">{label}</h2>
-              {count > 0 && (
-                <Button
-                  look="plain"
-                  onClick={() => {
-                    // The button goes away with the news.
-                    box()?.focus();
-                    void dismissAlerts().catch(() => undefined);
-                  }}
-                >
-                  {t("alerts.clear")}
-                </Button>
-              )}
-            </div>
-            {count === 0 ? (
+            <h2 className="border-b border-line px-4 py-3 font-semibold">{label}</h2>
+            {news.length === 0 ? (
               <div className="flex flex-col items-center gap-1 px-6 py-9 text-center">
                 <Bell aria-hidden="true" size={22} className="mb-2 text-muted" />
                 <p className="font-medium">{t("alerts.empty")}</p>
@@ -99,32 +90,79 @@ export function Notifications({ overview, now, onOpen }: Props) {
                   const [Icon, color] = LOOKS[alert.kind];
                   return (
                     <li
-                      key={`${alert.account} ${alert.kind} ${String(alert.at)} ${JSON.stringify(alert.limit)} ${String(alert.group)}`}
+                      key={alert.id}
                       className="relative flex items-start gap-3 px-4 py-3 focus-within:bg-raised hover:bg-raised"
                     >
-                      <Icon aria-hidden="true" size={16} className={`mt-0.75 shrink-0 ${color}`} />
+                      <Icon
+                        aria-hidden="true"
+                        size={16}
+                        className={`mt-0.75 shrink-0 ${alert.read ? "text-muted" : color}`}
+                      />
                       <div className="min-w-0 flex-1">
                         <div className="flex items-baseline justify-between gap-3">
                           <button
                             type="button"
-                            className={`min-w-0 text-left font-semibold ${WHOLE_ROW}`}
+                            className={`min-w-0 text-left ${alert.read ? "text-muted" : "font-semibold"} ${WHOLE_ROW}`}
                             onClick={() => {
                               box()?.hidePopover();
+                              if (!alert.read) read(alert.id);
                               onOpen(alert.account);
                             }}
                           >
                             <AccountName account={account} />
+                            {!alert.read && <span className="sr-only">, {t("alerts.new")}</span>}
                           </button>
                           <span className="shrink-0 text-xs text-muted">
                             {t("fresh.ago", { age: formatDuration(now - alert.at, i18n.language) })}
                           </span>
                         </div>
-                        <p className="mt-0.5 leading-snug">{sentence(alert)}</p>
+                        <div className="mt-0.5 flex items-center justify-between gap-3">
+                          <p className={`leading-snug ${alert.read ? "text-muted" : ""}`}>
+                            {sentence(alert)}
+                          </p>
+                          {!alert.read && (
+                            <Button
+                              look="plain"
+                              className="relative z-10 -my-2 -mr-2.5 w-8 shrink-0 px-0! text-muted"
+                              aria-label={`${t("alerts.see")}: ${account.alias}`}
+                              title={t("alerts.see")}
+                              onClick={() => {
+                                read(alert.id);
+                              }}
+                            >
+                              <Check aria-hidden="true" size={15} />
+                            </Button>
+                          )}
+                        </div>
                       </div>
                     </li>
                   );
                 })}
               </ul>
+            )}
+            {news.length > 0 && (
+              <div className="flex justify-between gap-2 border-t border-line p-1.5">
+                {count > 0 && (
+                  <Button
+                    look="plain"
+                    onClick={() => {
+                      read(null);
+                    }}
+                  >
+                    {t("alerts.seeAll")}
+                  </Button>
+                )}
+                <Button
+                  look="plain"
+                  className="ml-auto"
+                  onClick={() => {
+                    box()?.focus();
+                    void dismissAlerts().catch(() => undefined);
+                  }}
+                >
+                  {t("alerts.clear")}
+                </Button>
+              </div>
             )}
           </>
         )}

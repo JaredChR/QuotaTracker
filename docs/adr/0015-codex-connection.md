@@ -26,3 +26,5 @@ stays possible with a manual account.
 
 **Consequences.** Only the npm installation of the CLI is found. The error texts are not documented; an unknown one
 means only that the provider failed. After a deletion with "delete anyway", the session can stay in Credential Manager.
+
+**Update (2026-12-26).** The owner removed the notice about the terms from the add account dialog. The user guides have it.

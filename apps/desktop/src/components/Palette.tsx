@@ -64,6 +64,8 @@ export function Palette({ actions, onClose }: { actions: Action[]; onClose: () =
   return (
     <dialog
       ref={dialog}
+      // The shortcuts of the page also work here.
+      data-palette=""
       aria-label={t("palette.title")}
       className="mx-auto mt-20 w-full max-w-lg overflow-hidden rounded-lg border border-line-strong bg-bg shadow-xl p-0 text-text backdrop:bg-black/50"
       onClose={onClose}

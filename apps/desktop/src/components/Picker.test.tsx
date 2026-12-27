@@ -57,7 +57,8 @@ it("keeps the time when the day changes, and can be left empty", () => {
   expect(onChange).toHaveBeenLastCalledWith("");
 });
 
-it("takes typed digits for the hour and forgets them with Esc", () => {
+it("takes typed digits for the hour and forgets them with Esc", async () => {
+  await initI18n("en", true);
   render(<TimePicker label="From" value={22 * 60} onChange={onChange} />);
   open();
   press("0");
@@ -71,4 +72,18 @@ it("takes typed digits for the hour and forgets them with Esc", () => {
   press("9");
   press("Enter");
   expect(onChange).toHaveBeenCalledExactlyOnceWith(9 * 60);
+});
+
+it("keeps the half of the day in the 12-hour clock", () => {
+  render(<TimePicker label="From" value={22 * 60 + 5} onChange={onChange} />);
+  open();
+  press("1");
+  press("2");
+  fireEvent.click(screen.getByRole("button", { name: "Done" }));
+  // Twelve in the afternoon is noon.
+  expect(onChange).toHaveBeenLastCalledWith(12 * 60 + 5);
+  open();
+  fireEvent.click(screen.getByRole("radio", { name: "AM" }));
+  fireEvent.click(screen.getByRole("button", { name: "Done" }));
+  expect(onChange).toHaveBeenLastCalledWith(10 * 60 + 5);
 });

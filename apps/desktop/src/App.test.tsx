@@ -16,7 +16,7 @@ import { toLocalInput } from "./time";
 
 vi.mock("./ipc");
 
-const initial: Preferences = { theme: "dark", language: "auto" };
+const initial: Preferences = { theme: "dark", language: "auto", hours24: null };
 const info: AppInfo = { version: "1.2.3", storage: "ready", backupAt: null };
 const all = () => SAMPLE(Date.now());
 let accounts: AccountView[] = [];
@@ -189,6 +189,8 @@ describe("App", () => {
     accounts = all();
     const account = accounts[0]?.id ?? "";
     const alert = (more: Partial<AlertView>): AlertView => ({
+      id: JSON.stringify(more),
+      read: false,
       account,
       kind: "used",
       percent: 90,
@@ -207,7 +209,7 @@ describe("App", () => {
     // The page stays quiet, and the bell has the number. The deleted account is not counted.
     expect(screen.queryByText(/5-hour limit/)).toBeNull();
     const bell = () => button(/^Notifications/);
-    expect(bell().getAttribute("aria-label")).toBe("Notifications, 3");
+    expect(bell().getAttribute("aria-label")).toBe("Notifications, 3 unseen");
     const box = pop(bell());
     expect(box.getByText("You have 10% or less left of the 5-hour limit")).toBeDefined();
     expect(box.getByText("The weekly limit (Gemini) has reset")).toBeDefined();
@@ -215,9 +217,29 @@ describe("App", () => {
     await expectAccessible();
     // Each one leads to its account.
     const [first] = box.getAllByRole("listitem");
-    fireEvent.click(within(first ?? document.body).getByRole("button"));
+    vi.mocked(ipc.readAlerts).mockResolvedValue(undefined);
+    fireEvent.click(
+      within(first ?? document.body).getByRole("button", { name: /Personal, unseen$/ }),
+    );
     expect(title()).toBe("Personal");
+    expect(ipc.readAlerts).toHaveBeenLastCalledWith("{}");
     expect(screen.queryByRole("dialog", { name: "Notifications" })).toBeNull();
+    // What was seen stays in the list, and the bell does not count it.
+    const again = pop(bell());
+    const [see] = again.getAllByRole("button", { name: /^Mark as seen/ });
+    fireEvent.click(see ?? document.body);
+    expect(ipc.readAlerts).toHaveBeenCalledTimes(2);
+    expect(title()).toBe("Personal");
+    fireEvent.click(again.getByRole("button", { name: "Mark all as seen" }));
+    expect(ipc.readAlerts).toHaveBeenLastCalledWith(null);
+    alerts = alerts.map((a) => ({ ...a, read: true }));
+    act(changed);
+    await waitFor(() => {
+      expect(bell().getAttribute("aria-label")).toBe("Notifications");
+    });
+    expect(again.getAllByRole("listitem")).toHaveLength(3);
+    expect(again.queryByRole("button", { name: /seen/ })).toBeNull();
+    await expectAccessible();
     vi.mocked(ipc.dismissAlerts).mockResolvedValue(undefined);
     fireEvent.click(pop(bell()).getByRole("button", { name: "Clear all" }));
     expect(ipc.dismissAlerts).toHaveBeenCalledOnce();
@@ -245,8 +267,9 @@ describe("App", () => {
     await screen.findByLabelText("To");
     const to = pick("To");
     for (const [list = "", value = ""] of [
-      ["Hour", "07"],
+      ["Hour", "7"],
       ["Minutes", "30"],
+      ["AM/PM", "AM"],
     ])
       fireEvent.click(within(to.getByRole("radiogroup", { name: list })).getByLabelText(value));
     await expectAccessible();
@@ -282,6 +305,49 @@ describe("App", () => {
     fireEvent.keyDown(window, { key: "2" });
     press("3");
     expect(current()).toMatch(/Quotas/);
+  });
+
+  it("follows the shortcuts from the search that lists them", async () => {
+    await start();
+    const current = () => document.querySelector("[aria-current=page]")?.textContent;
+    press("k");
+    press("2");
+    expect(current()).toMatch(/Settings/);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    press("k");
+    press("k");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    press("k");
+    press("n");
+    expect(screen.getByRole("heading", { name: "Add account" })).toBeDefined();
+    // Another dialog keeps what the user does there.
+    press("1");
+    expect(current()).toMatch(/Settings/);
+  });
+
+  it("changes the clock of every time", async () => {
+    await start();
+    press("2");
+    const clock = await screen.findByLabelText<HTMLInputElement>("24-hour clock");
+    expect(clock.checked).toBe(false);
+    fireEvent.click(await screen.findByLabelText("Quiet hours"));
+    await screen.findByLabelText("From");
+    const from = () => screen.getByLabelText("From").textContent;
+    expect(from()).toMatch(/^10:00\sPM$/);
+    vi.mocked(ipc.setPreferences).mockResolvedValue({
+      preferences: { ...initial, hours24: true },
+      locale: "en",
+    });
+    fireEvent.click(clock);
+    await waitFor(() => {
+      expect(from()).toBe("22:00");
+    });
+    expect(ipc.setPreferences).toHaveBeenCalledWith({ ...initial, hours24: true });
+    expect(clock.checked).toBe(true);
+    expect(document.documentElement.lang).toBe("en");
+    expect(screen.getByRole("heading", { name: "Settings" })).toBeDefined();
+    const hours = pick("From").getByRole("radiogroup", { name: "Hour" });
+    expect(within(hours).getAllByRole("radio")).toHaveLength(24);
   });
 
   it("syncs with the keyboard and says how it ended", async () => {
@@ -468,7 +534,7 @@ describe("adding an account", () => {
     expect(ipc.connectWithKey).toHaveBeenLastCalledWith("opencode-go", "Personal");
   });
 
-  it("signs in to Codex with the browser, after the notice, and can be cancelled", async () => {
+  it("signs in to Codex with the browser, and can be cancelled", async () => {
     let fail: (cause: unknown) => void = () => undefined;
     vi.mocked(ipc.connectWithBrowser).mockImplementationOnce(
       () =>
@@ -483,7 +549,6 @@ describe("adding an account", () => {
     await start();
     press("n");
     fireEvent.click(button("Codex"));
-    expect(screen.getByText(/About the terms/)).toBeDefined();
     type("Account name", "Work");
     fireEvent.click(button("Connect"));
     expect(ipc.connectWithBrowser).toHaveBeenCalledWith("openai-codex", "Work");
@@ -516,7 +581,6 @@ describe("adding an account", () => {
     await start();
     press("n");
     fireEvent.click(button("GitHub Copilot"));
-    expect(screen.getByText(/broad permissions/)).toBeDefined();
     fireEvent.click(button("Connect"));
     act(() => {
       show({ page: "https://github.com/login/device", code: "AB12-CD34" });
@@ -530,7 +594,6 @@ describe("adding an account", () => {
     await start();
     press("n");
     fireEvent.click(button("Claude"));
-    expect(screen.getByText(/About the terms: Anthropic/)).toBeDefined();
     await expectAccessible();
     fireEvent.click(
       within(screen.getByRole("dialog")).getByRole("button", { name: "Add account" }),
@@ -598,7 +661,7 @@ describe("adding an account", () => {
     const fact = (name: string) => past.getByText(name).parentElement?.textContent;
     expect(fact("Highest use")).toMatch(/59%today$/);
     expect(fact("Used up")).toMatch(/3 times/);
-    expect(fact("Peak hour")).toMatch(/09:0075% of the use/);
+    expect(fact("Peak hour")).toMatch(/9 AM75% of the use/);
     expect(past.getByText(/Could run out from/)).toBeDefined();
     const table = within(chart).getByRole("table", { hidden: true });
     const rows = within(table).getAllByRole("row", { hidden: true });
@@ -854,7 +917,8 @@ describe("adding an account", () => {
     fireEvent.click(reset.getByRole("button", { current: "date" }));
     const choose = (list: string, value: string) =>
       fireEvent.click(within(reset.getByRole("radiogroup", { name: list })).getByLabelText(value));
-    choose("Hour", "03");
+    choose("Hour", "3");
+    choose("AM/PM", "AM");
     choose("Minutes", "04");
     fireEvent.click(reset.getByRole("button", { name: "Done" }));
     const at = new Date();
@@ -901,8 +965,8 @@ describe("one account", () => {
     fireEvent.click(button("Delete"));
     await waitFor(() => {
       expect(opened()).toBeNull();
+      expect(document.activeElement).toBe(screen.getByRole("heading", { level: 1 }));
     });
-    expect(document.activeElement).toBe(screen.getByRole("heading", { level: 1 }));
     expect(ipc.deleteAccount).toHaveBeenCalledExactlyOnceWith("personal", false);
   });
 
@@ -1000,14 +1064,18 @@ describe("problems", () => {
 describe("Settings", () => {
   it("saves a preference and applies the language", async () => {
     vi.mocked(ipc.setPreferences).mockResolvedValue({
-      preferences: { theme: "dark", language: "es" },
+      preferences: { theme: "dark", language: "es", hours24: null },
       locale: "es",
     });
     await start();
     press("2");
     type("Language", "es");
     expect(await screen.findByText("Guardado")).toBeDefined();
-    expect(ipc.setPreferences).toHaveBeenCalledWith({ theme: "dark", language: "es" });
+    expect(ipc.setPreferences).toHaveBeenCalledWith({
+      theme: "dark",
+      language: "es",
+      hours24: null,
+    });
     expect(document.documentElement.lang).toBe("es");
     expect(screen.getByLabelText<HTMLSelectElement>("Idioma").value).toBe("es");
     await expectAccessible();

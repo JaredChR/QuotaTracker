@@ -630,6 +630,7 @@ async fn an_alert_is_recorded_once_for_each_period() {
         cycle_ends_at: Some(at(cycle)),
         raised_at: at(raised),
         seen: false,
+        read: false,
     };
     let (first, next) = (alert(T0 + 10, T0), alert(T0 + DAY, T0 + 20));
     f.db.record_alerts(&[first.clone(), alert(T0 + 10, T0 + 5)])
@@ -639,12 +640,27 @@ async fn an_alert_is_recorded_once_for_each_period() {
         .await
         .unwrap();
     let all = f.db.alerts_since(at(T0)).await.unwrap();
-    assert_eq!(all, [next.clone(), first]);
+    assert_eq!(all, [next.clone(), first.clone()]);
+
+    // Reading does not hide.
+    let read = async || {
+        let all = f.db.alerts_since(at(T0)).await.unwrap();
+        [(all[0].read, all[0].seen), (all[1].read, all[1].seen)]
+    };
+    f.db.read_alerts(Some("other"), at(T0 + DAY)).await.unwrap();
+    assert_eq!(read().await, [(false, false); 2]);
+    f.db.read_alerts(Some(&first.key()), at(T0 + DAY))
+        .await
+        .unwrap();
+    assert_eq!(read().await, [(false, false), (true, false)]);
+    f.db.read_alerts(None, at(T0 + DAY)).await.unwrap();
+    assert_eq!(read().await, [(true, false); 2]);
 
     f.db.dismiss_alerts(at(T0 + 10)).await.unwrap();
     let seen = f.db.alerts_since(at(T0)).await.unwrap();
     assert_eq!([seen[0].seen, seen[1].seen], [false, true]);
     f.db.prune_alerts(at(T0 + 1)).await.unwrap();
+    let next = Alert { read: true, ..next };
     assert_eq!(f.db.alerts_since(at(0)).await.unwrap(), [next]);
 }
 
@@ -654,6 +670,7 @@ async fn the_first_version_of_the_file_is_updated() {
     let id = f.account("a").await;
     f.change(
         "ALTER TABLE alert_event DROP COLUMN cycle_ends_at;
+         ALTER TABLE alert_event DROP COLUMN read_at;
          ALTER TABLE quota_daily DROP COLUMN limit_micros;
          ALTER TABLE subscription DROP COLUMN kind;
          ALTER TABLE subscription DROP COLUMN billing;

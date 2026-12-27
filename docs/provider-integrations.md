@@ -97,7 +97,7 @@ advised to create a key only for this app so it can be revoked on its own.
 | Profile | The user's existing `agy` session; one account |
 | Mapping | `command.data.groups[].buckets[]`: key = `id`, scope = group name, `window` → kind, `remaining_fraction` × 100 → remaining |
 | Errors | "dial tcp" or "no such host" in the error output → `Offline` (seen on 2026-12-22); any other failure → `Upstream` |
-| Consent | Opt-in, explains the terms and that only the official CLI is run |
+| Consent | Opt-in. "How it works" says that only the official CLI is run, and the user guides explain the terms |
 
 The adapter must not fall back to `agy -p`: an old version could treat it as a prompt and spend quota.
 Reset: `reset_time`, exact. If `remaining_fraction` is 1, reset is `Unknown(WindowNotStarted)`, because the
@@ -115,7 +115,7 @@ second `Upstream`. Deleting the account does not touch the `agy` session.
 | Session | The existing one of Claude Code, also when `CLAUDE_CONFIG_DIR` moves it. The app never signs in or out |
 | Mapping | `usage_report.rate_limits.limits[]`: `session` → `Rolling{300}`, `weekly_all` → `Weekly`; `percent` → used |
 | Reset | `resets_at`, exact |
-| Consent | The terms are explained before adding the account (ADR-0019) |
+| Consent | The user guides explain the terms (ADR-0019) |
 
 The report is documented and experimental; that the CLI prints it was seen with 2.1.354 (ADR-0019). The text of the same
 answer says "of 5h" for `session`. A reset further away than the length of its limit is an error. Any other kind of
