@@ -32,7 +32,12 @@ A window that the provider stops reporting gets `listed = 0`: hidden, but with i
 | `idx_alert_account`, `idx_alert_window` | Cascades when an account is deleted |
 | `idx_snapshot_observed` | Retention delete by age |
 | `idx_alert_unseen` | Alerts that were not cleared |
-| `UNIQUE (account_id, window_key)` | Upsert during sync; windows of an account |
+| `UNIQUE (account_id, window_key)` | Upsert during sync; locate one window for a chart |
+| `quota_daily` primary key `(window_id, day_utc)` | Range of older days for the selected window, already in date order |
+
+The dashboard reads accounts, sync states, latest measurements and recent alerts once each. The list and the
+notification bell share the same in-memory measurements and states for that refresh. The scheduler also reads
+the states together. Each sync checks its own account and state again before it starts.
 
 ## Write rules
 
@@ -40,9 +45,14 @@ A window that the provider stops reporting gets `listed = 0`: hidden, but with i
 - A value equal to the previous one, observed within 1 h of it, extends that row (`first_observed_at` to
   `observed_at`) instead of inserting. After a longer gap a new row starts.
 - "Latest" means last recorded, not highest `observed_at`, so a clock correction cannot freeze a value.
-- `quota_daily` uses UTC days. The history on screen uses local days, computed from the snapshots of the last 90 days;
-  only older days and the export come from this table.
-- `quota_daily.limit_micros` is the limit that belongs to the highest use of the day.
+- `quota_daily` uses UTC days. Charts switch to local days at the first UTC midnight after the 90-day detail
+  cutoff. Earlier observations provide context for transitions. If the same day label appears on both sides
+  of the boundary, keep the higher peak and add the counts. The export uses all daily rows.
+- `quota_daily.limit_micros` belongs to the highest fraction used that day. Compare ratios with 128-bit integer
+  products and keep both amounts together. A missing denominator cannot replace a known fraction.
+- A window key identifies one unit. Changing it in place would reinterpret the entire history. Migration 0005
+  separates `copilot/monthly/credits` and `copilot/monthly/requests` using the recorded unit, updates alert keys,
+  and corrects daily peaks and exhaustion counts where the retained observations allow it.
 - Unknown values are stored with their reason and never reach `quota_daily`.
 - Alert `dedup_key` = account + window + kind + reset instant. `cycle_ends_at` finds the same period when its reset
   moved a little (ADR-0016), so each threshold fires once

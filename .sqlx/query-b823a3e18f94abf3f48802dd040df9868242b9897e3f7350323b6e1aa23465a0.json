@@ -1,0 +1,38 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT remaining_micros, resets_at FROM quota_snapshot\n                     WHERE window_id = ? AND remaining_micros IS NOT NULL AND limit_micros IS NOT 0\n                     ORDER BY id DESC LIMIT 1",
+  "describe": {
+    "columns": [
+      {
+        "name": "remaining_micros",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "quota_snapshot",
+            "name": "remaining_micros"
+          }
+        }
+      },
+      {
+        "name": "resets_at",
+        "ordinal": 1,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "quota_snapshot",
+            "name": "resets_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      true,
+      true
+    ]
+  },
+  "hash": "b823a3e18f94abf3f48802dd040df9868242b9897e3f7350323b6e1aa23465a0"
+}

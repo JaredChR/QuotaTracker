@@ -306,10 +306,9 @@ where
     }
 
     async fn find(&self, id: AccountId) -> Result<Account, StoreError> {
-        let accounts = self.records.list_accounts().await?;
-        accounts
-            .into_iter()
-            .find(|a| a.id == id)
+        self.records
+            .get_account(id)
+            .await?
             .ok_or(StoreError::NotFound)
     }
 
@@ -402,6 +401,9 @@ mod tests {
             }
             all.push(account.clone());
             Ok(())
+        }
+        async fn get_account(&self, id: AccountId) -> Result<Option<Account>, StoreError> {
+            Ok(self.list_accounts().await?.into_iter().find(|a| a.id == id))
         }
         async fn list_accounts(&self) -> Result<Vec<Account>, StoreError> {
             if self.unreadable.load(SeqCst) {

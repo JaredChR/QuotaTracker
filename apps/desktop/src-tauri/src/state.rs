@@ -35,6 +35,8 @@ pub(crate) struct Storage {
 pub(crate) struct Core {
     pub(crate) database: Database,
     pub(crate) engine: Arc<Engine>,
+    /// Serialize changes from the dashboard and the tray, including the write to disk.
+    pub(crate) monitoring: Mutex<()>,
     pub(crate) accounts: Accounts,
     /// `None` when the web client could not be prepared.
     pub(crate) opencode_go: Option<Arc<OpenCodeGo<CredentialManager>>>,
@@ -120,6 +122,7 @@ impl Core {
         Ok(Self {
             database,
             engine,
+            monitoring: Mutex::new(()),
             accounts,
             opencode_go,
             claude,
@@ -175,9 +178,12 @@ pub(crate) async fn identity_salt(
     Ok(salt)
 }
 
-/// Whether the user paused every scheduled sync. An unreadable value counts as not paused.
+/// Only a missing preference or an explicit "0" allows automatic sync on startup.
 pub(crate) async fn is_paused(settings: &impl SettingsRepository) -> bool {
-    matches!(settings.setting(PAUSED).await, Ok(Some(value)) if value == "1")
+    match settings.setting(PAUSED).await {
+        Ok(value) => !matches!(value.as_deref(), None | Some("0")),
+        Err(_) => true,
+    }
 }
 
 pub(crate) async fn set_paused(
@@ -187,4 +193,26 @@ pub(crate) async fn set_paused(
     settings
         .set_setting(PAUSED, if paused { "1" } else { "0" })
         .await
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn only_a_missing_or_explicitly_off_pause_allows_automatic_sync() {
+        let dir = tempfile::tempdir().unwrap();
+        let db = Database::open(&file(dir.path()), dir.path(), UtcDateTime::now())
+            .await
+            .unwrap();
+        assert!(!is_paused(&db).await);
+        set_paused(&db, true).await.unwrap();
+        assert!(is_paused(&db).await);
+        set_paused(&db, false).await.unwrap();
+        assert!(!is_paused(&db).await);
+        db.set_setting(PAUSED, "invalid").await.unwrap();
+        assert!(is_paused(&db).await);
+        db.close().await;
+        assert!(is_paused(&db).await);
+    }
 }

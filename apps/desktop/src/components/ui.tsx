@@ -1,5 +1,5 @@
 import { ChevronRight, CircleAlert, CircleCheck, RefreshCw, TriangleAlert } from "lucide-react";
-import type { ComponentProps, KeyboardEvent, ReactNode } from "react";
+import type { ComponentProps, FocusEvent, KeyboardEvent, ReactNode } from "react";
 import { useEffect, useId, useState } from "react";
 
 interface ButtonProps extends ComponentProps<"button"> {
@@ -47,14 +47,17 @@ export function Status({
   text,
   look,
   stays = false,
+  fallback = "",
 }: {
   text: string;
   look?: keyof typeof SIGNS;
   stays?: boolean;
+  /** Persistent information to restore when a temporary message expires. */
+  fallback?: string;
 }) {
   const [gone, setGone] = useState(false);
   useEffect(() => {
-    if (stays) return;
+    if (stays || !text) return;
     const timer = setTimeout(() => {
       setGone(true);
     }, SHORT);
@@ -65,7 +68,9 @@ export function Status({
   }, [text, stays]);
   return (
     <span role="status" className="flex items-center gap-2 empty:hidden">
-      {!gone && text !== "" && (
+      {gone || text === "" ? (
+        fallback
+      ) : (
         <>
           {look && SIGNS[look]}
           {text}
@@ -151,7 +156,7 @@ export function Tabs<T extends string>({
 }: {
   label: string;
   options: [T, string][];
-  children: (option: T) => ReactNode;
+  children: (option: T, active: boolean) => ReactNode;
   /** News that every view shows. */
   between: ReactNode;
 }) {
@@ -213,7 +218,7 @@ export function Tabs<T extends string>({
               hidden={option !== value}
               className="flex min-w-0 flex-col gap-5 [[hidden]]:hidden"
             >
-              {children(option)}
+              {children(option, option === value)}
             </div>
           ),
       )}
@@ -282,6 +287,27 @@ export function ErrorState({ title, body, action }: MessageProps) {
 /** For the button with the name of a row: a click anywhere on the row presses it. */
 export const WHOLE_ROW =
   "cursor-pointer after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-accent";
+
+/** Native focus scrolls only the name into view. Keep the quota and notes visible too. */
+export function revealRow({ currentTarget }: FocusEvent<HTMLButtonElement>) {
+  if (currentTarget.matches(":focus-visible"))
+    currentTarget.closest("li")?.scrollIntoView({ block: "nearest" });
+}
+
+/** The arrows, Home and End move between the accounts of a list. Tab still visits them one by one. */
+export function moveInList(event: KeyboardEvent<HTMLButtonElement>) {
+  if (event.ctrlKey || event.altKey || event.shiftKey || event.metaKey) return;
+  const rows = [
+    ...(event.currentTarget.closest("ul")?.querySelectorAll<HTMLElement>("[data-account]") ?? []),
+  ];
+  const index = rows.indexOf(event.currentTarget);
+  const last = rows.length - 1;
+  const to = { ArrowUp: index - 1, ArrowDown: index + 1, Home: 0, End: last }[event.key];
+  if (to === undefined) return;
+  // Otherwise the page scrolls too.
+  event.preventDefault();
+  rows[Math.min(last, Math.max(0, to))]?.focus();
+}
 
 /** One line of news above a page, with what can be done about it. */
 export const NOTICE =

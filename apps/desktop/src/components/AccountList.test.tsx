@@ -8,7 +8,10 @@ import { AccountList } from "./AccountList";
 
 const NOW = new Date(2026, 11, 21, 12, 0).getTime();
 
-beforeEach(() => initI18n("en"));
+beforeEach(() => {
+  Element.prototype.scrollIntoView = () => undefined;
+  return initI18n("en");
+});
 afterEach(cleanup);
 
 const renderAll = (onOpen: (id: string) => void = () => undefined) =>
@@ -21,6 +24,19 @@ const row = (name: string) =>
   within(screen.getByRole("button", { name }).closest("li") ?? document.body);
 
 describe("account list", () => {
+  it("describes the provider, quota and reset when focusing an account", () => {
+    renderAll();
+    expect(
+      screen.getByRole("button", {
+        name: "Personal",
+        description: /Codex.*Weekly.*41% left.*resets in/i,
+      }),
+    ).toBeDefined();
+    expect(
+      screen.getByRole("button", { name: "Claude Pro", description: /No connection.*55% left/i }),
+    ).toBeDefined();
+  });
+
   it("shows one percentage for each account: the limit that stops it first", () => {
     renderAll();
     expect(row("Personal").getAllByText(/% left/)).toHaveLength(1);
@@ -82,6 +98,43 @@ describe("account list", () => {
     fireEvent.click(screen.getByRole("button", { name: "Personal" }));
     expect(onOpen).toHaveBeenCalledWith("personal");
     expect(screen.getByRole("button", { current: true }).textContent).toBe("Study");
+  });
+
+  it("tells the moment of the reset on the button, which covers the whole row", () => {
+    renderAll();
+    const hint = (name: string) => screen.getByRole("button", { name }).title;
+    expect(hint("Study")).toMatch(/^Resets: today 12:38/);
+    expect(hint("Google")).toBe("The amount left is unknown");
+  });
+
+  it("moves between the accounts with the arrows, Home and End", () => {
+    renderAll();
+    const buttons = screen.getAllByRole("button");
+    const press = (key: string, more = {}) =>
+      fireEvent.keyDown(document.activeElement ?? document.body, { key, ...more });
+    const at = () => buttons.indexOf(document.activeElement as HTMLButtonElement);
+    buttons[0]?.focus();
+    press("ArrowDown");
+    expect(at()).toBe(1);
+    press("End");
+    expect(at()).toBe(buttons.length - 1);
+    press("ArrowDown");
+    expect(at()).toBe(buttons.length - 1);
+    press("Home");
+    press("ArrowUp");
+    expect(at()).toBe(0);
+    press("ArrowDown", { ctrlKey: true });
+    expect(at()).toBe(0);
+  });
+
+  it("brings the full row into view on keyboard focus", () => {
+    renderAll();
+    const target = screen.getByRole("button", { name: "Study" });
+    const item = target.closest("li") ?? expect.fail();
+    const scroll = vi.fn();
+    item.scrollIntoView = scroll;
+    target.focus();
+    expect(scroll).toHaveBeenCalledWith({ block: "nearest" });
   });
 
   it("has no detectable accessibility problems", async () => {

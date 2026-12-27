@@ -41,6 +41,22 @@ describe.each([
 });
 
 describe("the clock", () => {
+  it("reuses the formatters across the 24 columns and repeated durations", () => {
+    const dates = vi.spyOn(Intl, "DateTimeFormat");
+    const numbers = vi.spyOn(Intl, "NumberFormat");
+    try {
+      for (let hour = 1; hour <= 24; hour++) {
+        formatClock(hour * 60, "es-u-hc-h12", true);
+        formatDuration(hour * HOUR, "es-u-hc-h12");
+      }
+      expect(dates.mock.calls.length).toBeLessThanOrEqual(3);
+      expect(numbers.mock.calls.length).toBeLessThanOrEqual(3);
+    } finally {
+      dates.mockRestore();
+      numbers.mockRestore();
+    }
+  });
+
   it("follows the language until the user chooses", () => {
     expect(["es", "en", "es-u-hc-h12", "en-u-hc-h23"].map(uses24Hours)).toEqual([
       true,
@@ -58,6 +74,19 @@ describe("the clock", () => {
 });
 
 describe("an estimate", () => {
+  it("keeps a near estimate in the future and on the right day", () => {
+    const now = new Date(2026, 11, 21, 15, 10).getTime();
+    expect(formatEstimates(now + 2 * MINUTE, now + 3 * MINUTE, now, "es")).toEqual([
+      "hoy 15:15",
+      "hoy 15:15",
+    ]);
+    const late = new Date(2026, 11, 21, 23, 50).getTime();
+    expect(formatEstimates(late + 2 * MINUTE, late + 20 * MINUTE, late, "es")).toEqual([
+      "hoy 23:55",
+      "mañana 0:00",
+    ]);
+  });
+
   it("is never more exact than it can be", () => {
     // Here, because the tests above change the time zone.
     const now = new Date(2026, 11, 21, 12, 0).getTime();

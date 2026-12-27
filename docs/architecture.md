@@ -136,7 +136,8 @@ for `codex` 0.175.0 (0.8 s), `copilot` 1.0.103 (2.4 s) and `agy` 1.6.1 (8.2 s), 
 - One sync per account; a second request joins it and gets the same result.
 - 30 s cooldown per account, also for manual syncs.
 - Backoff: 1, 2, 4, 8 min, multiplied by a random factor from 0.5 to 1. `Retry-After` wins when it is longer (24 h at most),
-  and manual syncs respect it too.
+  and manual syncs respect it too. Without a connection no attempt reaches the provider, so the wait never passes 15 min
+  and the breaker does not apply.
 - Circuit breaker: from the fifth consecutive failure on, one attempt every 30 to 60 min. `UnexpectedFormat`
   waits 30 min from the first failure. The state is only the stored failure count and next attempt, so a restart
   does not reset it.
@@ -186,6 +187,10 @@ true and not dismissed. Rules and reasons: ADR-0016.
 - Tray process runs without a webview. The popover and dashboard are created on demand; the
   dashboard is destroyed on close, the popover after 60 s hidden or when the
   dashboard opens.
+- The dashboard opens within the primary work area. The popover uses the tray icon's monitor and
+  recomputes its physical size and position on every open, including after a change in scaling.
+- Each webview groups overview events for 16 ms after the first change. A change invalidates older responses
+  immediately. The timer starts once per batch so a steady stream of updates cannot postpone the read.
 - Single instance; a second launch focuses the dashboard.
 - Autostart is optional and off by default.
 
@@ -199,7 +204,8 @@ credential. An update does neither.
 ## Updates
 
 Off until the user accepts them. `updates.rs` asks GitHub once a day, or after a click, and decides which addresses are
-allowed; the plugin checks the signature and starts the installer. Reasons: ADR-0017. Releases: `docs/releasing.md`.
+allowed; the plugin checks the signature and starts the installer. The number of the version that was found is stored, so
+a restart does not hide it, and its signed data is asked for again when the user installs it. Reasons: ADR-0017. Releases: `docs/releasing.md`.
 
 ## Time
 
@@ -225,6 +231,24 @@ Phases 6 and 7: release build without accounts, `scripts/smoke-shell.ps1`, one r
 use (`removeUnusedCommands`). An open account reads only its own history, and again only after a new value or 10 minutes: in a
 synthetic worst case of 26 MB, reading the limits took 478 ms for six accounts and 76 ms for one. `panic = "abort"` is not an
 option, because the sync engine contains the panic of an adapter.
+
+2026-12-27, local SQLite check: 20 synthetic accounts, three limits each and 366 daily rows per limit.
+Fetching all 21,960 rows took a median 46.57 ms. Selecting just the 277 older days for the requested limit
+took 0.43 ms. Each measurement used 30 timed reads after warm-up in the same in-memory database, including
+fetching the rows in Python. These timings cover the aggregate query alone. The chart still reads detailed
+observations for recent days. Hidden history tabs defer that work until opened.
+
+2026-12-27, local release executable with temporary storage:
+
+- `scripts/smoke-shell.ps1`, no accounts: 1.00 s to the tray, 17.5 MB working set there, 217.3 MB private
+  memory with the dashboard open, and 0% of one core measured over eight idle seconds. An earlier build
+  that day took 1.79 s to the tray, above the 1.5 s target.
+- WebView2, three runs with 20 manual accounts, three limits and one reading per limit. Open each account,
+  switch to History and close the account. Time from a scripted click until the frame after the title,
+  chart or list was ready. Per-run medians were 20.5–21.0 ms and the largest p95 was 29.5 ms. Four of
+  180 actions exceeded 100 ms, up to 206.7 ms. A separate trace of 60 cycles showed delays on the
+  first open and close, before the next animation frame. The cause is unconfirmed. This check does
+  not cover input hardware, a full year of readings or the installed app.
 
 The dashboard budget uses **private memory**. Adding the working sets of all seven processes gave
 334.4 MB because pages shared by WebView2 are counted several times. CLI processes during a sync are

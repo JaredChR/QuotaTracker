@@ -24,6 +24,7 @@ use crate::{
 pub(crate) const DASHBOARD: &str = "main";
 pub(crate) const POPOVER: &str = "popover";
 const TRAY: &str = "tray";
+const DASHBOARD_SIZE: (f64, f64) = (1000.0, 720.0);
 const POPOVER_SIZE: (f64, f64) = (360.0, 540.0);
 /// Space between the popover and the edges of the screen, before scaling.
 const MARGIN: f64 = 8.0;
@@ -106,10 +107,13 @@ pub(crate) fn open_dashboard(app: &AppHandle) -> tauri::Result<()> {
         window.show()?;
         return window.set_focus();
     }
+    let (width, height) = app.primary_monitor()?.map_or(DASHBOARD_SIZE, |monitor| {
+        dashboard_size(*monitor.work_area(), monitor.scale_factor())
+    });
     WebviewWindowBuilder::new(app, DASHBOARD, WebviewUrl::App("index.html".into()))
         .title("Argos")
-        .inner_size(1000.0, 720.0)
-        .min_inner_size(420.0, 480.0)
+        .inner_size(width, height)
+        .min_inner_size(width.min(420.0), height.min(480.0))
         // The page draws its own title bar.
         .decorations(false)
         .center()
@@ -117,6 +121,14 @@ pub(crate) fn open_dashboard(app: &AppHandle) -> tauri::Result<()> {
         .on_page_load(show_when_loaded)
         .build()?;
     Ok(())
+}
+
+fn dashboard_size(area: PhysicalRect<i32, u32>, scale: f64) -> (f64, f64) {
+    let available = area.size.to_logical::<f64>(scale);
+    (
+        available.width.floor().min(DASHBOARD_SIZE.0),
+        available.height.floor().min(DASHBOARD_SIZE.1),
+    )
 }
 
 /// Shows the dashboard on the page of an account.
@@ -225,9 +237,24 @@ fn place(window: &WebviewWindow, icon: Rect) -> tauri::Result<()> {
         return Ok(());
     };
     let scale = monitor.scale_factor();
-    let size = (POPOVER_SIZE.0 * scale, POPOVER_SIZE.1 * scale);
+    let size = popover_size(*monitor.work_area(), scale);
     let (x, y) = popover_position(center, size, *monitor.work_area(), MARGIN * scale);
-    window.set_position(PhysicalPosition::new(x, y))
+    window.set_position(PhysicalPosition::new(x, y))?;
+    // Apply the size after moving, since Windows can change DPI on that move.
+    window.set_size(PhysicalSize::new(size.0, size.1))
+}
+
+fn popover_size(area: PhysicalRect<i32, u32>, scale: f64) -> (f64, f64) {
+    let fit = |wanted: f64, available: u32| {
+        (wanted * scale)
+            .min(f64::from(available) - 2.0 * MARGIN * scale)
+            .max(1.0)
+            .floor()
+    };
+    (
+        fit(POPOVER_SIZE.0, area.size.width),
+        fit(POPOVER_SIZE.1, area.size.height),
+    )
 }
 
 /// Centres the popover on the icon and keeps it inside the part of the screen without the taskbar.
@@ -275,6 +302,21 @@ mod tests {
             position: PhysicalPosition::new(x, y),
             size: PhysicalSize::new(width, height),
         }
+    }
+
+    #[test]
+    #[allow(clippy::float_cmp)]
+    fn the_dashboard_opens_with_its_title_bar_inside_the_work_area() {
+        assert_eq!(dashboard_size(area(0, 0, 1366, 720), 1.5), (910.0, 480.0));
+        assert_eq!(dashboard_size(area(0, 0, 1920, 1040), 1.0), (1000.0, 720.0));
+    }
+
+    #[test]
+    #[allow(clippy::float_cmp)]
+    fn the_popover_fits_short_work_areas_and_recovers_its_size_on_a_larger_screen() {
+        assert_eq!(popover_size(area(-1280, 0, 1280, 680), 1.5), (540.0, 656.0));
+        assert_eq!(popover_size(area(0, 0, 640, 960), 2.0), (608.0, 928.0));
+        assert_eq!(popover_size(area(0, 0, 1920, 1040), 1.0), POPOVER_SIZE);
     }
 
     #[test]

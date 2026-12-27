@@ -7,20 +7,21 @@ use std::time::Duration;
 use app_core::SettingsRepository;
 use reqwest::{Client, ClientBuilder, StatusCode, redirect::Policy};
 use serde::Serialize;
+use storage::Database;
 use tauri::{AppHandle, Emitter, Manager, Runtime, State, Url};
 use tauri_plugin_updater::{Error, Update, UpdaterExt};
 use time::UtcDateTime;
-use tokio::sync::Mutex;
+use tokio::sync::{Mutex, Notify};
 
-use crate::{
-    ipc::CommandError,
-    state::{Core, Storage},
-};
+use crate::{ipc::CommandError, state::Storage};
 
 /// Tells the window that there is something new to show.
 const CHANGED: &str = "update_changed";
 const AUTOMATIC: &str = "update_automatic";
 const CHECKED_AT: &str = "update_checked_at";
+/// This version and the newer one that it found.
+const FOUND: &str = "update_found";
+const THIS: &str = env!("CARGO_PKG_VERSION");
 /// The start of the app has more urgent work.
 const FIRST_LOOK: Duration = Duration::from_mins(1);
 const LOOK: Duration = Duration::from_hours(1);
@@ -40,6 +41,18 @@ pub(crate) struct Updates {
     found: Mutex<Option<Update>>,
     /// Held during a check or an installation, so that there is one at a time.
     turn: Mutex<()>,
+    /// The user just accepted the daily check.
+    accepted: Notify,
+}
+
+impl Updates {
+    /// Waits for the next time to look.
+    async fn pause(&self) {
+        tokio::select! {
+            () = tokio::time::sleep(LOOK) => {}
+            () = self.accepted.notified() => {}
+        }
+    }
 }
 
 /// What the window shows about new versions.
@@ -176,18 +189,46 @@ fn is_due(automatic: Option<bool>, checked_at: Option<i64>, now: i64) -> bool {
         && checked_at.is_none_or(|at| !(0..DAY_MS).contains(&now.saturating_sub(at)))
 }
 
-async fn check(app: &AppHandle, core: Option<&Core>) -> Result<(), CommandError> {
+fn database(storage: &Storage) -> Option<&Database> {
+    storage.core.as_ref().ok().map(|core| &core.database)
+}
+
+/// Keeps what a check found, so that the user still sees it after the app starts again.
+async fn remember(settings: &impl SettingsRepository, found: Option<&str>) {
+    // Without the date, it only asks again sooner.
+    let _ = settings.set_setting(CHECKED_AT, &now().to_string()).await;
+    let found = found.map_or_else(String::new, |version| format!("{THIS} {version}"));
+    let _ = settings.set_setting(FOUND, &found).await;
+}
+
+/// What an earlier run of this same version found. After an update it no longer says anything.
+async fn remembered(settings: &impl SettingsRepository) -> Option<String> {
+    let text = settings.setting(FOUND).await.ok()??;
+    let (from, version) = text.split_once(' ')?;
+    (from == THIS).then(|| version.to_owned())
+}
+
+async fn check(app: &AppHandle, settings: Option<&Database>) -> Result<(), CommandError> {
     let updates = app.state::<Updates>();
     let _turn = updates.turn.try_lock().map_err(|_| CommandError::Busy)?;
+    look(app, &updates, settings).await
+}
+
+/// Asks now. The caller has the turn.
+async fn look(
+    app: &AppHandle,
+    updates: &Updates,
+    settings: Option<&Database>,
+) -> Result<(), CommandError> {
     let found = find(app).await?;
-    *updates.found.lock().await = found;
-    if let Some(core) = core {
-        // Without the date, it only asks again sooner.
-        let _ = core
-            .database
-            .set_setting(CHECKED_AT, &now().to_string())
-            .await;
+    if let Some(settings) = settings {
+        remember(
+            settings,
+            found.as_ref().map(|update| update.version.as_str()),
+        )
+        .await;
     }
+    *updates.found.lock().await = found;
     Ok(())
 }
 
@@ -198,31 +239,32 @@ pub(crate) async fn watch(app: AppHandle) {
         if let Ok(core) = &app.state::<Storage>().core {
             let last = checked_at(&core.database).await;
             if is_due(automatic(&core.database).await, last, now())
-                && check(&app, Some(core)).await.is_ok()
+                && check(&app, Some(&core.database)).await.is_ok()
             {
                 // A window that is closing cannot receive it, and does not need it.
                 let _ = app.emit(CHANGED, ());
             }
         }
         // After a failure it tries again in an hour.
-        tokio::time::sleep(LOOK).await;
+        app.state::<Updates>().pause().await;
     }
 }
 
-async fn view(updates: &Updates, core: Option<&Core>) -> UpdateView {
+async fn view(updates: &Updates, settings: Option<&impl SettingsRepository>) -> UpdateView {
     let found = updates.found.lock().await;
     let available = found.as_ref().map(|update| update.version.clone());
     drop(found);
-    let (automatic, checked_at) = match core {
-        Some(core) => (
-            automatic(&core.database).await,
-            checked_at(&core.database).await,
+    let (automatic, checked_at, before) = match settings {
+        Some(settings) => (
+            automatic(settings).await,
+            checked_at(settings).await,
+            remembered(settings).await,
         ),
-        None => (None, None),
+        None => (None, None, None),
     };
     UpdateView {
         automatic,
-        available,
+        available: available.or(before),
         checked_at,
     }
 }
@@ -233,20 +275,25 @@ pub(crate) async fn get_updates(
     storage: State<'_, Storage>,
     updates: State<'_, Updates>,
 ) -> Result<UpdateView, CommandError> {
-    Ok(view(&updates, storage.core.as_ref().ok()).await)
+    Ok(view(&updates, database(&storage)).await)
 }
 
 /// Turns the daily check on or off.
 #[tauri::command]
 pub(crate) async fn set_automatic_updates(
     storage: State<'_, Storage>,
+    updates: State<'_, Updates>,
     enabled: bool,
 ) -> Result<(), CommandError> {
     let core = storage.core.as_ref().map_err(|_| CommandError::Storage)?;
     core.database
         .set_setting(AUTOMATIC, if enabled { "1" } else { "0" })
         .await
-        .map_err(|_| CommandError::Storage)
+        .map_err(|_| CommandError::Storage)?;
+    if enabled {
+        updates.accepted.notify_one();
+    }
+    Ok(())
 }
 
 /// Looks for a new version now. It also works when the local data cannot be opened.
@@ -256,16 +303,16 @@ pub(crate) async fn check_updates(
     storage: State<'_, Storage>,
     updates: State<'_, Updates>,
 ) -> Result<UpdateView, CommandError> {
-    let core = storage.core.as_ref().ok();
-    check(&app, core).await?;
+    check(&app, database(&storage)).await?;
     let _ = app.emit(CHANGED, ());
-    Ok(view(&updates, core).await)
+    Ok(view(&updates, database(&storage)).await)
 }
 
 /// Downloads the version that was found, checks it, and starts its installer, which opens the app again.
 /// After a success it does not return.
 #[tauri::command]
 pub(crate) async fn install_update(
+    app: AppHandle,
     storage: State<'_, Storage>,
     updates: State<'_, Updates>,
 ) -> Result<(), CommandError> {
@@ -275,6 +322,11 @@ pub(crate) async fn install_update(
         Err(_) => None,
     };
     let _turn = updates.turn.try_lock().map_err(|_| CommandError::Busy)?;
+    if updates.found.lock().await.is_none() {
+        // It was found before the app started again, so only its number is known.
+        look(&app, &updates, database(&storage)).await?;
+        let _ = app.emit(CHANGED, ());
+    }
     let found = updates.found.lock().await.clone();
     let update = found.ok_or(CommandError::UpdateFailed)?;
     let installer = fetch(&update).await?;
@@ -465,9 +517,10 @@ mod tests {
         let result = site.installer().await;
         assert!(matches!(result, Err(CommandError::UpdateFailed)));
 
-        let closed = TcpListener::bind("127.0.0.1:0").unwrap();
+        // Bound but not listening: it refuses connections, and no other test can take the port.
+        let closed = tokio::net::TcpSocket::new_v4().unwrap();
+        closed.bind("127.0.0.1:0".parse().unwrap()).unwrap();
         let base = format!("http://{}", closed.local_addr().unwrap());
-        drop(closed);
         let site = Site {
             base,
             asked: Arc::default(),
@@ -514,6 +567,36 @@ mod tests {
         ] {
             assert!(!allowed(url), "{url}");
         }
+    }
+
+    #[tokio::test]
+    async fn a_version_that_was_found_is_still_offered_after_a_restart() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("a.sqlite");
+        let db = Database::open(&file, dir.path(), UtcDateTime::UNIX_EPOCH)
+            .await
+            .unwrap();
+        // Nothing in memory, as when the app starts.
+        let offered = async || view(&Updates::default(), Some(&db)).await.available;
+        assert_eq!(offered().await, None);
+        remember(&db, Some("9.0.0")).await;
+        assert_eq!(offered().await.as_deref(), Some("9.0.0"));
+        // A later check found nothing, for example because the release was withdrawn.
+        remember(&db, None).await;
+        assert_eq!(offered().await, None);
+        // It was found by the version before this one, so this may be the one that was installed.
+        db.set_setting(FOUND, "0.0.1 9.0.0").await.unwrap();
+        assert_eq!(offered().await, None);
+        db.close().await;
+    }
+
+    #[tokio::test]
+    async fn accepting_the_daily_check_does_not_wait_for_the_next_hour() {
+        let updates = Updates::default();
+        let soon = Duration::from_millis(20);
+        assert!(tokio::time::timeout(soon, updates.pause()).await.is_err());
+        updates.accepted.notify_one();
+        assert!(tokio::time::timeout(soon, updates.pause()).await.is_ok());
     }
 
     #[test]

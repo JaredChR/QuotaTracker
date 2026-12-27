@@ -158,6 +158,16 @@ export function ResetCountdown({
   );
 }
 
+/** The exact moment of a reset, for the button that covers a row: nothing below it can have a tooltip of its own. */
+export function useResetHint(now: number): (quota: QuotaView | undefined) => string | undefined {
+  const { t, i18n } = useTranslation();
+  return (quota) => {
+    const at = quota?.reset?.at;
+    if (at === undefined || at <= now) return undefined;
+    return t("reset.at", { moment: formatMoment(at, now, i18n.language) });
+  };
+}
+
 /**
  * The reset in a list, inside a container. A wide list has a heading that says "resets", so only the time left is
  * shown, or the moment for a used up limit. Without the heading, and for screen readers, it is a full sentence.
@@ -175,10 +185,7 @@ export function ResetCell({ quota, now }: { quota: QuotaView; now: number }) {
   const moment = formatMoment(reset.at, now, i18n.language, true);
   const kind = reset.approximate ? "about" : "in";
   return (
-    <time
-      dateTime={new Date(reset.at).toISOString()}
-      title={formatMoment(reset.at, now, i18n.language)}
-    >
+    <time dateTime={new Date(reset.at).toISOString()}>
       <span aria-hidden="true" className="inline-block first-letter:uppercase @max-3xl:hidden">
         {left === 0 ? moment : t(`list.${kind}`, { duration })}
       </span>
@@ -262,11 +269,14 @@ export function AccountNote({ account, now }: { account: AccountView; now: numbe
 }
 
 /** What is out of the ordinary in a row, and nothing when all is well. */
-export function RowNotes({ account, now }: { account: AccountView; now: number }) {
+export function RowNotes({ id, account, now }: { id: string; account: AccountView; now: number }) {
   const { t } = useTranslation();
   const { freshness, source } = account;
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted empty:hidden">
+    <div
+      id={id}
+      className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted empty:hidden"
+    >
       <SyncProblemText account={account} />
       {freshness !== "fresh" && (
         <span className="inline-block first-letter:uppercase">
@@ -296,7 +306,7 @@ export function DecidingLimit({
   const nameOf = useWindowName();
   if (quota === undefined) return null;
   return (
-    <span className="flex flex-wrap items-baseline gap-x-2 text-sm leading-snug">
+    <span className="flex flex-wrap items-baseline gap-x-2 text-sm leading-snug wrap-anywhere">
       <span className="font-medium">{nameOf(quota.name)}</span>
       {quota.group !== null && <span className="text-xs text-muted">{quota.group}</span>}
       {incomplete && <span className="text-xs text-muted">{t("list.incomplete")}</span>}
@@ -313,9 +323,19 @@ interface Outlook {
 }
 
 /** Whether a limit lasts until its reset, if the use of now goes on. `undefined` when nobody can say. */
-export function useOutlook(now: number): (projection: ProjectionView) => Outlook | undefined {
+export function useOutlook(
+  now: number,
+): (projection: ProjectionView, quota: QuotaView | undefined) => Outlook | undefined {
   const { t, i18n } = useTranslation();
-  return (projection) => {
+  return (projection, quota) => {
+    if (
+      !quota ||
+      quota.left === null ||
+      quota.left === 0 ||
+      quota.notStarted ||
+      (quota.reset !== null && quota.reset.at <= now)
+    )
+      return undefined;
     if (projection.kind === "unknown") return undefined;
     if (projection.kind === "lasts") {
       const { left } = projection;
@@ -332,6 +352,8 @@ export function useOutlook(now: number): (projection: ProjectionView) => Outlook
         warn: false,
       };
     }
+    // A projection can expire between two history refreshes.
+    if (projection.from <= now) return undefined;
     if (projection.to === null) {
       const from = formatEstimate(projection.from, now, i18n.language);
       return {
@@ -372,7 +394,7 @@ export function AccountLimits({
     <ul className={CARD}>
       {account.windows.map((quota) => {
         const known = limits.find(({ window }) => window === quota.id);
-        const outlook = known && quota.left !== 0 ? outlookOf(known.projection) : undefined;
+        const outlook = known && outlookOf(known.projection, quota);
         return (
           <li key={quota.id} className="flex flex-col gap-2 px-4 py-3.5">
             <div className="flex items-baseline justify-between gap-4">

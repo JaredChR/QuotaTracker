@@ -1,4 +1,4 @@
-use std::{future::Future, io, path::PathBuf};
+use std::{collections::HashMap, future::Future, io, path::PathBuf};
 
 use core_domain::{AccountId, Alias, ProviderId, QuotaMeasurement, WindowKey};
 use time::{Date, UtcDateTime};
@@ -139,6 +139,11 @@ pub trait AccountRepository {
     -> impl Future<Output = Result<(), StoreError>> + Send;
     /// Lists every account, oldest first.
     fn list_accounts(&self) -> impl Future<Output = Result<Vec<Account>, StoreError>> + Send;
+    /// Reads one account, including its current pause state.
+    fn get_account(
+        &self,
+        id: AccountId,
+    ) -> impl Future<Output = Result<Option<Account>, StoreError>> + Send;
     /// Changes an account.
     fn update_account(
         &self,
@@ -184,6 +189,10 @@ pub trait QuotaRepository {
         &self,
         id: AccountId,
     ) -> impl Future<Output = Result<SyncStatus, StoreError>> + Send;
+    /// All recorded sync states in one read. Accounts without an attempt are absent.
+    fn sync_statuses(
+        &self,
+    ) -> impl Future<Output = Result<HashMap<AccountId, SyncStatus>, StoreError>> + Send;
     /// Deletes detailed history observed before `cutoff`, except the latest value of each window.
     /// Returns the number of deleted rows.
     fn prune_history(
@@ -198,6 +207,14 @@ pub trait HistoryRepository {
     fn daily_use(
         &self,
         since: Date,
+    ) -> impl Future<Output = Result<Vec<DailyUse>, StoreError>> + Send;
+    /// Daily aggregates for one chart, from `since` inclusive to `until` exclusive.
+    fn daily_range(
+        &self,
+        id: AccountId,
+        window: &WindowKey,
+        since: Date,
+        until: Date,
     ) -> impl Future<Output = Result<Vec<DailyUse>, StoreError>> + Send;
     /// Values of one limit observed since a moment, oldest first. Unknown values are missing.
     fn samples(

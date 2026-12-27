@@ -31,3 +31,14 @@ counts, also what happened before the first value that Argos saw. For weekly and
 least one day, so that a busy afternoon is not taken for the rate of a week. When a limit lasts, the answer says what
 would be left at the reset, at least. Times on screen are rounded to the half hour, and to the day when they are further
 than tomorrow.
+
+**Update (2026-12-27).** An inferred start can inform the rate but cannot supply the 30 minutes of observations
+or extend the tenfold horizon. The first and last timestamps of a compressed reading count as observations.
+An earlier clock reading or a change in capacity breaks the series for rates and hourly increases. A monthly
+start uses the same day of the preceding month, capped at its last day. An elapsed estimate is withdrawn.
+When half-hour rounding would cross midnight or put the estimate in the past, the display uses a finer interval.
+
+The chart and the count of exhausted periods use the same selected buckets. Only a recovery or a passed reset
+can separate two observations of an exhausted quota. Migration 0005 repairs daily aggregates using retained detail
+and assigns distinct Copilot keys for credits and requests. Older files recorded only the latest unit per window;
+changes of unit before the upgrade cannot be reconstructed. The SQLite schema is unchanged.

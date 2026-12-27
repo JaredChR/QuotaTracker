@@ -1,11 +1,20 @@
 import { ChevronRight, RefreshCw } from "lucide-react";
+import { useId } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { AccountView } from "../generated/AccountView";
 import { ALL, byProvider, shownLimit, statusOf } from "../model";
 import { ProviderLogo } from "./ProviderLogo";
-import { DecidingLimit, QuotaBar, QuotaText, ResetCell, RowNotes, useProviderName } from "./quota";
-import { WHOLE_ROW } from "./ui";
+import {
+  DecidingLimit,
+  QuotaBar,
+  QuotaText,
+  ResetCell,
+  RowNotes,
+  useProviderName,
+  useResetHint,
+} from "./quota";
+import { WHOLE_ROW, moveInList, revealRow } from "./ui";
 
 interface Props {
   accounts: AccountView[];
@@ -77,6 +86,8 @@ function Row({
 }) {
   const { t } = useTranslation();
   const providerOf = useProviderName();
+  const hintOf = useResetHint(now);
+  const id = useId();
   const { quota, left, incomplete } = shownLimit(account, limit);
   return (
     <li
@@ -89,26 +100,29 @@ function Row({
         <div className="flex min-w-0 flex-col gap-0.5">
           <button
             type="button"
-            title={t(`status.${statusOf(left)}`)}
+            title={hintOf(quota) ?? t(`status.${statusOf(left)}`)}
             data-account={account.id}
+            aria-describedby={`${id}-provider ${id}-notes ${id}-limit ${id}-reset`}
             aria-current={selected ? "true" : undefined}
             className={`line-clamp-2 text-left text-name leading-snug font-semibold break-words ${WHOLE_ROW}`}
             onClick={() => {
               onOpen(account.id);
             }}
+            onKeyDown={moveInList}
+            onFocus={revealRow}
           >
             {account.alias}
           </button>
-          <span className="flex items-center gap-1.5 text-xs text-muted">
+          <span id={`${id}-provider`} className="flex items-center gap-1.5 text-xs text-muted">
             {providerOf(account.provider)}
             {syncing && (
               <RefreshCw aria-hidden="true" size={12} className="motion-safe:animate-spin" />
             )}
           </span>
-          <RowNotes account={account} now={now} />
+          <RowNotes id={`${id}-notes`} account={account} now={now} />
         </div>
       </div>
-      <div className={LIMIT}>
+      <div id={`${id}-limit`} className={LIMIT}>
         <div className="min-w-0 self-center @3xl:row-span-2">
           <DecidingLimit quota={quota} incomplete={incomplete} />
         </div>
@@ -117,7 +131,10 @@ function Row({
           <QuotaBar left={left} />
         </div>
       </div>
-      <div className="col-start-2 mt-1 text-xs @3xl:col-start-3 @3xl:mt-0 @3xl:text-sm">
+      <div
+        id={`${id}-reset`}
+        className="col-start-2 mt-1 text-xs @3xl:col-start-3 @3xl:mt-0 @3xl:text-sm"
+      >
         {quota !== undefined && <ResetCell quota={quota} now={now} />}
       </div>
       <ChevronRight

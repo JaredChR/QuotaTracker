@@ -24,6 +24,8 @@ Keep an offline copy of `argos.key`, apart from the password. Without them, the 
 4. The workflow builds without secrets and then waits. Approve the environment `release` to sign.
 5. It leaves a **draft** with the installer, its signature, its SHA-256 and `latest.json`. Download the installer and try it.
 6. Publish the draft, not as a pre-release. From then on the installed apps offer it.
+7. Change `VERSION` in `site/src/i18n/index.ts` and the address in `site/test/site.test.mjs`, so that the website
+   downloads the new installer. Do it after publishing: before that the link does not exist.
 
 `scripts/update-manifest.mjs` stops the release if the tag is not the version of the app, or if the installed apps would
 refuse the signature.

@@ -75,6 +75,9 @@ from search summaries of 2026-12-22, not from the full texts. The rules of Googl
 - Controls are 36 px high, and the parts of a `Segments` 30 px.
 - An open account takes 420 px at the right of the list. In a window narrower than 860 px it takes the place of the list.
   It is not a dialog, so another row can be opened at once. Esc or the cross closes it, and the focus goes back to its row.
+- The title bar stays in place when a field or calendar gets focus. Only the list and the account panel scroll.
+- In both windows the focused row describes the limit, amount, reset and any warnings. The notification list takes
+  focus when it opens and keeps the entries available for a retry if marking or clearing them fails.
 - Rows have columns when the list has 768 px or more. Below that, the reset goes under the bar. The list measures itself,
   not the window. Nothing scrolls sideways.
 - Motion: the knob of a switch, the tick of a box and the opening of a list, all under 150 ms, and not when Windows asks for less motion.
@@ -88,8 +91,8 @@ the build.
 | Component | Rules |
 |---|---|
 | `FilterBar` | Three lists over the rows, with two accounts or more: limit, provider and what is left. A limit also decides what each row shows. An active filter is highlighted, with how many accounts are in sight and a button to clear it. The choice lives until the window closes, so that no account is hidden at the next start |
-| `Toast` | How a sync goes and ends, in a pill at the foot. It counts the accounts that are done; the rows that are not turn a small icon. A sync that comes too soon says that the data is recent, or that Argos just tried when the last attempt failed |
-| `AccountList` | One row for each account: logo, name and provider, then the limit that stops it first in a column of its own ("5 hours", "Weekly", "Monthly"), what is left of it, and its reset. A percentage never appears without the name of its limit. Below the provider, only what is out of the ordinary. The whole row opens the account, and the open one stays marked |
+| `Toast` | Progress and results at the foot of the page. A sync that comes too soon says that the data is recent, or that Argos just tried when the last attempt failed. If a notification change fails after the list closes, the message appears here |
+| `AccountList` | One row for each account: logo, name and provider, then the limit that stops it first in a column of its own ("5 hours", "Weekly", "Monthly"), what is left of it, and its reset. A percentage never appears without the name of its limit. Below the provider, only what is out of the ordinary. The whole row opens the account, and the open one stays marked. Its tooltip has the local day and time of the reset. The arrows, Home and End move between rows, also in the tray panel |
 | `ResetCell` | "In 2 hr 14 min" under the heading "Resets", or the moment when the limit is used up, "Today 18:30". A narrow list has no heading, so it says the full sentence, as screen readers hear it |
 | `RowNotes` | What is out of the ordinary in a row: a problem, the age of old values, a source that is not official, a pause |
 | `AccountPanel` | The open account: its title, then three `Tabs`: Limits, History and Account. A problem and a new program that Argos runs are above every view |
@@ -103,7 +106,6 @@ the build.
 | `SourceBadge` | Icon and text: Official, Manual, Estimated. A row shows it only when the source is not official |
 | `ProviderLogo` | See "Provider logos" |
 | `ActionRow`, `Status` | A message about an action sits next to its button, on the same centre line, on the side where the button does not move. It leaves after 6 seconds, with a check when all went well. A saved setting says it only to screen readers, because the control already shows it |
-| `Toast` | How a sync ended, over the foot of the page, so that nothing moves. It leaves alone, because the rows keep every problem |
 | `Notifications` | A bell in the top bar with the number of alerts that were not seen, on every page. It opens a list over the page: account, what happened and its age, and a click opens the account and marks the alert as seen. A button marks one or all of them as seen: they stay in the list, in grey, without the check button. "Clear all" empties it, and an empty list says so. Asked for by the owner on 2026-12-26, instead of a card over the list |
 | `AccountLimits` | One card with a line for each limit: name, what is left, bar, moment of the reset and time until it. An estimate appears only when the limit may run out first |
 | `AccountHistory` | The limit, three facts (highest use, times used up, peak hour), the pace, and two charts |
@@ -115,9 +117,9 @@ the build.
 | `Switch` | On or off, saved at once. The usual look, with the knob at the right and filled when on. The whole line can be clicked. `.check` is a box of 20 px with a tick that grows, for several options at once |
 | Scroll bars | Thin, `line-strong`, and `muted` under the pointer. Without arrows |
 | `ManualForm` | A table with a line for each limit: percent left and optional reset. Empty limits are not saved |
-| `TimePicker`, `DatePicker` | Our own lists of hours and days, instead of the ones of the browser. The arrows move, Page Up and Page Down change the month, two digits go to an hour. Esc leaves the value as it was; a click outside keeps the choice |
+| `TimePicker`, `DatePicker` | The arrows move, Page Up and Page Down change the month, two digits go to an hour. Esc leaves the value as it was; a click outside keeps the choice. Below 420 px the clock sits under the calendar |
 | `UpdateSettings` | One sentence: up to date, new version, or it could not be checked. When GitHub answers that nothing is published, there is nothing newer. Only a signature that is not valid is shown as an error |
-| `Palette` | Accounts first, with their logo, provider and what is left, then actions with their shortcut. Finds words in any order, ignoring accents and case. Esc or a click outside closes it |
+| `Palette` | Accounts first, with their logo, provider and what is left, then actions with their shortcut. Finds words in any order, ignoring accents and case. The arrows and the pointer move the same mark. Esc or a click outside closes it |
 | `EmptyState` | One sentence and one action |
 | `ErrorState` | What happened, what still works, one action |
 
@@ -135,6 +137,7 @@ control. Targets are at least 30 px high, except links inside a line, above the 
 | Ctrl+R | Sync all |
 | Ctrl+N | Add account |
 | Ctrl+1 / 2 | Quotas / Settings |
+| Up / Down, Home / End | Move between the accounts of a list |
 | Esc | Close the dialog, the open account or the popover. Not while a field has the focus, so nothing typed is lost |
 
 Only shortcuts that already work are shown in the interface.

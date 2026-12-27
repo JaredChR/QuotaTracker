@@ -1,0 +1,86 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT account_id, last_attempt_at, last_success_at, failure_count, error_kind, next_attempt_at\n             FROM sync_status WHERE account_id = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "account_id",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "sync_status",
+            "name": "account_id"
+          }
+        }
+      },
+      {
+        "name": "last_attempt_at",
+        "ordinal": 1,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "sync_status",
+            "name": "last_attempt_at"
+          }
+        }
+      },
+      {
+        "name": "last_success_at",
+        "ordinal": 2,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "sync_status",
+            "name": "last_success_at"
+          }
+        }
+      },
+      {
+        "name": "failure_count",
+        "ordinal": 3,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "sync_status",
+            "name": "failure_count"
+          }
+        }
+      },
+      {
+        "name": "error_kind",
+        "ordinal": 4,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "sync_status",
+            "name": "error_kind"
+          }
+        }
+      },
+      {
+        "name": "next_attempt_at",
+        "ordinal": 5,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "sync_status",
+            "name": "next_attempt_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      false,
+      true,
+      true
+    ]
+  },
+  "hash": "8b6c5e6fb5e03a9b95375efa9f7d849652dc7da5d7decdb70998b4d9722970ab"
+}

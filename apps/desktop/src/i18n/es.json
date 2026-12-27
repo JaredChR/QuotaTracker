@@ -22,7 +22,7 @@
   "quota": {
     "left": "{{percent}}% libre",
     "almostNone": "<1% libre",
-    "exhausted": "Agotada",
+    "exhausted": "Agotado",
     "unknown": "Desconocido"
   },
   "window": {
@@ -35,6 +35,7 @@
   "reset": {
     "in": "se restablece en {{duration}}",
     "about": "se restablece en unos {{duration}}",
+    "at": "Se restablece: {{moment}}",
     "passed": "ya se restableció, falta actualizar",
     "notStarted": "aún no ha empezado",
     "unknown": "no se sabe cuándo se restablece"
@@ -97,7 +98,7 @@
   "storage": {
     "damaged": {
       "title": "Los datos de Argos están dañados",
-      "body": "Por eso no puede mostrar tus cuentas. No ha tocado el archivo."
+      "body": "Por eso no puede mostrar tus cuentas. El archivo sigue como estaba."
     },
     "newer": {
       "title": "Estos datos son de una versión más nueva de Argos",
@@ -125,6 +126,7 @@
   "load": {
     "loading": "Cargando cuentas…",
     "failedTitle": "Argos no puede leer tus cuentas",
+    "cached": "No se pudo actualizar. Se muestran los últimos datos disponibles.",
     "failedBody": "No se ha cambiado nada. Cierra Argos desde el icono de la bandeja y vuelve a abrirlo.",
     "openForMore": "Abre Argos para ver qué pasó."
   },
@@ -178,10 +180,13 @@
     "action": "Sincronizar",
     "all": "Sincronizar todo",
     "running": "Actualizando…",
-    "updated": "Listo, todo al día",
+    "updated": "Cuentas actualizadas",
+    "updatedOne": "Cuenta actualizada",
+    "failedOne": "No se pudo actualizar esta cuenta",
     "failed": "Algunas cuentas no se pudieron actualizar",
     "rate_limited": "El proveedor pide esperar un poco",
     "skipped": "No se sincronizó nada",
+    "partial": "Se omitieron algunas cuentas",
     "nothing": "No hay cuentas que sincronizar",
     "progress": "Actualizando, {{done}} de {{total}} listas",
     "recent": "Ya tienes los datos más recientes",
@@ -189,6 +194,8 @@
   },
   "monitoring": {
     "paused": "La sincronización automática está en pausa.",
+    "pauseFailed": "No se pudo pausar la sincronización automática.",
+    "resumeFailed": "No se pudo reanudar la sincronización automática.",
     "pause": "Pausar la sincronización automática",
     "resume": "Reanudar la sincronización automática",
     "pauseShort": "Pausar",
@@ -238,7 +245,7 @@
       "openai-codex": "Cada 15 minutos, más o menos, Argos le pregunta tus límites a la CLI oficial. Cada cuenta tiene su propia sesión, que la CLI guarda en el Administrador de credenciales de Windows. Tu sesión de siempre en Codex no cambia, y Argos nunca ve tu contraseña ni tus tokens.",
       "github-copilot": "Cada 15 minutos, más o menos, Argos le pregunta tus créditos a la CLI oficial, sin enviar ningún prompt. Se restablecen el día 1 de cada mes a las 00:00 UTC, según la regla de GitHub. Antes de conectar, comprueba que en el navegador esté abierta la cuenta que quieres.",
       "google-antigravity": "Cada 15 minutos, más o menos, Argos ejecuta el comando oficial agy usage. No envía ningún prompt, y no inicia ni cierra tu sesión.",
-      "opencode-go": "Argos comprueba la clave con OpenCode antes de guardarla en Windows, y nunca pasa por esta pantalla. Después consulta tus límites en la dirección oficial cada pocos minutos. Como la clave es solo para Argos, puedes revocarla cuando quieras."
+      "opencode-go": "Argos comprueba la clave con OpenCode antes de guardarla en Windows. La clave nunca pasa por esta pantalla. Después, Argos consulta tus límites en la dirección oficial cada pocos minutos. Como la clave es solo para Argos, puedes revocarla cuando quieras."
     },
     "waiting": "Escribe la clave en la ventana de Windows…",
     "connecting": "Conectando…",
@@ -254,13 +261,14 @@
     "cancel": "Cancelar",
     "confirm": "Eliminar",
     "anyway": "Eliminar de todos modos",
+    "backups": "Las copias de seguridad y las exportaciones anteriores pueden conservar el historial de esta cuenta.",
     "about": {
-      "opencode-go": "Se borrarán de este PC su clave, su historial y su carpeta. No se cancela tu suscripción, y la clave sigue activa en OpenCode hasta que la revoques.",
-      "manual": "Se borrarán de este PC sus valores y su historial. No se cancela tu suscripción.",
-      "openai-codex": "Se cerrará su sesión de Codex y se borrarán de este PC su historial y su carpeta. No se cancela tu suscripción.",
-      "anthropic-claude": "Se borrará de este PC su historial. Tu sesión de Claude Code seguirá igual.",
-      "github-copilot": "Se borrarán de este PC su historial y su carpeta. La sesión de GitHub puede quedarse en el Administrador de credenciales de Windows, porque tu Copilot de siempre podría usar la misma. No se cancela tu plan.",
-      "google-antigravity": "Se borrará de este PC su historial. Tu sesión de Antigravity seguirá igual."
+      "opencode-go": "Argos borrará la clave guardada, el historial y la carpeta de la cuenta. Tu suscripción continuará y la clave seguirá activa hasta que la revoques en OpenCode.",
+      "manual": "Argos borrará los valores y el historial de la cuenta. Tu suscripción seguirá activa.",
+      "openai-codex": "Argos cerrará la sesión de Codex y borrará el historial y la carpeta de la cuenta. Tu suscripción seguirá activa.",
+      "anthropic-claude": "Argos borrará el historial de la cuenta. Tu sesión de Claude Code seguirá igual.",
+      "github-copilot": "Argos borrará el historial y la carpeta de la cuenta. La sesión de GitHub puede quedar en el Administrador de credenciales de Windows porque tu Copilot habitual podría usarla. Tu suscripción seguirá activa.",
+      "google-antigravity": "Argos borrará el historial de la cuenta. Tu sesión de Antigravity seguirá igual."
     }
   },
   "palette": {
@@ -289,7 +297,7 @@
     "credentials": "Windows no pudo guardar la clave.",
     "no_values": "Escribe el porcentaje de al menos un límite.",
     "invalid_percent": "Escribe un número entero de 0 a 100 en cada porcentaje.",
-    "invalid_reset": "La fecha debe ser futura y no puede pasar de lo que dura el límite.",
+    "invalid_reset": "La fecha debe ser futura y no puede quedar más lejos de lo que dura el límite.",
     "deletion_stopped": "No se pudo borrar todo, así que la cuenta sigue en la lista. Inténtalo de nuevo.",
     "autostart": "Windows no aceptó el cambio.",
     "cli_missing": "La herramienta oficial de {{provider}} no está en este PC. Instálala e inténtalo de nuevo.",
@@ -315,7 +323,7 @@
   "alerts": {
     "title": "Notificaciones",
     "notify": "Notificaciones de Windows",
-    "notifyHelp": "En la campana las verás siempre.",
+    "notifyHelp": "Aunque las desactives, las verás en la campana.",
     "percent": "{{percent}}%",
     "resets": "Avisarme cuando se restablezca un límite casi agotado",
     "problems": "Avisarme cuando falle una cuenta",
@@ -326,6 +334,8 @@
     "nothing": "Nada",
     "quietHelp": "Windows no te mostrará avisos a esas horas.",
     "clear": "Borrar todas",
+    "clearFailed": "No se pudieron borrar las notificaciones.",
+    "readFailed": "No se pudieron marcar las notificaciones como vistas.",
     "empty": "No tienes notificaciones",
     "emptyHelp": "Aquí verás los avisos de tus límites y tus cuentas.",
     "see": "Marcar como vista",
@@ -420,16 +430,20 @@
     "timesOnly_many": "{{count}} veces",
     "timesOnly_other": "{{count}} veces",
     "hoursHelp": "Últimos 90 días",
-    "lastMonth": "en 30 días",
+    "period": {
+      "day": "en {{count}} días",
+      "week": "en {{count}} semanas",
+      "month": "en {{count}} meses"
+    },
     "highest": "Uso más alto",
     "peakHour": "Hora pico",
     "ofUse": "{{percent}} del uso",
     "pace": "A este ritmo",
     "outlook": {
-      "lasts": "Te alcanza",
-      "left": "Te quedaría al menos un {{percent}}% cuando se restablezca.",
-      "tight": "Te alcanza, pero justo",
-      "tightNote": "Llegarías casi sin nada a cuando se restablezca.",
+      "lasts": "Te alcanzaría",
+      "left": "Te quedaría cerca de un {{percent}}% cuando se restablezca.",
+      "tight": "Te alcanzaría por poco",
+      "tightNote": "No te quedaría casi nada cuando se restablezca.",
       "maybe": "Podría no alcanzarte",
       "maybeNote": "En el peor caso, se agotaría {{from}}.",
       "runsOut": "No te alcanzaría",
@@ -457,11 +471,11 @@
     "title": "Filtros",
     "limit": "Filtrar por límite",
     "provider": "Filtrar por proveedor",
-    "status": "Filtrar por disponible",
+    "status": "Filtrar por lo que queda",
     "any": {
       "limit": "Cualquier límite",
       "provider": "Todos los proveedores",
-      "status": "Cualquier disponible"
+      "status": "Cualquier nivel"
     },
     "available": "Más del 25% libre",
     "low": "25% libre o menos",

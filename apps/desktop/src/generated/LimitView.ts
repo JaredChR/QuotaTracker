@@ -5,12 +5,4 @@ import type { WindowName } from "./WindowName";
 /**
  * A limit with what its history says.
  */
-export type LimitView = { account: string, window: string, name: WindowName, group: string | null, 
-/**
- * Highest percentage used in the last 30 days.
- */
-peak: number | null, 
-/**
- * Times that it was used up in the last 30 days.
- */
-exhausted: number, projection: ProjectionView, };
+export type LimitView = { account: string, window: string, name: WindowName, group: string | null, projection: ProjectionView, };

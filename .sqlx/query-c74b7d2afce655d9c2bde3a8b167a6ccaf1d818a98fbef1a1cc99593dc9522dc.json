@@ -1,6 +1,6 @@
 {
   "db_name": "SQLite",
-  "query": "SELECT id, observed_at, used_micros, limit_micros, remaining_micros, unknown_reason, resets_at,\n           reset_precision, reset_unknown_reason, source_class\n         FROM quota_snapshot WHERE window_id = ? ORDER BY id DESC LIMIT 1",
+  "query": "SELECT s.id, s.observed_at, s.used_micros, s.limit_micros, s.remaining_micros,\n           s.unknown_reason, s.resets_at, s.reset_precision, s.reset_unknown_reason, s.source_class,\n           d.max_used_micros, d.limit_micros AS \"peak_limit?\"\n         FROM quota_snapshot s LEFT JOIN quota_daily d\n           ON d.window_id = s.window_id AND d.day_utc = date(?2, 'unixepoch')\n         WHERE s.window_id = ?1 ORDER BY s.id DESC LIMIT 1",
   "describe": {
     "columns": [
       {
@@ -112,10 +112,32 @@
             "name": "source_class"
           }
         }
+      },
+      {
+        "name": "max_used_micros",
+        "ordinal": 10,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "quota_daily",
+            "name": "max_used_micros"
+          }
+        }
+      },
+      {
+        "name": "peak_limit?",
+        "ordinal": 11,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "quota_daily",
+            "name": "limit_micros"
+          }
+        }
       }
     ],
     "parameters": {
-      "Right": 1
+      "Right": 2
     },
     "nullable": [
       false,
@@ -127,8 +149,10 @@
       true,
       true,
       true,
-      false
+      false,
+      true,
+      true
     ]
   },
-  "hash": "567e537dd2d4afdba2071e2553b77b5ace90ee225de836b7a7c20695af7a51b8"
+  "hash": "c74b7d2afce655d9c2bde3a8b167a6ccaf1d818a98fbef1a1cc99593dc9522dc"
 }

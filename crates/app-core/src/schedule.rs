@@ -9,6 +9,8 @@ const MIN_INTERVAL: Duration = Duration::minutes(5);
 const AFTER_RESET: Duration = Duration::minutes(1);
 const FIRST_RETRY: Duration = Duration::minutes(1);
 const LONGEST_RETRY: Duration = Duration::minutes(60);
+/// As often as a normal sync of a CLI, so that a connection that comes back is noticed soon.
+const LONGEST_OFFLINE: Duration = Duration::minutes(15);
 /// A provider cannot stop an account for longer than this, for example by mistake.
 const LONGEST_ASKED: Duration = Duration::DAY;
 /// From this number of failures on, the account is tried rarely.
@@ -77,11 +79,18 @@ pub fn next_after_failure(
         // moment, while it is updated, or be too slow when Windows starts.
         UnexpectedFormat | CliMissing | CliOutdated => BREAKER_PAUSE,
         RateLimited | Timeout | Offline | Upstream | Internal => {
+            // Without a connection nobody receives the attempts, so there is no provider to protect.
+            let offline = error == Offline;
+            let slowest = if offline {
+                LONGEST_OFFLINE
+            } else {
+                LONGEST_RETRY
+            };
             let exponent = failures.saturating_sub(1).min(10);
-            let longest = (FIRST_RETRY * 2_i32.pow(exponent)).min(LONGEST_RETRY);
+            let longest = (FIRST_RETRY * 2_i32.pow(exponent)).min(slowest);
             // Between half and all of it, so that accounts do not retry together and none retries at once.
             let wait = longest * (0.5 + 0.5 * random);
-            if failures >= BREAKER_FAILURES {
+            if failures >= BREAKER_FAILURES && !offline {
                 wait.max(BREAKER_PAUSE)
             } else {
                 wait
@@ -195,6 +204,21 @@ mod tests {
         assert_eq!([3, 5, 1000].map(|n| wait(n, 0.0) as i64), [2, 30, 30]);
         let format = next_after_failure(NOW, SyncErrorKind::UnexpectedFormat, 1, None, 0.0);
         assert!((minutes(format) - 30.0).abs() < 0.001);
+    }
+
+    #[test]
+    fn a_connection_that_comes_back_is_noticed_soon() {
+        for failures in [5, 6, 1000] {
+            for random in [0.0, 1.0] {
+                let next = next_after_failure(NOW, SyncErrorKind::Offline, failures, None, random);
+                assert!(
+                    minutes(next) <= 15.0,
+                    "{failures} failures: {}",
+                    minutes(next)
+                );
+                assert!(minutes(next) >= 7.0);
+            }
+        }
     }
 
     #[test]

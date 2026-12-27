@@ -4,12 +4,34 @@ const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 export const DAY = 24 * HOUR;
 
+// Reuse the current language's formatters across rows and chart columns.
+// Keep local dates out of this cache: Windows can change time zones at runtime.
+type Unit = "day" | "hour" | "minute";
+interface Formats {
+  locale: string;
+  units: Partial<Record<Unit, Intl.NumberFormat>>;
+  relative?: Intl.RelativeTimeFormat;
+  hours24?: boolean;
+  clock?: Intl.DateTimeFormat;
+  hour?: Intl.DateTimeFormat;
+}
+let current: Formats | undefined;
+function formats(locale: string): Formats {
+  if (current?.locale !== locale) current = { locale, units: {} };
+  return current;
+}
+
 /** At most two units, such as "2 h 14 min". Never shorter than one minute. */
 export function formatDuration(milliseconds: number, locale: string): string {
-  const unit = (value: number, name: "day" | "hour" | "minute") =>
-    new Intl.NumberFormat(locale, { style: "unit", unit: name, unitDisplay: "short" }).format(
-      value,
-    );
+  const { units } = formats(locale);
+  const unit = (value: number, name: Unit) => {
+    units[name] ??= new Intl.NumberFormat(locale, {
+      style: "unit",
+      unit: name,
+      unitDisplay: "short",
+    });
+    return units[name].format(value);
+  };
   const total = Math.max(milliseconds, MINUTE);
   const days = Math.floor(total / DAY);
   const hours = Math.floor((total % DAY) / HOUR);
@@ -29,8 +51,11 @@ export function daysUntil(at: number, now: number): number {
 }
 
 /** Yesterday, today or tomorrow. */
-export const nearDay = (days: number, locale: string): string =>
-  new Intl.RelativeTimeFormat(locale, { numeric: "auto" }).format(days, "day");
+export function nearDay(days: number, locale: string): string {
+  const cached = formats(locale);
+  cached.relative ??= new Intl.RelativeTimeFormat(locale, { numeric: "auto" });
+  return cached.relative.format(days, "day");
+}
 
 /** Local time with the day in words when it is near, such as "today 15:30". The short form fits in a table. */
 export function formatMoment(at: number, now: number, locale: string, short = false): string {
@@ -45,10 +70,20 @@ export function formatMoment(at: number, now: number, locale: string, short = fa
   return short && !near ? day : `${day} ${time}`;
 }
 
-/** A moment that is only an estimate: to the half hour when it is near, and otherwise only its day. */
-export function formatEstimate(at: number, now: number, locale: string): string {
+/** Round near estimates more finely when the half-hour would have already passed
+ * or would move the estimate into a different day. */
+function estimateTime(at: number, now: number): number {
   const half = 30 * MINUTE;
-  const near = Math.round(at / half) * half;
+  const rounded = Math.round(at / half) * half;
+  if (rounded > now && daysUntil(rounded, at) === 0) return rounded;
+  const five = 5 * MINUTE;
+  const next = Math.ceil(at / five) * five;
+  return daysUntil(next, at) === 0 ? next : at;
+}
+
+/** More than a day ahead, show only the day. */
+export function formatEstimate(at: number, now: number, locale: string): string {
+  const near = estimateTime(at, now);
   const days = daysUntil(near, now);
   if (days <= 1) return formatMoment(near, now, locale);
   const day: Intl.DateTimeFormatOptions =
@@ -71,17 +106,24 @@ export function formatEstimates(
 }
 
 /** Whether hours go from 0 to 23. */
-export const uses24Hours = (locale: string): boolean =>
-  new Intl.DateTimeFormat(locale, { hour: "numeric" }).resolvedOptions().hourCycle === "h23";
+export function uses24Hours(locale: string): boolean {
+  const cached = formats(locale);
+  cached.hours24 ??=
+    new Intl.DateTimeFormat(locale, { hour: "numeric" }).resolvedOptions().hourCycle === "h23";
+  return cached.hours24;
+}
 
 /** A time of the day, in minutes from midnight. With `short`, a whole hour. */
 export function formatClock(minute: number, locale: string, short = false): string {
   const long = uses24Hours(locale);
-  return new Intl.DateTimeFormat(locale, {
+  const cached = formats(locale);
+  const key = short && !long ? "hour" : "clock";
+  cached[key] ??= new Intl.DateTimeFormat(locale, {
     timeZone: "UTC",
     hour: long ? "2-digit" : "numeric",
-    ...((long || !short) && { minute: "2-digit" }),
-  }).format(minute * MINUTE);
+    ...(key === "clock" && { minute: "2-digit" }),
+  });
+  return cached[key].format(minute * MINUTE);
 }
 
 /** The words for the two halves of the day, such as "a. m." and "p. m.". */

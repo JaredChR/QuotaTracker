@@ -57,6 +57,21 @@ it("keeps the time when the day changes, and can be left empty", () => {
   expect(onChange).toHaveBeenLastCalledWith("");
 });
 
+it("keeps selected minutes visible when the clock moves below the month", () => {
+  render(<DatePicker label="Day" time value="2027-01-31T16:47" onChange={onChange} />);
+  open();
+  const selected = screen.getByRole("radio", { name: "47", checked: true });
+  const scroll = vi.fn();
+  selected.scrollIntoView = scroll;
+  fireEvent(window, new Event("resize"));
+  expect(scroll).toHaveBeenCalledOnce();
+  expect(focused()).toBe("Sunday, January 31, 2027");
+  toggle("closed");
+  fireEvent(window, new Event("resize"));
+  expect(scroll).toHaveBeenCalledOnce();
+  expect(onChange).not.toHaveBeenCalled();
+});
+
 it("takes typed digits for the hour and forgets them with Esc", async () => {
   await initI18n("en", true);
   render(<TimePicker label="From" value={22 * 60} onChange={onChange} />);
