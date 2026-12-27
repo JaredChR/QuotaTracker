@@ -20,10 +20,10 @@ Argos needs a page that shows what it does and where to download it. The owner c
 - `site/public/_headers` has the security headers, with a policy that only allows files of the site. `pnpm preview` sends
   the same ones. Netlify and Cloudflare Pages read that file. Vercel does not, so `site/vercel.json`
   repeats them and a test compares both. GitHub Pages has no equivalent, so there the headers would be lost.
-- `SITE_URL` at build time gives the public address. With it the pages get their canonical and language links. Without it
+- `SITE_URL` at build time gives the public address, or `VERCEL_PROJECT_PRODUCTION_URL` when it is missing. With it the pages get their canonical and language links. Without it
   they have none, because search engines only accept full addresses. The picture of a shared link needs it too. It is a
   photo of the top of the page, which `site/scripts/social.mjs` takes again after a change.
-- The download buttons go to the installer of one version, `VERSION` in `site/src/i18n/index.ts`.
+- The download buttons go to the installer of one version, the first of `RELEASES` in `site/src/i18n/index.ts`.
 - The replica is HTML with made-up data. It copies the tokens and texts of the app, so a change of the look of the app
   has to be repeated in `site/src/components/Demo.astro`. Its accounts are in `site/src/demo-accounts.ts`.
 - Every claim of the page comes from `README.md` or the user guides.
@@ -35,4 +35,6 @@ Argos needs a page that shows what it does and where to download it. The owner c
 - Three.js is about 146 KB compressed, far over the 30 KB of scripts that suit a page like this. The owner chose the 3D
   scene, so it loads when everything else is done, and never when the browser asks to save data. Without it the page
   needs about 2 KB of scripts.
-- The site is not published. Its address, hosting and workflow need the approval of the owner.
+- The site is at https://argos-quota.vercel.app since 2026-12-27, on the Hobby plan of Vercel, which is only for personal,
+  non-commercial use. The project `argos-app` builds `site/` and publishes every change that reaches `main`. A change of
+  address or hosting needs the approval of the owner.

@@ -3,6 +3,8 @@
 A local-first Windows app that shows how much quota is left in each of your AI subscriptions and when it
 resets.
 
+**[argos-quota.vercel.app](https://argos-quota.vercel.app)**: see what it does and try it with made-up data.
+
 - **Local.** No backend and no telemetry of its own.
 - **Honest.** Every number shows its source and age. Unknown is shown as unknown.
 - **Careful with credentials.** Official CLIs keep their own sessions; the app does not read their tokens.
