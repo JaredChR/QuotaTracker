@@ -1,7 +1,5 @@
 # <img src="apps/desktop/icon.svg" alt="" width="40" align="center"> Argos
 
-> Status: **early development, no usable release yet.**
-
 A local-first Windows app that shows how much quota is left in each of your AI subscriptions and when it
 resets.
 
@@ -24,9 +22,9 @@ Official CLIs talk to their own providers and may have their own telemetry.
 
 ## Install
 
-Download the installer from [Releases](https://github.com/JaredChR/QuotaTracker/releases) once the first version is
-published. It needs no administrator rights. Windows may warn about an unknown publisher, because the installer has no
-paid certificate yet; download it only from that page.
+Download the installer from [Releases](https://github.com/JaredChR/QuotaTracker/releases). It needs no
+administrator rights. Windows may warn about an unknown publisher, because the installer has no paid certificate yet;
+download it only from that page.
 
 ## Documentation
 

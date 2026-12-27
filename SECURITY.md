@@ -1,10 +1,10 @@
 # Security policy
 
-There is no supported release yet.
+Only the latest release is supported.
 
 ## Reporting
 
-Use GitHub private vulnerability reporting once the repository is public. Do not open public issues for
+Use GitHub private vulnerability reporting. Do not open public issues for
 vulnerabilities, and never include tokens, keys or full CLI output.
 
 ## Design summary

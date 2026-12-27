@@ -4,6 +4,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-26
+
 ### Added
 - Provider feasibility study, design documents and decision records.
 - Project skeleton: Rust workspace, Tauri shell with isolation and strict CSP, React frontend in English and
