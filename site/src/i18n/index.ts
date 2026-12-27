@@ -4,11 +4,17 @@ import { es } from "./es";
 export type Lang = "es" | "en";
 
 const REPO = "https://github.com/JaredChR/QuotaTracker";
-// Published asset verified 2026-12-27: https://github.com/JaredChR/QuotaTracker/releases/tag/v0.1.0
-export const VERSION = "0.1.0";
+/** Published versions, newest first. The buttons download the first one, so add it only after publishing. */
+export const RELEASES = [
+  { version: "0.1.1", date: "2026-12-27" },
+  { version: "0.1.0", date: "2026-12-26" },
+] as const;
+export const VERSION = RELEASES[0].version;
+export const notesOf = (version: string) => `${REPO}/releases/tag/v${version}`;
 export const LINKS = {
   repo: REPO,
-  release: `${REPO}/releases/tag/v${VERSION}`,
+  releases: `${REPO}/releases`,
+  issues: `${REPO}/issues`,
   download: `${REPO}/releases/download/v${VERSION}/Argos_${VERSION}_x64-setup.exe`,
   threats: `${REPO}/blob/main/docs/threat-model.md`,
 };
@@ -18,7 +24,7 @@ export interface Texts {
   title: string;
   description: string;
   skip: string;
-  nav: { label: string; demo: string; providers: string; privacy: string; other: string; otherLabel: string };
+  nav: { label: string; demo: string; providers: string; privacy: string; changes: string; other: string; otherLabel: string };
   download: string;
   hero: { try: string; preview: string; lines: string[]; body: string; terms: string };
   app: { title: string; body: string; note: string };
@@ -67,8 +73,27 @@ export interface Texts {
     body: string[];
     link: string;
   };
+  changes: {
+    title: string;
+    body: string;
+    columns: { version: string; better: string; fixed: string };
+    current: string;
+    /** With `{version}`. */
+    notes: string;
+    all: string;
+    /** What each version brings. The first one fixed nothing, so its list takes both columns. */
+    list: Record<(typeof RELEASES)[number]["version"], { better: string[]; fixed?: string[] }>;
+  };
+  /** `body` goes with `{version}`. */
   end: { title: string; body: string; warning: string; guide: [link: string, href: string] };
-  footer: { legal: string; license: string };
+  footer: {
+    label: string;
+    guide: [text: string, href: string];
+    releases: string;
+    issues: string;
+    legal: string;
+    license: string;
+  };
 }
 
 export type ResetName = "soon" | "today" | "days2" | "days3" | "days5" | "days9" | "days4";

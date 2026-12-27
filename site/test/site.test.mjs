@@ -8,16 +8,26 @@ const read = (name) => readFileSync(new URL(`../dist/${name}`, import.meta.url),
 const site = process.env.SITE_URL ? new URL(process.env.SITE_URL) : undefined;
 const base = site?.pathname.replace(/\/$/, "") ?? "";
 const release = "https://github.com/JaredChR/QuotaTracker/releases";
-// Verified on 2026-12-27 against https://github.com/JaredChR/QuotaTracker/releases/tag/v0.1.0
-const installer = `${release}/download/v0.1.0/Argos_0.1.0_x64-setup.exe`;
+// Verified on 2026-12-27 against https://github.com/JaredChR/QuotaTracker/releases/tag/v0.1.1
+const installer = `${release}/download/v0.1.1/Argos_0.1.1_x64-setup.exe`;
 
 for (const [lang, path] of [["es", "/"], ["en", "/en/"]]) {
   const html = read(`${path.slice(1)}index.html`);
   test(`${lang}: both download links use the verified installer and the release is accessible`, () => {
     assert.equal(html.split(`href="${installer}"`).length - 1, 2);
-    assert.ok(html.includes(`href="${release}/tag/v0.1.0"`));
+    assert.ok(html.includes(`href="${release}/tag/v0.1.1"`));
     assert.ok(html.includes('href="#demo"'));
     assert.ok(html.includes(`href="${base}${lang === "es" ? "/en/" : "/"}"`));
+  });
+  test(`${lang}: the versions are the ones of the changelog, and the first one is the download`, () => {
+    const listed = [...html.matchAll(/releases\/tag\/v([\d.]+)"[\s\S]*?<time datetime="([\d-]+)"/g)]
+      .map((m) => `${m[1]} ${m[2]}`);
+    const changelog = readFileSync(new URL("../../CHANGELOG.md", import.meta.url), "utf8");
+    const written = [...changelog.matchAll(/^## \[([\d.]+)\] - ([\d-]+)/gm)].map((m) => `${m[1]} ${m[2]}`);
+    // A new version is in the changelog before it is published and listed here.
+    assert.ok(written.includes(listed[0]));
+    assert.deepEqual(listed, written.slice(written.indexOf(listed[0])));
+    assert.ok(installer.includes(`/v${listed[0].split(" ")[0]}/`));
   });
   test(`${lang}: canonical and language links require a known site address`, () => {
     assert.ok(html.includes(`<html lang="${lang}"`));

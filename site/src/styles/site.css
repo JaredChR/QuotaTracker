@@ -260,7 +260,7 @@ main { overflow-x: clip; }
 
 /* The demo */
 .app { padding-block: clamp(38px, 4vw, 64px) var(--space); }
-.app::before, .end::before {
+.app::before, .changes::before, .end::before {
   content: "";
   position: absolute;
   z-index: -1;
@@ -353,6 +353,41 @@ main { overflow-x: clip; }
 .sight li { padding-block: 11px; border-top: 1px solid var(--line); line-height: 1.45; }
 .facts { margin-top: 44px; color: var(--soft); font-size: 16px; text-wrap: pretty; }
 .privacy > .note { margin-top: 26px; }
+.changes { padding-block: var(--space); }
+.changes-head { margin-bottom: 40px; }
+.changes-head .lead { margin-top: 12px; max-width: 58ch; font-size: 17px; }
+.versions { width: 100%; border-collapse: collapse; border-bottom: 1px solid var(--line); }
+.versions :is(th, td) { padding: 24px 40px 24px 0; text-align: left; vertical-align: top; font-weight: inherit; }
+.versions :is(th, td):last-child { padding-right: 0; }
+.versions thead th { padding-block: 0 14px; font-size: 14px; color: var(--soft); }
+.versions thead th:first-child { width: 22%; }
+.versions thead th:nth-child(2) { width: 39%; }
+.versions tbody tr { border-top: 1px solid var(--line); }
+.versions th a { font-size: 23px; font-weight: 550; line-height: 1.2; letter-spacing: -.025em; }
+.current {
+  margin-left: 10px;
+  padding: 3px 9px;
+  border-radius: 6px;
+  background: #c9f3df;
+  color: #065a41;
+  font-size: 13px;
+  font-weight: 480;
+  vertical-align: 3px;
+}
+.versions time { display: block; margin-top: 6px; font-size: 14px; color: var(--soft); }
+.versions ul { display: grid; gap: 10px; max-width: 68ch; }
+.versions li { position: relative; padding-left: 18px; font-size: 16px; line-height: 1.5; text-wrap: pretty; }
+.versions li::before {
+  content: "";
+  position: absolute;
+  top: .6em;
+  left: 0;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--iris);
+}
+.changes > .note { margin-top: 20px; }
 .end {
   display: grid;
   justify-items: center;
@@ -375,11 +410,15 @@ main { overflow-x: clip; }
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  gap: 8px 40px;
-  padding-block: 32px;
+  gap: 16px 40px;
+  padding-block: 36px;
   font-size: 14px;
   color: var(--soft);
 }
+.foot nav { display: flex; flex-wrap: wrap; gap: 8px 28px; }
+.foot nav a { color: var(--ink); text-decoration: none; }
+.foot nav a:hover { text-decoration: underline; }
+.foot p { max-width: 62ch; text-wrap: pretty; }
 
 /* The replica of the window, with the tokens of `apps/desktop/src/styles.css`. */
 .window {
@@ -872,6 +911,19 @@ main { overflow-x: clip; }
   .privacy-eye { display: none; }
   .privacy h2 { text-align: left; }
   .facts { grid-template-columns: 1fr; gap: 14px; margin-top: 28px; }
+  .changes-head { margin-bottom: 28px; }
+  .versions, .versions tbody, .versions tr, .versions tbody :is(th, td) { display: block; }
+  .versions thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .versions tbody tr { padding-block: 24px; }
+  .versions tbody :is(th, td) { padding: 0; }
+  .versions td { margin-top: 18px; }
+  .versions td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 6px;
+    font-size: 14px;
+    color: var(--soft);
+  }
 }
 @media (max-width: 490px) {
   .hero { padding-top: 28px; }
@@ -887,7 +939,7 @@ main { overflow-x: clip; }
   .button { width: 100%; }
   .github svg:last-child { display: none; }
   .tools { gap: 10px; }
-  .top nav { gap: 5vw; }
+  .top nav { gap: 3.4vw; font-size: 13px; }
 }
 @media (prefers-reduced-motion: no-preference) {
   #eye, .sculpture .still { transition: opacity .3s; }

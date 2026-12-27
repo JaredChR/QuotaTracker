@@ -1,6 +1,6 @@
 ---
 import { accountsOf, litParts, readoutOf } from "../demo-accounts";
-import { LINKS, TEXTS, VERSION, type Lang } from "../i18n";
+import { LINKS, RELEASES, TEXTS, VERSION, notesOf, type Lang } from "../i18n";
 import Base from "../layouts/Base.astro";
 import Demo from "./Demo.astro";
 import Orbit from "./Orbit.astro";
@@ -19,6 +19,7 @@ const [first] = accountsOf(t.demo);
 const readout = first && readoutOf(first, t.demo);
 const base = import.meta.env.BASE_URL.replace(/\/$/, "");
 const home = lang === "es" ? `${base}/` : `${base}/en/`;
+const date = new Intl.DateTimeFormat(lang, { dateStyle: "long", timeZone: "UTC" });
 const other = lang === "es" ? `${base}/en/` : `${base}/`;
 ---
 
@@ -29,6 +30,7 @@ const other = lang === "es" ? `${base}/en/` : `${base}/`;
       <a href="#demo">{t.nav.demo}</a>
       <a href="#providers">{t.nav.providers}</a>
       <a href="#privacy">{t.nav.privacy}</a>
+      <a href="#changes">{t.nav.changes}</a>
     </nav>
     <div class="tools">
       <a class="language" href={other} hreflang={lang === "es" ? "en" : "es"} lang={lang === "es" ? "en" : "es"} aria-label={`${t.nav.other}, ${t.nav.otherLabel}`}>
@@ -154,9 +156,51 @@ const other = lang === "es" ? `${base}/en/` : `${base}/`;
       <p class="note"><a href={LINKS.threats}>{t.privacy.link}</a></p>
     </section>
 
+    <section class="changes wrap" id="changes">
+      <div class="changes-head">
+        <h2 id="changes-title">{t.changes.title}</h2>
+        <p class="lead">{t.changes.body}</p>
+      </div>
+      {/* The roles stay when a narrow screen shows each version as a block. */}
+      <table class="versions" role="table" aria-labelledby="changes-title">
+        <thead role="rowgroup">
+          <tr role="row">
+            <th role="columnheader" scope="col">{t.changes.columns.version}</th>
+            <th role="columnheader" scope="col">{t.changes.columns.better}</th>
+            <th role="columnheader" scope="col">{t.changes.columns.fixed}</th>
+          </tr>
+        </thead>
+        <tbody role="rowgroup">
+          {
+            RELEASES.map(({ version, date: day }, i) => {
+              const { better, fixed } = t.changes.list[version];
+              return (
+                <tr role="row">
+                  <th role="rowheader" scope="row">
+                    <a href={notesOf(version)} aria-label={t.changes.notes.replace("{version}", version)}>{version}</a>
+                    {i === 0 && <span class="current">{t.changes.current}</span>}
+                    <time datetime={day}>{date.format(new Date(day))}</time>
+                  </th>
+                  <td role="cell" colspan={fixed ? undefined : 2} data-label={fixed && t.changes.columns.better}>
+                    <ul>{better.map((text) => <li>{text}</li>)}</ul>
+                  </td>
+                  {fixed && (
+                    <td role="cell" data-label={t.changes.columns.fixed}>
+                      <ul>{fixed.map((text) => <li>{text}</li>)}</ul>
+                    </td>
+                  )}
+                </tr>
+              );
+            })
+          }
+        </tbody>
+      </table>
+      <p class="note"><a href={LINKS.releases}>{t.changes.all}</a></p>
+    </section>
+
     <section class="end wrap">
       <h2>{t.end.title}</h2>
-      <p class="lead"><a href={LINKS.release}>Argos {VERSION} · Windows x64</a>. {t.end.body}</p>
+      <p class="lead">{t.end.body.replace("{version}", VERSION)}</p>
       <div class="actions">
         <Download lang={lang} />
         <a class="button secondary" href={LINKS.repo}>
@@ -172,8 +216,13 @@ const other = lang === "es" ? `${base}/en/` : `${base}/`;
   </main>
 
   <footer class="foot wrap">
+    <nav aria-label={t.footer.label}>
+      <a href={t.footer.guide[1]}>{t.footer.guide[0]}</a>
+      <a href={LINKS.releases}>{t.footer.releases}</a>
+      <a href={LINKS.issues}>{t.footer.issues}</a>
+      <a href={LINKS.repo}>{t.footer.license}</a>
+    </nav>
     <p>{t.footer.legal}</p>
-    <p><a href={LINKS.repo}>{t.footer.license}</a></p>
   </footer>
 </Base>
 
