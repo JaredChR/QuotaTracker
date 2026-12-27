@@ -11,6 +11,7 @@ export const en: Texts = {
     label: "Main",
     providers: "Providers",
     privacy: "Privacy",
+    changes: "What’s new",
     other: "ES",
     otherLabel: "Leer esta página en español",
   },
@@ -24,7 +25,7 @@ export const en: Texts = {
   },
   app: {
     title: "Try it right here",
-    body: "The list shows the limit that stops each account first. Choose one to see the rest.",
+    body: "Each account shows the limit with the least left. Choose one to see the rest.",
     note: "The data is made up and the syncing is simulated.",
   },
   demo: {
@@ -101,17 +102,50 @@ export const en: Texts = {
     ],
     link: "Read the threat model",
   },
+  changes: {
+    title: "What’s new",
+    body: "The highlights of each version. If you already use Argos, update it from Settings and keep your accounts.",
+    columns: { version: "Version", better: "Improvements", fixed: "Fixes" },
+    current: "Current",
+    notes: "Release notes for version {version}",
+    all: "See every version on GitHub",
+    list: {
+      "0.1.1": {
+        better: [
+          "Selecting a Windows notification about an account opens that account.",
+          "When the internet comes back, Argos notices within 15 minutes.",
+          "The estimate waits until it has enough recent data.",
+        ],
+        fixed: [
+          "A new version is still offered after a restart.",
+          "History correctly counts each day’s highest use and the times a limit runs out.",
+          "The windows fit small screens and high scaling.",
+        ],
+      },
+      "0.1.0": {
+        better: [
+          "First version, with Claude, Codex, GitHub Copilot, Antigravity, OpenCode Go and accounts you fill in yourself.",
+          "A tray panel, notifications with quiet hours, and history with your peak hours.",
+          "Signed updates that only install when you ask.",
+        ],
+      },
+    },
+  },
   end: {
     title: "Argos for Windows",
-    body: "The installer downloads from GitHub and doesn’t need administrator rights.",
+    body: "Version {version} for 64-bit Windows (x64). It downloads from GitHub and doesn’t need administrator rights.",
     warning:
-      "The installer has no publisher signature, so Windows may show an unknown publisher warning.",
+      "Windows may warn you about an unknown publisher, because the installer has no paid certificate.",
     guide: [
       "How to check the installer",
       "https://github.com/JaredChR/QuotaTracker/blob/main/docs/user-guide.md#install",
     ],
   },
   footer: {
+    label: "Links",
+    guide: ["User guide", "https://github.com/JaredChR/QuotaTracker/blob/main/docs/user-guide.md"],
+    releases: "Versions",
+    issues: "Report a problem",
     legal: "Argos is not affiliated with or endorsed by any of the providers. Trademarks belong to their owners.",
     license: "MIT or Apache 2.0 license",
   },

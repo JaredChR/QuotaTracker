@@ -11,20 +11,21 @@ export const es: Texts = {
     label: "Principal",
     providers: "Proveedores",
     privacy: "Privacidad",
+    changes: "Novedades",
     other: "EN",
     otherLabel: "Read this page in English",
   },
   download: "Descargar para Windows",
   hero: {
     lines: ["Tus cuotas de IA,", "de un vistazo."],
-    body: "Argos reúne en una ventana lo que te queda en Claude, Codex, Copilot y otras suscripciones, y cuándo se restablece cada límite.",
+    body: "Argos reúne en una ventana cuánto te queda en Claude, Codex, Copilot y otras suscripciones, y cuándo se restablece cada límite.",
     try: "Probar la demo",
     terms: "Gratis, de código abierto y sin telemetría propia.",
     preview: "Ver la cuenta de ejemplo de",
   },
   app: {
     title: "Pruébalo aquí mismo",
-    body: "La lista muestra el límite que frena antes a cada cuenta. Elige una para ver los demás.",
+    body: "Cada cuenta muestra el límite al que le queda menos. Elige una para ver los demás.",
     note: "Los datos son de ejemplo y la sincronización es simulada.",
   },
   demo: {
@@ -105,17 +106,50 @@ export const es: Texts = {
     ],
     link: "Leer el modelo de amenazas (en inglés)",
   },
+  changes: {
+    title: "Novedades",
+    body: "Lo más importante de cada versión. Si ya usas Argos, actualízalo desde Ajustes y conservarás tus cuentas.",
+    columns: { version: "Versión", better: "Mejoras", fixed: "Correcciones" },
+    current: "Actual",
+    notes: "Notas de la versión {version}",
+    all: "Ver todas las versiones en GitHub",
+    list: {
+      "0.1.1": {
+        better: [
+          "Al pulsar una notificación de Windows sobre una cuenta, se abre esa cuenta.",
+          "Cuando vuelve internet, Argos lo nota en 15 minutos como máximo.",
+          "La estimación espera a tener datos suficientes y recientes.",
+        ],
+        fixed: [
+          "Una versión nueva se sigue ofreciendo después de reiniciar.",
+          "El historial cuenta bien el uso más alto del día y las veces que se agota un límite.",
+          "Las ventanas caben en pantallas pequeñas y con mucho escalado.",
+        ],
+      },
+      "0.1.0": {
+        better: [
+          "Primera versión, con Claude, Codex, GitHub Copilot, Antigravity, OpenCode Go y cuentas que rellenas a mano.",
+          "Panel en la bandeja, notificaciones con horario de silencio e historial con tus horas pico.",
+          "Actualizaciones firmadas, que solo se instalan cuando tú lo pides.",
+        ],
+      },
+    },
+  },
   end: {
     title: "Argos para Windows",
-    body: "El instalador se descarga desde GitHub y no necesita permisos de administrador.",
+    body: "Versión {version} para Windows de 64 bits (x64). Se descarga desde GitHub y no necesita permisos de administrador.",
     warning:
-      "El instalador no tiene firma de editor. Windows puede mostrarte un aviso de editor desconocido.",
+      "Windows puede avisarte de un editor desconocido, porque el instalador no tiene un certificado de pago.",
     guide: [
       "Cómo comprobar el instalador",
       "https://github.com/JaredChR/QuotaTracker/blob/main/docs/guia-de-uso.md#instalar",
     ],
   },
   footer: {
+    label: "Enlaces",
+    guide: ["Guía de uso", "https://github.com/JaredChR/QuotaTracker/blob/main/docs/guia-de-uso.md"],
+    releases: "Versiones",
+    issues: "Informar de un problema",
     legal: "Argos no está afiliado a ninguno de los proveedores ni cuenta con su respaldo. Las marcas son de sus dueños.",
     license: "Licencia MIT o Apache 2.0",
   },
