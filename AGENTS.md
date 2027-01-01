@@ -85,7 +85,7 @@ the code. If the file does not exist, create a short one with verified facts onl
 
 1. Update `docs/ESTADO.md`, one page at most: architecture, version, risks, pending work
    and last reviewed commit. Record the `main` commit the change started from and the
-   PR number, because the branch hash may disappear when merging.
+   PR number if there is one, because the branch hash may disappear when merging.
 2. If there was an important decision, write an ADR in `docs/adr/` with the reason and what
    was discarded.
 3. Explain in the PR, or in the commit if there is no PR, the cause, the solution and
