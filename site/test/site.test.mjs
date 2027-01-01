@@ -8,14 +8,18 @@ const read = (name) => readFileSync(new URL(`../dist/${name}`, import.meta.url),
 const site = process.env.SITE_URL ? new URL(process.env.SITE_URL) : undefined;
 const base = site?.pathname.replace(/\/$/, "") ?? "";
 const release = "https://github.com/JaredChR/QuotaTracker/releases";
-// Verified on 2026-12-27 against https://github.com/JaredChR/QuotaTracker/releases/tag/v0.1.1
-const installer = `${release}/download/v0.1.1/Argos_0.1.1_x64-setup.exe`;
+// Verified on 2027-01-01 against https://github.com/JaredChR/QuotaTracker/releases/tag/v0.1.2
+const versions = ["0.1.2", "0.1.1", "0.1.0"];
+const [current] = versions;
+const installer = `${release}/download/v${current}/Argos_${current}_x64-setup.exe`;
 
 for (const [lang, path] of [["es", "/"], ["en", "/en/"]]) {
   const html = read(`${path.slice(1)}index.html`);
-  test(`${lang}: both download links use the verified installer and the release is accessible`, () => {
+  test(`${lang}: both download links use the current installer and every release tag is linked`, () => {
     assert.equal(html.split(`href="${installer}"`).length - 1, 2);
-    assert.ok(html.includes(`href="${release}/tag/v0.1.1"`));
+    for (const version of versions) {
+      assert.ok(html.includes(`href="${release}/tag/v${version}"`), version);
+    }
     assert.ok(html.includes('href="#demo"'));
     assert.ok(html.includes(`href="${base}${lang === "es" ? "/en/" : "/"}"`));
   });

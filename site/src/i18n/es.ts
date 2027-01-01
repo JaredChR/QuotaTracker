@@ -114,6 +114,14 @@ export const es: Texts = {
     notes: "Notas de la versión {version}",
     all: "Ver todas las versiones en GitHub",
     list: {
+      "0.1.2": {
+        better: [
+          "Argos te avisa en cuanto detecta que la cuota ha cruzado el umbral que elegiste.",
+        ],
+        fixed: [
+          "Se corrigió una demora al sincronizar varias cuentas de Codex o Copilot.",
+        ],
+      },
       "0.1.1": {
         better: [
           "Al pulsar una notificación de Windows sobre una cuenta, se abre esa cuenta.",
