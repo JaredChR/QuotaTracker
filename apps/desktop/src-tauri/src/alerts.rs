@@ -23,8 +23,6 @@ use crate::{
 };
 
 const SETTING: &str = "alerts";
-/// Several accounts usually sync together, so their news goes in one notification.
-const GATHER: Duration = Duration::from_secs(20);
 /// A reset is only the passing of time.
 const TICK: Duration = Duration::from_secs(60);
 /// Longer than the longest limit.
@@ -187,20 +185,17 @@ fn limit<'a>(alert: &Alert, all: &'a Measurements) -> Option<&'a QuotaMeasuremen
 
 /// Looks for news after each change and once a minute.
 pub(crate) async fn watch(app: AppHandle, database: Database, mut changes: Receiver<u64>) {
-    loop {
-        tokio::select! {
-            result = changes.changed() => {
-                if result.is_err() {
-                    return;
-                }
-                tokio::time::sleep(GATHER).await;
-                // The next read already includes every change during the gathering interval.
-                changes.borrow_and_update();
-            }
-            () = tokio::time::sleep(TICK) => {}
-        }
+    while next_check(&mut changes).await {
         // Nobody can do anything about a failure here. It is tried again in a minute.
         let _ = tell(&app, &database).await;
+    }
+}
+
+/// Waits until it is time to look again. `false` means there will be no more changes.
+async fn next_check(changes: &mut Receiver<u64>) -> bool {
+    tokio::select! {
+        result = changes.changed() => result.is_ok(),
+        () = tokio::time::sleep(TICK) => true,
     }
 }
 
@@ -383,7 +378,10 @@ fn show(app: &AppHandle, title: &str, body: &str, account: Option<AccountId>) {
 #[cfg(test)]
 mod tests {
     use app_core::{ManualEntry, ManualWindow, SyncErrorKind, manual_measurements};
-    use core_domain::{AccountId, Alias, ProviderId};
+    use core_domain::{
+        AccountId, Alias, Amount, Amounts, Known, ProviderId, QuotaWindow, Reading, Reset,
+        ResetPrecision, Scope, SourceClass, Unit, Validity, WindowKey, WindowKind,
+    };
 
     use super::*;
     use crate::preferences::Locale;
@@ -407,6 +405,79 @@ mod tests {
             paused: false,
             created_at: NOW,
         }
+    }
+
+    fn measurement_with_left(account_id: AccountId, percent_left: u8) -> QuotaMeasurement {
+        let used = Amount::from_f64(f64::from(100 - percent_left)).unwrap();
+        let reading = Reading::new(
+            Unit::Percent,
+            Amounts {
+                used: Some(used),
+                ..Amounts::default()
+            },
+        )
+        .unwrap();
+        let window = QuotaWindow {
+            key: WindowKey::new("gemini-web/300").unwrap(),
+            kind: WindowKind::Rolling { minutes: 300 },
+            scope: Scope::Product,
+            unit: Unit::Percent,
+            pool: None,
+        };
+        QuotaMeasurement::new(
+            account_id,
+            window,
+            Known::Known(reading),
+            Known::Known(Reset {
+                at: NOW + time::Duration::hours(4),
+                precision: ResetPrecision::Exact,
+            }),
+            SourceClass::Official,
+            Validity::new(NOW, NOW + time::Duration::minutes(45)).unwrap(),
+        )
+        .unwrap()
+    }
+
+    #[tokio::test]
+    async fn a_drop_from_55_to_35_percent_left_is_told_once_immediately() {
+        let dir = tempfile::tempdir().unwrap();
+        let db = database(&dir).await;
+        let own = account();
+        db.add_account(&own).await.unwrap();
+        let rules = AlertSettings::default().rules();
+        let (signal, mut changes) = tokio::sync::watch::channel(0_u64);
+        let mut told = Vec::new();
+        for (seq, left) in [55_u8, 35, 35].into_iter().enumerate() {
+            db.record_success(own.id, &[measurement_with_left(own.id, left)], NOW, None)
+                .await
+                .unwrap();
+            signal.send_replace(u64::try_from(seq).unwrap() + 1);
+            tokio::select! {
+                biased;
+                ready = next_check(&mut changes) => assert!(ready),
+                () = std::future::ready(()) => {
+                    panic!("next_check waited instead of reacting to an available change")
+                }
+            }
+            let kinds: Vec<_> = find_new(&db, &rules, NOW)
+                .await
+                .unwrap()
+                .alerts
+                .into_iter()
+                .map(|alert| alert.kind)
+                .collect();
+            told.push(kinds);
+        }
+        assert_eq!(
+            told,
+            [
+                Vec::<AlertKind>::new(),
+                vec![AlertKind::Used(50)],
+                Vec::new()
+            ]
+        );
+        assert_eq!(db.alerts_since(NOW).await.unwrap().len(), 1);
+        db.close().await;
     }
 
     #[tokio::test]

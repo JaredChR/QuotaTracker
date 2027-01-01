@@ -19,3 +19,9 @@ not at night. Tauri 2 has a notification plugin, but its desktop part cannot rea
 **Consequences.** Windows shows notifications only for programs that it knows, through the shortcut that the installer
 creates. A copy that was not installed shows its alerts only in its own windows; it does not borrow the name of
 another program. Clicks work while the app is running.
+
+**Update (2027-01-01, [#16](https://github.com/JaredChR/QuotaTracker/issues/16)).** The 20-second wait
+delayed alerts even after a fresh reading had been stored. Check immediately on a sync change and group
+only the alerts found in that check. Accounts that finish separately can now produce separate notifications.
+Keep the idle timer for resets, quiet hours and per-cycle deduplication. A jump from 55% to 35% remaining
+is reported at the 35% reading; the time of the crossing between observations is unknown.

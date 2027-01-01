@@ -2,8 +2,8 @@
 #![allow(clippy::print_stdout, clippy::unwrap_used)]
 
 use std::{
-    env,
-    io::{self, BufRead, Write},
+    env, fs,
+    io::{self, BufRead, Read, Write},
     process::{Command, Stdio, exit},
     thread::sleep,
     time::Duration,
@@ -84,6 +84,21 @@ fn main() {
             for line in io::stdin().lock().lines() {
                 println!("echo {}", line.unwrap());
             }
+        }
+        "final-burst" => {
+            println!("ready");
+            io::stdout().flush().unwrap();
+            // Wait for EOF like a CLI that answers with a last message on shutdown.
+            io::stdin().lock().read_to_end(&mut Vec::new()).unwrap();
+            let mut out = io::stdout().lock();
+            let block = [b'x'; 8192];
+            for _ in 0..32 {
+                out.write_all(&block).unwrap();
+            }
+            out.flush().unwrap();
+            drop(out);
+            // Only a CLI that drained its final write gets here.
+            fs::write("finished.marker", "done").unwrap();
         }
         _ => exit(64),
     }
