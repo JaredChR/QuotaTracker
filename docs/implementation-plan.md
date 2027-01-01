@@ -106,3 +106,15 @@ History and Analytics, Smart Account Advisor, reset calendar, subscription costs
 - **Risks:** hiding a warning while removing text. Stale, incomplete, paused, failed and unknown always stay in sight.
 - **Accept:** two pages; one click to the analysis of an account; one percentage for each account in the list; nothing
   recommends; axe finds nothing at 1000 x 720 and at 420 x 480; no data is lost.
+
+## 13. Phone access (0.2.0, local evaluation)
+
+- Goal: read current PC quotas on Android and iPhone without a store account, manual transfers or a
+  central Argos service. The owner chose Tailscale Serve on 2027-01-01 (ADR-0022).
+- Scope: opt-in Windows listener, one approved browser, private read-only projection, installable
+  English/Spanish page. Keep provider schedules unchanged. No background alerts or offline history.
+- Accept: a new PC reading appears on the next visible refresh; failed, paused, stale and unknown
+  values remain distinguishable. Revocation prevents further reads. No account aliases or credentials.
+- Release gate: test installation, pairing, resume, expiry, stop and reconnection on both physical
+  platforms with synthetic accounts over Wi-Fi and mobile data. Check resource budgets and review
+  the network setup with the owner before release.

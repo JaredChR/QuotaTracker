@@ -4,6 +4,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+### Added
+- Optional read-only phone view over Tailscale Serve. Approve one browser in desktop Settings.
+
 ## [0.1.2] - 2027-01-01
 
 ### Fixed

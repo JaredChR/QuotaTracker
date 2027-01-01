@@ -9,7 +9,8 @@ aliases · A4 updater signing key · A5 integrity of the displayed numbers · A6
 ## Trust boundaries
 
 B1 webview ↔ Rust · B2 app ↔ network · B3 app ↔ child CLIs · B4 app ↔ file system and OS store ·
-B5 app ↔ settings of Claude Code, only to undo an old change · B6 build and release pipeline.
+B5 app ↔ settings of Claude Code, only to undo an old change · B6 build and release pipeline ·
+B7 approved phone browser ↔ Tailscale Serve ↔ loopback listener (ADR-0022).
 
 ## Threats
 
@@ -36,6 +37,9 @@ B5 app ↔ settings of Claude Code, only to undo an old change · B6 build and r
 | T21 | T | The uninstaller leaves the app in the settings of Claude Code, or credentials behind | B4 B5 | The uninstaller runs `--uninstall`, and `--delete-data` when the user deletes the data. If the database cannot be read, every credential of the app is deleted | Trial installation, test with damaged data |
 | T22 | I T | An exported file shows who the user is, or runs a formula in a spreadsheet | B1 | No account names; CSV texts are escaped; an existing file is never replaced | Export tests |
 | T20 | D | Excessive requests cause account limits | B2 B3 | Minimum interval, backoff, circuit breaker | Scheduler tests with a fake clock |
+| T23 | S I | Unapproved browser reads private quotas | B7 | Explicit desktop approval and a short-lived HttpOnly cookie bound to the Serve host and login | Session tests |
+| T24 | I | Phone receives identifiers, keys or history | B7 | Dedicated projection, public provider labels and numeric account ordinals, no-store responses | Projection tests |
+| T25 | D | Repeated phone refreshes consume quota | B7 | Only read existing local measurements; no provider or scheduler commands | Route review |
 
 ## Webview policy
 

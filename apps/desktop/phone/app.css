@@ -1,0 +1,271 @@
+/* The tokens of the desktop app (src/styles.css), so both look like one product. */
+:root {
+  color-scheme: light dark;
+  --bg: #fcfcfd;
+  --card: #f4f4f6;
+  --line: #e0e0e5;
+  --line-strong: #74767f;
+  --text: #1b1c1f;
+  --muted: #5a5c65;
+  --accent: #26272c;
+  --on-accent: #ffffff;
+  --ok: #4d4f59;
+  --warn: #7a4f00;
+  --critical: #a03410;
+  --exhausted: #ab1f38;
+  --iris: #13795a;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #212226;
+    --card: #292a30;
+    --line: #3a3b42;
+    --line-strong: #858791;
+    --text: #ececee;
+    --muted: #a5a7b0;
+    --accent: #ececee;
+    --on-accent: #1a1b1e;
+    --ok: #c9cbd3;
+    --warn: #e9b04c;
+    --critical: #ff9a6c;
+    --exhausted: #ff8585;
+    --iris: #5ee0a8;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  max-width: 34rem;
+  margin: 0 auto;
+  padding: max(12px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right))
+    calc(32px + env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
+  background: var(--bg);
+  color: var(--text);
+  font:
+    1rem/1.5 system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+}
+header img {
+  border-radius: 10px;
+}
+h1 {
+  margin: 0 auto 0 0;
+  font-size: 1.375rem;
+  letter-spacing: -0.01em;
+}
+h2 {
+  margin: 0;
+  font-size: 1.0625rem;
+  line-height: 1.35;
+}
+h3 {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+p {
+  margin: 0;
+}
+[hidden] {
+  display: none !important;
+}
+
+button {
+  min-height: 48px;
+  padding: 10px 18px;
+  border: 1px solid var(--accent);
+  border-radius: 12px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+button.secondary {
+  min-height: 44px;
+  padding: 8px 14px;
+  border-color: var(--line-strong);
+  background: transparent;
+  color: var(--text);
+}
+button:disabled {
+  opacity: 0.55;
+}
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+h2:focus {
+  outline: none;
+}
+
+#status {
+  min-height: 1.5rem;
+  margin: 8px 0 12px;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.screen {
+  display: grid;
+  gap: 16px;
+}
+.screen > button {
+  width: 100%;
+}
+.muted {
+  color: var(--muted);
+}
+.notice {
+  padding: 12px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+}
+
+.install {
+  padding: 16px;
+  border-radius: 16px;
+  background: var(--card);
+}
+.install h3 {
+  margin-top: 14px;
+}
+.install ol {
+  margin: 4px 0 0;
+  padding-left: 1.3rem;
+}
+.install p {
+  margin-top: 6px;
+}
+
+.code {
+  padding: 20px 12px;
+  border: 2px dashed var(--iris);
+  border-radius: 16px;
+  font:
+    700 clamp(1.5rem, 9vw, 2.5rem) / 1.2 ui-monospace,
+    "Cascadia Mono",
+    Menlo,
+    Consolas,
+    monospace;
+  letter-spacing: 0.08em;
+  text-align: center;
+  user-select: all;
+}
+
+.account {
+  padding: 16px 16px 4px;
+  border-radius: 16px;
+  background: var(--card);
+}
+.account > .flag {
+  margin-top: 4px;
+  color: var(--warn);
+  font-size: 0.875rem;
+}
+.account ul {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.limit {
+  padding: 12px 0;
+}
+.limit + .limit {
+  border-top: 1px solid var(--line);
+}
+.headline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 12px;
+}
+.amount {
+  font-size: 1.5rem;
+  font-weight: 650;
+  line-height: 1.2;
+}
+.bar {
+  display: block;
+  width: 100%;
+  height: 8px;
+  margin: 8px 0;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--line);
+}
+.bar rect {
+  fill: var(--ok);
+}
+.warn .amount,
+.warn .state {
+  color: var(--warn);
+}
+.warn .bar rect {
+  fill: var(--warn);
+}
+.critical .amount,
+.critical .state {
+  color: var(--critical);
+}
+.critical .bar rect {
+  fill: var(--critical);
+}
+.exhausted .amount,
+.exhausted .state {
+  color: var(--exhausted);
+}
+.unknown .amount {
+  color: var(--muted);
+  font-size: 1.125rem;
+}
+/* An unknown limit is hatched, never empty or full. */
+.unknown .bar {
+  background: repeating-linear-gradient(135deg, transparent 0 4px, var(--line-strong) 4px 6px);
+}
+/* An old reading is still shown, but it does not look current. */
+.stale .bar {
+  opacity: 0.5;
+}
+.meta {
+  margin: 0;
+  padding: 0;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+.meta li.alert {
+  color: var(--warn);
+  font-weight: 600;
+}
+
+@media (forced-colors: active) {
+  .bar {
+    border: 1px solid CanvasText;
+  }
+  .bar rect {
+    fill: CanvasText;
+  }
+}

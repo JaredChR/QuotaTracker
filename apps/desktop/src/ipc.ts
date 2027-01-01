@@ -18,6 +18,9 @@ import type { SyncResult } from "./generated/SyncResult";
 import type { ToolView } from "./generated/ToolView";
 import type { UpdateView } from "./generated/UpdateView";
 
+/** What the phone companion is doing. Off until the user turns it on. */
+export type PhoneStatus = { enabled: boolean; pending: string | null; connected: boolean };
+
 export const getAppInfo = () => invoke<AppInfo>("app_info");
 export const getPreferences = () => invoke<Appearance>("get_preferences");
 export const setPreferences = (preferences: Preferences) =>
@@ -91,6 +94,14 @@ export const setAlertSettings = (settings: AlertSettings) =>
 export const readAlerts = (id: string | null) => invoke<undefined>("read_alerts", { id });
 /** Hides the alerts of the overview. */
 export const dismissAlerts = () => invoke<undefined>("dismiss_alerts");
+
+/** The phone companion. `pending` is the 8-digit comparison code of a request, if any. */
+export const phoneStatus = () => invoke<PhoneStatus>("phone_status");
+export const startPhone = () => invoke<PhoneStatus>("start_phone");
+/** Turns it off and revokes the phone session. */
+export const stopPhone = () => invoke<PhoneStatus>("stop_phone");
+export const decidePhone = (code: string, approve: boolean) =>
+  invoke<PhoneStatus>("decide_phone", { code, approve });
 
 /** Every limit with a summary of its last 30 days. */
 export const listLimits = (account: string) => invoke<LimitView[]>("list_limits", { account });

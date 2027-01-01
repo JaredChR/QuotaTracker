@@ -132,6 +132,32 @@ const answers: Record<string, unknown> = {
   get_tool: { path: "C:/tools/official.exe", before: null },
 };
 
+type DevPhone = { enabled: boolean; pending: string | null; connected: boolean };
+let phone: DevPhone = {
+  enabled: query.has("phone") || query.has("pending") || query.has("connected"),
+  pending: query.has("pending") ? "48291357" : null,
+  connected: query.has("connected"),
+};
+const phoneCommand = (command: string, args: unknown): DevPhone | undefined => {
+  if (command === "phone_status") return phone;
+  if (command === "start_phone") {
+    phone = { enabled: true, pending: null, connected: false };
+    return phone;
+  }
+  if (command === "stop_phone") {
+    phone = { enabled: false, pending: null, connected: false };
+    return phone;
+  }
+  if (command === "decide_phone" && typeof args === "object" && args !== null) {
+    const { code, approve } = args as Record<string, unknown>;
+    if (typeof code === "string" && code === phone.pending && typeof approve === "boolean") {
+      phone = { enabled: true, pending: null, connected: approve };
+    }
+    return phone;
+  }
+  return undefined;
+};
+
 mockWindows("main");
 // Each account takes a different time, as the real ones do.
 const syncAccount = (account: string) =>
@@ -142,10 +168,13 @@ const syncAccount = (account: string) =>
     setTimeout(end, 600 + 700 * accounts.findIndex((a) => a.id === account));
   });
 mockIPC(
-  (command, args) =>
-    command === "sync_account" && args !== undefined && "id" in args
+  (command, args) => {
+    const phoneAnswer = phoneCommand(command, args);
+    if (phoneAnswer !== undefined) return phoneAnswer;
+    return command === "sync_account" && args !== undefined && "id" in args
       ? syncAccount(String(args.id))
-      : (answers[command] ?? null),
+      : (answers[command] ?? null);
+  },
   { shouldMockEvents: true },
 );
 await initI18n(

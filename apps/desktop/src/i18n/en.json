@@ -17,7 +17,7 @@
   },
   "empty": {
     "title": "See how much you have left",
-    "body": "Add your first account to get started. Everything stays on this PC."
+    "body": "Add your first account to get started. Your history and keys stay on this PC."
   },
   "quota": {
     "left": "{{percent}}% left",
@@ -74,6 +74,27 @@
     "autostartHelp": "It opens in the tray, without showing the window.",
     "hours24": "24-hour clock",
     "hours24Help": "You'll see 15:30 instead of 3:30 PM."
+  },
+  "phone": {
+    "title": "Phone",
+    "enable": "Share with my phone",
+    "enableHelp": "Off until you turn it on. Turning it off closes the phone session and revokes its access. Sessions also end after 24 hours or when you quit Argos.",
+    "readOnly": "The phone can only read your limits. It doesn't show account names, it only works while this PC is on, and it doesn't force a sync.",
+    "how": "How to connect it",
+    "install": "Install Tailscale on this PC and on the phone, and sign in with the same account.",
+    "run": "In PowerShell, run this command and leave the window open. Press Ctrl+C to stop it. Don't use Funnel.",
+    "publicWarning": "Before you run it: HTTPS publishes this PC's name and your network's name in public certificates, so use neutral names. Reserve this PC's HTTPS name only for Argos, because cookies are shared between ports, and stop Serve before you leave.",
+    "command": "tailscale serve --https=8444 http://127.0.0.1:47821",
+    "url": "On the phone, open the HTTPS URL that the command prints, add it to the home screen before linking, and link from there.",
+    "waiting": "Waiting for the phone to ask to link.",
+    "pendingAsk": "Does the phone show this 8-digit code?",
+    "pendingHelp": "Approve only if the code matches and you asked to link the phone. The request expires in 2 minutes, and only one request can be pending.",
+    "approve": "Approve",
+    "reject": "Reject",
+    "connected": "The phone has permission to read your limits.",
+    "unknown": "The phone status is unknown.",
+    "retry": "Try again",
+    "failed": "Couldn't change the phone connection."
   },
   "updates": {
     "title": "Updates",

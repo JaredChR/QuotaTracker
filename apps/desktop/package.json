@@ -11,7 +11,7 @@
     "lint": "eslint . --max-warnings 0",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test": "vitest run",
+    "test": "node --test phone/test/logic.mjs && vitest run",
     "tauri": "tauri"
   },
   "dependencies": {

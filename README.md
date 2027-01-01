@@ -5,7 +5,7 @@ resets.
 
 **[argos-quota.vercel.app](https://argos-quota.vercel.app)**: see what it does and try it with made-up data.
 
-- **Local.** No backend and no telemetry of its own.
+- **Local.** No central Argos server or telemetry. Optional phone access runs on your PC.
 - **Honest.** Every number shows its source and age. Unknown is shown as unknown.
 - **Careful with credentials.** Official CLIs keep their own sessions; the app does not read their tokens.
 
@@ -23,6 +23,9 @@ resets.
 Official CLIs talk to their own providers and may have their own telemetry.
 
 ## Install
+
+In development for 0.2.0: [read your quotas on a phone](docs/user-guide.md#phone-access-unreleased)
+through your own private Tailscale network. The Windows app must stay running.
 
 Download the installer from [Releases](https://github.com/JaredChR/QuotaTracker/releases). It needs no
 administrator rights. Windows may warn about an unknown publisher, because the installer has no paid certificate yet;

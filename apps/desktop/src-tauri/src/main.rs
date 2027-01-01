@@ -6,6 +6,8 @@ mod alerts;
 mod insights;
 mod ipc;
 mod overview;
+mod phone;
+mod phone_snapshot;
 mod preferences;
 mod shell;
 mod state;
@@ -52,6 +54,7 @@ fn main() -> tauri::Result<()> {
         .manage(shell::PopoverState::default())
         .manage(shell::Asked::default())
         .manage(updates::Updates::default())
+        .manage(phone::Phone::default())
         .invoke_handler(tauri::generate_handler![
             ipc::app_info,
             ipc::get_preferences,
@@ -89,7 +92,11 @@ fn main() -> tauri::Result<()> {
             updates::get_updates,
             updates::set_automatic_updates,
             updates::check_updates,
-            updates::install_update
+            updates::install_update,
+            phone::phone_status,
+            phone::start_phone,
+            phone::stop_phone,
+            phone::decide_phone
         ])
         .setup(|app| Ok(start(app)?))
         .build(context)?;
@@ -99,6 +106,7 @@ fn main() -> tauri::Result<()> {
             code: None, api, ..
         } => api.prevent_exit(),
         RunEvent::Exit => {
+            app.state::<phone::Phone>().stop();
             for task in &app.state::<Background>().0 {
                 task.abort();
             }
