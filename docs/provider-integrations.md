@@ -123,11 +123,16 @@ limit keeps the name of its model, or its own name, and is `Weekly` only if its 
 
 | Answer | Result |
 |---|---|
+| `/usage` exits unsuccessfully or its `result` reports an error | `Upstream` |
+| A report without a complete `result` | `UnexpectedFormat` |
 | No `usage_report`, and `claude auth status --json` says `loggedIn: false` | `AuthExpired` |
 | No `usage_report`, with a session | `NotEntitled`, for example an API key |
 | `rate_limits` or `limits` is null | `Upstream`. Seen without a connection |
 | `limits` is empty | `NotEntitled` |
 
+Argos sets `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1` for `/usage` only (ADR-0019).
+It accepts a report from an `assistant` message only when a subsequent `result` has
+`subtype: "success"` and `is_error: false` and the process exits with code zero.
 Without a connection the text of the answer still has old percentages. The app never reads that text.
 `--safe-mode`, `disableAllHooks` and `--no-session-persistence` keep the hooks of the user from running and leave no
 session behind; this was checked with a separate configuration directory.
