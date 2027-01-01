@@ -110,6 +110,14 @@ export const en: Texts = {
     notes: "Release notes for version {version}",
     all: "See every version on GitHub",
     list: {
+      "0.1.2": {
+        better: [
+          "Argos alerts you as soon as it detects that your quota has crossed the threshold you chose.",
+        ],
+        fixed: [
+          "Fixed a delay when syncing several Codex or Copilot accounts.",
+        ],
+      },
       "0.1.1": {
         better: [
           "Selecting a Windows notification about an account opens that account.",
