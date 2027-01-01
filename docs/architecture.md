@@ -124,7 +124,9 @@ An adapter receives only its own `Account`.
    failure apart; they are never logged or shown. ANSI sequences can be removed before parsing.
 
 Two forms: `run` for one answer (`agy usage --json`) and `open` for a conversation by lines
-(`codex app-server`).
+(`codex app-server`). When a conversation ends, the runner closes stdin and drains any final stdout
+within the remaining output allowance while waiting up to two seconds for the process to exit.
+This keeps a full pipe from blocking shutdown and holding a provider slot.
 
 Evidence: `agy` 1.5.7 hung forever without a console (1.6.1 does not). Through this runner, `--version` works
 for `codex` 0.175.0 (0.8 s), `copilot` 1.0.103 (2.4 s) and `agy` 1.6.1 (8.2 s), one run each, 2026-12-21.
@@ -178,9 +180,10 @@ from Rust and CI fails if they are out of date.
 
 ## Alerts
 
-`app-core` decides what is new from the stored values and the earlier alerts. The desktop app asks 20 seconds after a
-change and once a minute, records the news, shows one Windows notification, and lists in the overview what is still
-true and not dismissed. Rules and reasons: ADR-0016.
+`app-core` decides what is new from the stored values and the earlier alerts. The desktop app checks as soon
+as sync signals a change and after a minute without changes. It records new alerts, groups those found in
+one check into a single Windows notification when allowed, and lists current, undismissed alerts in the
+overview. Rules and reasons: ADR-0016.
 
 ## Windows and lifecycle
 

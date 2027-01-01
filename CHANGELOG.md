@@ -4,6 +4,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+## [0.1.2] - 2027-01-01
+
+### Fixed
+- Argos checks for alerts as soon as a sync saves a reading. A drop from 55% to 35% remaining
+  triggers the 50% alert once, without waiting another 20 seconds to group notifications.
+- Sync all no longer stalls when a Codex or Copilot process fills its output pipe while closing.
+
 ## [0.1.1] - 2026-12-27
 
 ### Added

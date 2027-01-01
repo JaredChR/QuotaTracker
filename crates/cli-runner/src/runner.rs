@@ -294,12 +294,25 @@ impl Session {
         let Self {
             mut started,
             stdin,
-            stdout,
-            ..
+            mut stdout,
+            left,
         } = self;
         drop(stdin);
-        // Keep the output open while waiting: a program may still write a last message.
-        let _ = tokio::time::timeout(GRACE, started.child.wait()).await;
+        // A program may still write a last message, and a full pipe would stop it.
+        let drain = async {
+            let mut limited = (&mut stdout).take(u64::try_from(left).unwrap_or(u64::MAX));
+            let _ = tokio::io::copy(&mut limited, &mut tokio::io::sink()).await;
+            // Only the exit or the grace period ends the wait.
+            std::future::pending::<()>().await;
+        };
+        // A child left behind could keep the pipe open, so the end of output is not awaited.
+        let work = async {
+            tokio::select! {
+                _ = started.child.wait() => {}
+                () = drain => {}
+            }
+        };
+        let _ = tokio::time::timeout(GRACE, work).await;
         drop(stdout);
     }
 }

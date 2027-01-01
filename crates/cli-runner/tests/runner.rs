@@ -185,6 +185,16 @@ async fn a_conversation_has_one_deadline_and_ends_politely() {
 }
 
 #[tokio::test]
+async fn session_finish_lets_a_cli_write_its_final_message() {
+    let f = fixture(Duration::from_secs(20));
+    let runner = Runner::new(f.dir.path().to_owned(), Limits::default());
+    let mut session = runner.open(f.command(&["final-burst"])).await.unwrap();
+    assert_eq!(session.read_line().await.unwrap(), b"ready");
+    session.finish().await;
+    assert!(f.dir.path().join("finished.marker").is_file());
+}
+
+#[tokio::test]
 async fn only_allowed_variables_reach_the_program() {
     let f = fixture(Duration::from_secs(20));
     let profile = [("CODEX_HOME", OsString::from("C:\\profile"))];
