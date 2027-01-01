@@ -73,3 +73,32 @@ performance budgets; a new crate.
 
 New data source class, reading files of another app, provider terms that are ambiguous, publishing,
 releases, signing keys, anything that spends quota or money.
+
+## Starting and closing a change
+
+**When you start**, read `docs/ESTADO.md` and review only what relates to the task and
+what changed since the last reviewed commit (`git log <commit>..HEAD`). Do not
+audit the whole project unless the owner asks or the documentation no longer matches
+the code. If the file does not exist, create a short one with verified facts only.
+
+**When you finish**, before calling the task closed:
+
+1. Update `docs/ESTADO.md`, one page at most: architecture, version, risks, pending work
+   and last reviewed commit. Record the `main` commit the change started from and the
+   PR number if there is one, because the branch hash may disappear when merging.
+2. If there was an important decision, write an ADR in `docs/adr/` with the reason and what
+   was discarded.
+3. Explain in the PR, or in the commit if there is no PR, the cause, the solution and
+   the tests you ran with their results. Link the issue if there is one.
+4. Change this file only if the way to run, test or publish changed, or if you found a
+   trap another agent should know about.
+5. If you have the `jcr` MCP and the project has an entry there, update its next step
+   and log. Mark a task as done only if the owner confirms it. If the MCP is not
+   available, say so in the final summary.
+
+Documentation changes go in the same branch as the code. These rules do not
+authorize pushing, merging or publishing.
+
+This repository is public: keep personal data, private paths, credentials and
+unfixed security flaws out of these files. Report those flaws to the owner in
+private.
