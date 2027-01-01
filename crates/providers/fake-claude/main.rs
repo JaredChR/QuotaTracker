@@ -1,7 +1,11 @@
 //! Stand-in for `claude`. The name of its folder chooses how it behaves.
 #![allow(clippy::print_stdout, clippy::unwrap_used)]
 
-use std::{env, process::exit};
+use std::{
+    env,
+    io::{self, Write},
+    process::exit,
+};
 
 const ANSWER: &str = include_str!("../fixtures/claude/usage-2.1.354.jsonl");
 
@@ -29,6 +33,56 @@ fn main() {
                 "broken" => println!("not json"),
                 // What 2.1.354 answers without a claude.ai session.
                 "signed-out" | "key" => print!("{}", ANSWER.replace("usage_report", "other")),
+                "env" => {
+                    let safe = rest.contains(&"--safe-mode")
+                        && rest.contains(&"--strict-mcp-config")
+                        && rest
+                            .windows(2)
+                            .any(|w| w[0] == "--tools" && w[1].is_empty())
+                        && rest
+                            .iter()
+                            .any(|a| a.contains(r#""remoteControlAtStartup":false"#));
+                    let guarded = env::var("CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC")
+                        .ok()
+                        .as_deref()
+                        == Some("1");
+                    if !safe || !guarded {
+                        exit(64);
+                    }
+                    print!("{ANSWER}");
+                }
+                "success-nonzero" => {
+                    print!("{ANSWER}");
+                    io::stdout().flush().unwrap();
+                    exit(1);
+                }
+                "no-result" => {
+                    let report: Vec<_> = ANSWER
+                        .lines()
+                        .filter(|line| !line.contains("\"type\":\"result\""))
+                        .collect();
+                    println!("{}", report.join("\n"));
+                }
+                "is-error" => {
+                    print!(
+                        "{}",
+                        ANSWER.replace("\"is_error\":false", "\"is_error\":true")
+                    );
+                }
+                "error-subtype" => {
+                    print!(
+                        "{}",
+                        ANSWER.replace(
+                            "\"subtype\":\"success\"",
+                            "\"subtype\":\"error_during_execution\""
+                        )
+                    );
+                }
+                "truncated" => {
+                    let line = ANSWER.lines().nth(1).unwrap();
+                    print!("{}", &line[..line.len() / 2]);
+                    io::stdout().flush().unwrap();
+                }
                 _ => print!("{ANSWER}"),
             }
         }
