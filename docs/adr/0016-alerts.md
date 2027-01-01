@@ -11,7 +11,8 @@ not at night. Tauri 2 has a notification plugin, but its desktop part cannot rea
   the reset of one period by seconds.
 - Only the highest threshold that was passed is told. Old, expired, unknown and typed values never raise one.
 - A reset is told only when the limit had reached 90% before. The mark for it is stored and never shown.
-- News of 20 seconds go in one notification. During quiet hours they only appear in the overview.
+- The original 20-second grouping window was superseded on 2027-01-01 (see below).
+  During quiet hours alerts only appear in the overview.
 - `tauri-winrt-notification` 0.8.1 (MIT or Apache-2.0, from the Tauri project) shows the notification with a safe API.
   It uses `windows`, which Tauri already brings.
 - Migration 0002 adds `alert_event.cycle_ends_at`.
