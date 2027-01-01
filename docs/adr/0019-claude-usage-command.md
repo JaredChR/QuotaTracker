@@ -31,3 +31,15 @@ an error and never a guess. Anthropic says that `--bare`, which ignores the sess
 default of `-p` (<https://code.claude.com/docs/en/headless>); this will need a change. Read the terms again before each release.
 
 **Update (2026-12-26).** The owner removed the notice about the terms from the add account dialog. The user guides have it.
+
+**Update (2027-01-01).** For `/usage` only, set
+[`CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1`](https://code.claude.com/docs/en/env-vars.md).
+It disables background requests including telemetry and feature flags. We ruled out
+[`--bare`](https://code.claude.com/docs/en/headless.md) because it ignores the subscription login.
+Keep the exit-code check alongside the structured report and the
+[result message](https://code.claude.com/docs/en/agent-sdk/agent-loop.md#handle-the-result).
+Returning on the report alone could accept a failed command. Sources checked 2027-01-01.
+
+In two manual observations with Claude Code 2.1.354, the time from the success result to process exit
+was 609 ms with the original settings and 43 ms with nonessential traffic disabled. The report itself
+took 4.64 s and 4.71 s respectively. One observation per setting cannot establish a typical speedup.

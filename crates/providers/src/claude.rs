@@ -2,6 +2,11 @@
 //! at <https://code.claude.com/docs/en/agent-sdk/typescript> (`SDKUsageReport`, experimental), read on
 //! 2026-12-23. That the CLI prints it too was seen with 2.1.354.
 //!
+//! A report counts only when a successful result follows it
+//! (<https://code.claude.com/docs/en/agent-sdk/agent-loop.md#handle-the-result>, read on 2027-01-01).
+//! `/usage` also runs without nonessential traffic
+//! (<https://code.claude.com/docs/en/env-vars.md>, read on 2027-01-01).
+//!
 //! It uses the session that the user already has in Claude Code. This app never signs in or out, and never
 //! sees the session. The command sends no prompt to a model and spends no quota.
 
@@ -63,12 +68,14 @@ pub struct Claude {
     clock: Arc<dyn Clock>,
 }
 
-/// One line of the answer. Only the reply to the command has a report.
+/// One line of the answer. Only the reply to the command has a report, and only the result says how it ended.
 #[derive(Deserialize)]
 struct Line {
     #[serde(rename = "type")]
     kind: String,
     usage_report: Option<Value>,
+    subtype: Option<String>,
+    is_error: Option<bool>,
 }
 
 #[derive(Deserialize)]
@@ -159,6 +166,9 @@ impl Claude {
         args: &'static [&'static str],
     ) -> Result<Output, ProviderError> {
         let mut env: Vec<(&'static str, OsString)> = vec![("DISABLE_AUTOUPDATER", "1".into())];
+        if args == USAGE {
+            env.push(("CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC", "1".into()));
+        }
         // Where the user moved the settings and the session of Claude Code.
         if let Some(dir) = env::var_os("CLAUDE_CONFIG_DIR").filter(|dir| !dir.is_empty()) {
             env.push(("CLAUDE_CONFIG_DIR", dir));
@@ -226,20 +236,39 @@ fn installed() -> Result<Program, UntrustedProgram> {
 /// `None` when Claude Code answered without the limits of a plan.
 fn report(output: &[u8]) -> Result<Option<Report>, ProviderError> {
     let changed = || ProviderError::from(SyncErrorKind::UnexpectedFormat);
-    let mut answered = false;
+    let mut report = None;
+    let mut succeeded = None;
     for line in output.split(|byte| *byte == b'\n') {
         if line.trim_ascii().is_empty() {
             continue;
         }
         let line: Line = serde_json::from_slice(line).map_err(|_| changed())?;
-        if let Some(report) = line.usage_report {
-            return serde_json::from_value(report)
-                .map(Some)
-                .map_err(|_| changed());
+        if let Some(new) = line.usage_report {
+            // `SDKUsageReport` comes in an assistant message, once and before the result.
+            if line.kind != "assistant" || report.is_some() || succeeded.is_some() {
+                return Err(changed());
+            }
+            report = Some(new);
         }
-        answered |= line.kind == "result";
+        if line.kind == "result" {
+            let (Some(subtype), Some(is_error)) = (line.subtype, line.is_error) else {
+                return Err(changed());
+            };
+            if succeeded
+                .replace(subtype == "success" && !is_error)
+                .is_some()
+            {
+                return Err(changed());
+            }
+        }
     }
-    if answered { Ok(None) } else { Err(changed()) }
+    if !succeeded.ok_or_else(changed)? {
+        return Err(SyncErrorKind::Upstream.into());
+    }
+    report
+        .map(serde_json::from_value)
+        .transpose()
+        .map_err(|_| changed())
 }
 
 fn measurements(
@@ -423,5 +452,57 @@ mod tests {
             assert_eq!(read(&text), Err(UnexpectedFormat), "{to}");
         }
         assert_eq!(read(""), Err(UnexpectedFormat));
+    }
+
+    #[test]
+    fn only_an_assistant_message_can_bring_the_report() {
+        use SyncErrorKind::UnexpectedFormat;
+        let system = REAL.replace("\"type\":\"assistant\"", "\"type\":\"system\"");
+        assert_ne!(system, REAL);
+        assert_eq!(read(&system), Err(UnexpectedFormat));
+
+        // One line cannot be the report and also its confirmation.
+        let reply = REAL.lines().nth(1).unwrap();
+        let both = reply.replace(
+            "\"type\":\"assistant\"",
+            "\"type\":\"result\",\"subtype\":\"success\",\"is_error\":false",
+        );
+        assert_ne!(both, reply);
+        assert_eq!(read(&both), Err(UnexpectedFormat));
+    }
+
+    #[test]
+    fn only_one_complete_successful_result_confirms_the_report() {
+        use SyncErrorKind::{UnexpectedFormat, Upstream};
+        for (from, to) in [
+            ("\"subtype\":\"success\",", ""),
+            ("\"is_error\":false,", ""),
+            ("\"is_error\":false", "\"is_error\":null"),
+            ("\"is_error\":false", "\"is_error\":false,\"is_error\":true"),
+            (
+                "\"subtype\":\"success\"",
+                "\"subtype\":\"success\",\"subtype\":\"success\"",
+            ),
+        ] {
+            let text = REAL.replace(from, to);
+            assert_ne!(text, REAL, "{from}");
+            assert_eq!(read(&text), Err(UnexpectedFormat), "{to}");
+        }
+
+        let lines: Vec<_> = REAL.lines().collect();
+        let [system, reply, result] = lines[..] else {
+            panic!("the fixture has three lines");
+        };
+        for lines in [
+            vec![system, reply, result, result],
+            vec![system, reply, reply, result],
+            vec![system, result, reply],
+        ] {
+            assert_eq!(read(&lines.join("\n")), Err(UnexpectedFormat));
+        }
+        let failed = result.replace("\"is_error\":false", "\"is_error\":true");
+        assert_eq!(read(&[system, &failed].join("\n")), Err(Upstream));
+        // System events can follow the result.
+        assert!(read(&[system, reply, result, system].join("\n")).is_ok());
     }
 }

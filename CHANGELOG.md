@@ -4,6 +4,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+### Changed
+- Claude quota checks turn off nonessential Claude Code traffic and verify the final result before accepting a reading.
+
 ## [0.1.2] - 2027-01-01
 
 ### Fixed

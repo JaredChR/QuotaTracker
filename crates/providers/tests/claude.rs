@@ -50,3 +50,39 @@ async fn a_missing_cli_is_reported() {
     let error = claude.check_installed().await.unwrap_err();
     assert_eq!(error.kind, SyncErrorKind::CliMissing);
 }
+
+#[tokio::test]
+async fn the_usage_command_is_guarded() {
+    assert_eq!(fetch("env").await, Ok(2));
+}
+
+#[tokio::test]
+async fn a_success_result_does_not_hide_a_nonzero_exit() {
+    assert_eq!(fetch("success-nonzero").await, Err(SyncErrorKind::Upstream));
+}
+
+#[tokio::test]
+async fn a_report_without_result_is_incomplete() {
+    assert_eq!(
+        fetch("no-result").await,
+        Err(SyncErrorKind::UnexpectedFormat)
+    );
+}
+
+#[tokio::test]
+async fn an_error_result_is_rejected() {
+    assert_eq!(fetch("is-error").await, Err(SyncErrorKind::Upstream));
+}
+
+#[tokio::test]
+async fn an_error_subtype_is_rejected() {
+    assert_eq!(fetch("error-subtype").await, Err(SyncErrorKind::Upstream));
+}
+
+#[tokio::test]
+async fn truncated_output_is_rejected() {
+    assert_eq!(
+        fetch("truncated").await,
+        Err(SyncErrorKind::UnexpectedFormat)
+    );
+}
