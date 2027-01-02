@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f0f0f2" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1a1b1e" />
+    <meta name="apple-mobile-web-app-title" content="Argos" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <title>Argos</title>
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" type="image/png" href="./icon-192.png" />
+    <link rel="apple-touch-icon" href="./icon-192.png" />
+    <link rel="stylesheet" href="./app.css" />
+    <script src="./app.js" defer></script>
+  </head>
+  <body>
+    <header>
+      <img src="./icon-192.png" alt="" width="40" height="40" />
+      <h1>Argos</h1>
+      <button type="button" id="refresh" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M20 12a8 8 0 1 1-2.4-5.7" />
+          <path d="M20 3.5v5h-5" />
+        </svg>
+      </button>
+    </header>
+    <p id="status" role="status"></p>
+    <main id="view"></main>
+    <noscript><p>Argos needs JavaScript. / Argos necesita JavaScript.</p></noscript>
+  </body>
+</html>

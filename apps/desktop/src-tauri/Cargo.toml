@@ -13,6 +13,9 @@ tauri-build = { version = "2", features = ["isolation"] }
 [dependencies]
 app-core = { path = "../../../crates/app-core" }
 core-domain = { path = "../../../crates/core-domain" }
+http-body-util = "0.1"
+hyper = { version = "1", default-features = false, features = ["http1", "server"] }
+hyper-util = { version = "0.1", default-features = false, features = ["tokio"] }
 providers = { path = "../../../crates/providers" }
 reqwest = { version = "0.13.5", default-features = false }
 secrets = { path = "../../../crates/secrets" }
@@ -27,7 +30,7 @@ tauri-plugin-opener = "2"
 tauri-plugin-single-instance = "2"
 tauri-plugin-updater = { version = "2.14.1", default-features = false, features = ["rustls-tls", "system-proxy"] }
 time = { version = "0.3.47", default-features = false, features = ["local-offset", "std"] }
-tokio = { version = "1", features = ["macros", "sync", "time"] }
+tokio = { version = "1", features = ["macros", "net", "rt", "sync", "time"] }
 uuid = { version = "1", features = ["v4"] }
 
 [target.'cfg(windows)'.dependencies]
@@ -36,7 +39,7 @@ tauri-winrt-notification = "0.8.1"
 [dev-dependencies]
 tauri = { version = "2.13", features = ["test"] }
 tempfile = "3"
-tokio = { version = "1", features = ["macros", "net", "rt-multi-thread"] }
+tokio = { version = "1", features = ["io-util", "macros", "net", "rt-multi-thread"] }
 ts-rs = "12"
 
 [lints]

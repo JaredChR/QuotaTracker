@@ -124,6 +124,36 @@ beforeEach(async () => {
     checkedAt: null,
   });
   vi.mocked(ipc.onUpdateChanged).mockResolvedValue(() => undefined);
+  vi.mocked(ipc.phoneStatus).mockResolvedValue({
+    enabled: false,
+    pending: null,
+    connected: false,
+    shareNames: false,
+  });
+  vi.mocked(ipc.startPhone).mockResolvedValue({
+    enabled: true,
+    pending: null,
+    connected: false,
+    shareNames: false,
+  });
+  vi.mocked(ipc.stopPhone).mockResolvedValue({
+    enabled: false,
+    pending: null,
+    connected: false,
+    shareNames: false,
+  });
+  vi.mocked(ipc.decidePhone).mockResolvedValue({
+    enabled: true,
+    pending: null,
+    connected: true,
+    shareNames: false,
+  });
+  vi.mocked(ipc.unlinkPhone).mockResolvedValue({
+    enabled: true,
+    pending: null,
+    connected: false,
+    shareNames: false,
+  });
   vi.mocked(ipc.getAlertSettings).mockResolvedValue({
     notify: true,
     thresholds: [50, 75, 90, 100],
@@ -752,6 +782,28 @@ describe("App", () => {
     await expectAccessible();
     fireEvent.click(found);
     expect(title()).toBe("Personal");
+  });
+
+  it("shows the phone settings when asked and shares only after a click", async () => {
+    await start();
+    expect(ipc.phoneStatus).not.toHaveBeenCalled();
+    press("2");
+    expect(await screen.findByRole("heading", { name: "Phone" })).toBeDefined();
+    await waitFor(() => {
+      expect(ipc.phoneStatus).toHaveBeenCalledOnce();
+    });
+    const toggle = screen.getByRole<HTMLInputElement>("checkbox", {
+      name: "Share with my phone",
+    });
+    expect(toggle.checked).toBe(false);
+    expect(ipc.startPhone).not.toHaveBeenCalled();
+    fireEvent.click(toggle);
+    await waitFor(() => {
+      expect(ipc.startPhone).toHaveBeenCalledOnce();
+    });
+    expect(await screen.findByText("Waiting for the phone to ask to link.")).toBeDefined();
+    expect(screen.getByText("tailscale serve --https=8444 http://127.0.0.1:47821")).toBeDefined();
+    await expectAccessible();
   });
 });
 

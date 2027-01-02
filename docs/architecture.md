@@ -151,6 +151,18 @@ for `codex` 0.175.0 (0.8 s), `copilot` 1.0.103 (2.4 s) and `agy` 1.6.1 (8.2 s), 
 - Deleting an account stops its running sync before closing the session.
 - Offline: keep the last measurement with its age.
 
+## Phone access
+
+The main window can start a loopback-only HTTP listener for the current run (ADR-0022).
+The user configures HTTPS separately through Tailscale Serve. The phone runs the static files
+embedded from `apps/desktop/phone/` in a normal browser, with no Tauri bridge. The desktop
+sees a public comparison code. The browser handles the HttpOnly cookie.
+
+After explicit approval, the phone reads a projection of local quota measurements, provider names,
+ordinals, pause and error flags. An optional per-session grant includes current account aliases and
+model group names. The phone has no route to write data, start syncs or inspect credentials.
+The public website has no role in pairing or in delivering quotas.
+
 ## IPC
 
 | Area | Commands |
@@ -159,6 +171,7 @@ for `codex` 0.175.0 (0.8 s), `copilot` 1.0.103 (2.4 s) and `agy` 1.6.1 (8.2 s), 
 | Accounts | `connect_with_key`, `replace_key`, `connect_with_browser`, `connect_local`, `get_tool`, `accept_tool`, `sign_in_again`, `cancel_sign_in`, `add_manual_account`, `record_manual`, `update_account`, `delete_account` |
 | Alerts | `get_alert_settings`, `set_alert_settings`, `read_alerts`, `dismiss_alerts` |
 | Open account, data | `list_limits`, `limit_history`, `list_plans`, `set_subscription`, `export_history` |
+| Settings, phone (main window only) | `phone_status`, `start_phone`, `stop_phone`, `decide_phone`, `unlink_phone` |
 | App | `app_info`, `get_preferences`, `set_preferences`, `get_autostart`, `set_autostart`, `repair_storage`, `open_dashboard`, `take_account`, `hide_popover` |
 | Updates | `get_updates`, `set_automatic_updates`, `check_updates`, `install_update` |
 

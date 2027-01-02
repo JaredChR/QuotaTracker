@@ -17,7 +17,7 @@
   },
   "empty": {
     "title": "Aquí verás cuánto te queda",
-    "body": "Agrega tu primera cuenta para empezar. Todo se guarda solo en este PC."
+    "body": "Agrega tu primera cuenta para empezar. Tu historial y tus claves se guardan solo en este PC."
   },
   "quota": {
     "left": "{{percent}}% libre",
@@ -75,6 +75,37 @@
     "autostartHelp": "Se abre en la bandeja, sin mostrar la ventana.",
     "hours24": "Formato de 24 horas",
     "hours24Help": "Verás 15:30 en lugar de 3:30 p. m."
+  },
+  "phone": {
+    "title": "Teléfono",
+    "enable": "Compartir con mi teléfono",
+    "enableHelp": "Sigue apagado hasta que lo actives. Al apagarlo se cierra la sesión del teléfono y se revoca su acceso. Las sesiones también terminan a las 24 horas o al salir de Argos.",
+    "readOnly": "El teléfono solo puede leer tus límites. Solo funciona mientras este PC está encendido y no fuerza una sincronización.",
+    "privacy": "Acceso experimental. Los nombres de cuentas y modelos se ocultan por defecto. Si los compartes, pueden incluir direcciones de correo.",
+    "how": "Cómo conectarlo",
+    "install": "Instala Tailscale en este PC y en el teléfono, e inicia sesión con la misma cuenta.",
+    "enableStep": "Activa Compartir con mi teléfono arriba.",
+    "run": "Copia el comando, pégalo en PowerShell, pulsa Enter y deja la ventana abierta. Pulsa Ctrl+C para detenerlo. No uses Funnel: desmarca Funnel si la página de consentimiento de HTTPS lo activa por defecto.",
+    "publicWarning": "HTTPS publica el nombre de este PC y el de tu red en certificados públicos. Usa un nombre de equipo exclusivo para Argos. Si otra web o Funnel usa ese nombre, no vincules el teléfono: las cookies se comparten entre puertos. Usa nombres neutros y detén Serve antes de salir.",
+    "command": "tailscale serve --https=8444 http://127.0.0.1:47821",
+    "url": "Copia la URL HTTPS completa que imprime el comando: https://<equipo>.<red>.ts.net:8444/ incluido :8444, o se abre otro servicio.",
+    "open": "Abre esa URL directamente en Safari o Chrome en el teléfono, añádela a la pantalla de inicio y solicita acceso desde su icono.",
+    "verify": "Comprueba que el teléfono muestra el mismo código de 8 dígitos antes de aprobar.",
+    "waiting": "Esperando a que el teléfono pida vincularse.",
+    "pendingAsk": "¿El teléfono muestra este código de 8 dígitos?",
+    "pendingHelp": "Aprueba solo si el código coincide y pediste vincular el teléfono. La solicitud caduca en 2 minutos y solo puede haber una pendiente.",
+    "shareNames": "Compartir nombres de cuentas y modelos",
+    "shareNamesHelp": "Apagado por defecto. Los nombres de las cuentas pueden ser direcciones de correo.",
+    "approve": "Aprobar",
+    "reject": "Rechazar",
+    "unlink": "Desvincular",
+    "connected": "El teléfono tiene permiso para leer tus límites.",
+    "namesShared": "Se comparten los nombres de cuentas y modelos.",
+    "namesHidden": "No se comparten los nombres de cuentas ni de modelos.",
+    "changeNames": "Para cambiar esto, desvincula el teléfono y vuelve a vincularlo.",
+    "unknown": "El estado del teléfono es desconocido.",
+    "retry": "Reintentar",
+    "failed": "No se pudo cambiar la conexión con el teléfono."
   },
   "updates": {
     "title": "Actualizaciones",

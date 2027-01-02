@@ -1,9 +1,10 @@
-import { Bell, Database, Palette, RefreshCw, SlidersHorizontal } from "lucide-react";
+import { Bell, Database, Palette, RefreshCw, SlidersHorizontal, Smartphone } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { AlertSettings } from "./components/AlertSettings";
 import { DataSettings } from "./components/DataSettings";
+import { PhoneSettings } from "./components/PhoneSettings";
 import { Choice, FormError, Row, Section, Segments, Switch } from "./components/ui";
 import { UpdateSettings, type useUpdates } from "./components/Updates";
 import type { Preferences } from "./generated/Preferences";
@@ -89,6 +90,9 @@ export function Settings({ preferences, updates, version, now, onChange }: Props
       </Section>
       <Section title={t("settings.data")} icon={<Database size={16} />}>
         <DataSettings />
+      </Section>
+      <Section title={t("phone.title")} icon={<Smartphone size={16} />}>
+        <PhoneSettings />
       </Section>
       <Section title={t("updates.title")} icon={<RefreshCw size={16} />}>
         <UpdateSettings updates={updates} version={version} now={now} />

@@ -41,6 +41,19 @@ sign-in, unknown address, plain-text credentials, old version, broken output.
 | System clock moved back | No negative ages; schedule recomputed |
 | Copilot falls back to `gh` | Sync aborted as isolation failure |
 
+## Phone access (ADR-0022)
+
+`pnpm --dir apps/desktop test` starts with the phone's Node tests and then runs Vitest.
+`cargo test --locked -p argos-desktop` exercises the listener and projection using loopback
+and temporary data. Automated checks need neither a VPN nor an account.
+
+Before release, use a dedicated test PC with synthetic readings and owner-approved network setup.
+Follow the user guide on Android Chrome and iPhone Safari. Test both a browser tab and a home-screen
+launch. Verify the comparison code, rejection, expiry, approval, automatic refresh, returning from the
+background, a passed reset, revocation, PC sleep and restart. Check Wi-Fi and mobile data. Confirm
+the phone has no saved quota copy, that desktop polling stays unchanged and that the public website
+receives no traffic. Stop Serve before ending the test.
+
 ## Manual checks
 
 | When | Check |

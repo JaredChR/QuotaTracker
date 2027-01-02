@@ -86,10 +86,53 @@ Settings, General has a switch for the 24-hour clock. It changes every time that
 Argos asks once whether to check for new versions every day. You can change it in Settings, or check now. It only asks
 GitHub, and installs a version only after your click and with a valid signature.
 
+## Phone access
+
+To see your latest Windows readings on Android or iPhone, use your own private network. You need
+an awake PC running Argos and [Tailscale](https://tailscale.com/download) on both devices.
+The [Personal plan](https://tailscale.com/pricing) is free for eligible personal use. Installation
+may require permission from the PC administrator. Another VPN may conflict with Tailscale.
+
+1. Sign in to Tailscale on both devices with the same account. Use a trusted PC. **Before enabling
+   HTTPS**, choose neutral names: [certificate logs](https://tailscale.com/docs/how-to/set-up-https-certificates)
+   permanently publish the PC and network names. Reserve this hostname for Argos. Other HTTPS
+   services on the same name can receive its browser cookie even on another port.
+2. In Argos Settings, enable phone access. Once enabled, run this in PowerShell and leave it open:
+
+   ```powershell
+   tailscale serve --https=8444 http://127.0.0.1:47821
+   ```
+
+   If a consent page opens, **uncheck Tailscale Funnel** before enabling HTTPS. It can be selected
+   by default. Use [Serve](https://tailscale.com/docs/features/tailscale-serve) only. Avoid public
+   port forwarding and never bypass certificate warnings.
+3. Paste the full printed `https://…ts.net:8444/` address into the phone browser. Keep `:8444/`;
+   omitting the port can open another site. If this hostname already serves another site or uses
+   Funnel, do not pair it. In Safari, use Share → Add to
+   Home Screen; in Android Chrome, open the menu → Add to Home screen. Open the new icon and request
+   access. Approve in Argos within two minutes only if you initiated the request and all eight digits
+   match. Reject any other request. Before approving, you can share account and model names for
+   this session. Aliases may include email addresses.
+4. The page reads the PC every 30 seconds while visible and when reopened. Refresh reads the last
+   saved values. The PC keeps its usual schedule. Shared names update on the next read. If hidden,
+   account numbers replace aliases and may change after deletion. Unlink and pair again to change
+   the permission.
+5. One browser can connect for up to 24 hours. To switch browsers or move from Safari to the installed
+   icon, choose **Unlink** in Settings → Phone on the PC and request access from the icon.
+   To stop sharing, stop Serve with Ctrl+C and disable
+   phone access in Argos. Stop Serve before exiting or uninstalling Argos. After restarting Argos,
+   enable access and pair again. The page needs a live connection and sends no alerts.
+
+If the page cannot connect, check that the PC is awake, both devices are online in Tailscale,
+Serve is running, and your network policy allows TCP 8444. Tagged clients lack a user identity.
+Sources checked 2027-01-01; installation on physical phones is pending validation.
+
 ## Your data
 
-Everything is in `%LOCALAPPDATA%\dev.argos.desktop`. Keys and sessions are in Windows Credential Manager. Argos has no
-server and no telemetry. The official programs talk to their own providers.
+The database is in `%LOCALAPPDATA%\dev.argos.desktop`. Argos keeps keys in Windows Credential Manager.
+The official programs talk to their own providers. Argos has no central server or telemetry.
+Phone access shares current readings with the approved browser and, if you opt in, account and model names.
+Provider credentials stay on the PC.
 
 Deleting an account removes its history from the active database. Before changing the database structure, Argos
 backs it up in `backups` and keeps up to three copies. Older copies may contain account names and history.
