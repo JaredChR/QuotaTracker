@@ -1,6 +1,6 @@
 # Instructions for agents
 
-Current stage: **implementation, Phase 12 of `docs/implementation-plan.md`.** The owner reviews each phase
+Current stage: **local evaluation, Phase 13 of `docs/implementation-plan.md`.** The owner reviews each phase
 before the next one starts.
 Speak Spanish with the owner. Code, commits and technical docs are in English. UI strings are en/es.
 
@@ -39,6 +39,7 @@ cargo audit
 pnpm --dir apps/desktop lint
 pnpm --dir apps/desktop typecheck
 pnpm --dir apps/desktop test
+node --test apps/desktop/phone/test/logic.mjs
 pnpm --dir apps/desktop tauri dev
 pnpm --dir site dev
 pnpm --dir site build
@@ -58,6 +59,9 @@ cargo sqlx prepare --workspace
 ```
 
 Never edit a migration that was part of a release.
+
+Phone tests use loopback with simulated Serve headers. Do not enable Tailscale Serve or Funnel for tests.
+The phone page is embedded in Rust; rebuild the desktop binary after editing `apps/desktop/phone/`.
 
 ## Conventions
 

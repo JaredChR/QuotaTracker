@@ -144,6 +144,11 @@ beforeEach(async () => {
     pending: null,
     connected: true,
   });
+  vi.mocked(ipc.unlinkPhone).mockResolvedValue({
+    enabled: true,
+    pending: null,
+    connected: false,
+  });
   vi.mocked(ipc.getAlertSettings).mockResolvedValue({
     notify: true,
     thresholds: [50, 75, 90, 100],

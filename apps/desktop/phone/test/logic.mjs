@@ -8,7 +8,8 @@ import vm from "node:vm";
 const file = (name) => readFileSync(new URL(`../${name}`, import.meta.url));
 const context = { Intl, AbortController };
 vm.runInNewContext(file("app.js").toString(), context);
-const { TEXT, language, validSnapshot, validCode, describe, createClient } = context.ArgosPhone;
+const { TEXT, language, validSnapshot, validCode, describe, names, createClient } =
+  context.ArgosPhone;
 
 const NOW = 1_800_000_000_000;
 const quota = (changes) => ({
@@ -19,6 +20,8 @@ const quota = (changes) => ({
   staleAfter: NOW + 600_000,
   resetAt: NOW + 3_600_000,
   approximate: false,
+  partial: false,
+  notStarted: false,
   source: "official",
   ...changes,
 });
@@ -163,11 +166,59 @@ test("a reading from beyond the clock tolerance of the core is not recent or cur
   assert.doesNotMatch(texts(within), /clock/);
 });
 
+test("partial limits are numbered, so that two never look the same", () => {
+  const windows = [
+    quota({ kind: "weekly", minutes: null }),
+    quota({ kind: "weekly", minutes: null, partial: true }),
+    quota({ kind: "weekly", minutes: null, partial: true }),
+    quota({ partial: true }),
+  ];
+  assert.deepEqual(
+    [...names(windows, "es")],
+    [
+      "Límite semanal",
+      "Límite semanal · Algunos modelos 1",
+      "Límite semanal · Algunos modelos 2",
+      "Límite de 5 horas · Algunos modelos 1",
+    ],
+  );
+  assert.equal(names(windows, "en")[1], "Weekly limit · Some models 1");
+  assert.match(TEXT.es.hiddenNames, /nombres/);
+});
+
+test("a limit that has not started says so instead of an unknown reset", () => {
+  const said = texts(describe(quota({ resetAt: null, notStarted: true }), NOW, "es"));
+  assert.match(said, /Todavía no ha empezado/);
+  assert.doesNotMatch(said, /No se sabe/);
+});
+
+test("a phone that is already linked is told how to unlink", async () => {
+  const h = harness();
+  void h.client.pair();
+  h.calls[0].answer(423);
+  await flush();
+  assert.equal(h.last().view, "unlinked");
+  assert.equal(h.last().notice, "alreadyLinked");
+  await h.read(401);
+  assert.equal(h.last().notice, "alreadyLinked");
+  assert.match(TEXT.es.alreadyLinked, /Ajustes → Teléfono.*Desvincular/);
+  assert.match(TEXT.en.alreadyLinked, /Unlink/);
+  assert.match(TEXT.es.expired, /caducó o fue rechazada/);
+  assert.match(TEXT.en.expired, /expired or was rejected/);
+});
+
 test("unexpected data is rejected", () => {
   assert.equal(validSnapshot(snapshot()), true);
   assert.equal(validSnapshot(snapshot({ accounts: "no" })), false);
   assert.equal(validSnapshot(null), false);
-  for (const change of [{ left: undefined }, { left: 101 }, { source: "x" }, { observedAt: "1" }]) {
+  for (const change of [
+    { left: undefined },
+    { left: 101 },
+    { source: "x" },
+    { observedAt: "1" },
+    { partial: undefined },
+    { notStarted: 1 },
+  ]) {
     const data = snapshot();
     data.accounts[0].windows = [quota(change)];
     assert.equal(validSnapshot(data), false, JSON.stringify(change));

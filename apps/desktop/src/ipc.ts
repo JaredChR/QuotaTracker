@@ -102,6 +102,8 @@ export const startPhone = () => invoke<PhoneStatus>("start_phone");
 export const stopPhone = () => invoke<PhoneStatus>("stop_phone");
 export const decidePhone = (code: string, approve: boolean) =>
   invoke<PhoneStatus>("decide_phone", { code, approve });
+/** Revokes the approved phone while sharing stays on. */
+export const unlinkPhone = () => invoke<PhoneStatus>("unlink_phone");
 
 /** Every limit with a summary of its last 30 days. */
 export const listLimits = (account: string) => invoke<LimitView[]>("list_limits", { account });

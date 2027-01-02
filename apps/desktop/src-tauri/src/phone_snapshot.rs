@@ -6,7 +6,10 @@
 use std::collections::HashMap;
 
 use app_core::{AccountRepository, QuotaRepository, StoreError};
-use core_domain::{QuotaMeasurement, ResetPrecision, SourceClass, WindowKind, count_shared_once};
+use core_domain::{
+    QuotaMeasurement, ResetPrecision, Scope, SourceClass, UnknownReason, WindowKind,
+    count_shared_once,
+};
 use serde::Serialize;
 use time::UtcDateTime;
 
@@ -79,6 +82,8 @@ struct WindowSnapshot {
     stale_after: i64,
     reset_at: Option<i64>,
     approximate: bool,
+    partial: bool,
+    not_started: bool,
     source: SourceView,
 }
 
@@ -121,6 +126,8 @@ fn window_view(m: &QuotaMeasurement, now: UtcDateTime) -> WindowSnapshot {
         stale_after: milliseconds(m.validity().stale_after()),
         reset_at: reset.map(|reset| milliseconds(reset.at)),
         approximate: reset.is_some_and(|reset| reset.precision == ResetPrecision::Approximate),
+        partial: matches!(m.window().scope, Scope::ModelGroup(_)),
+        not_started: m.reset().unknown_reason() == Some(UnknownReason::WindowNotStarted),
         source: match m.source() {
             SourceClass::Official => SourceView::Official,
             SourceClass::Local => SourceView::Local,
@@ -138,7 +145,7 @@ mod tests {
     use core_domain::WindowKind::{Monthly, Other, Rolling, Weekly};
     use core_domain::{
         AccountId, Alias, Amount, Amounts, Known, PoolId, ProviderId, QuotaWindow, Reading, Reset,
-        Scope, Unit, UnknownReason, Validity, WindowKey,
+        Unit, Validity, WindowKey,
     };
     use serde_json::{Value, json};
     use storage::Database;
@@ -275,7 +282,8 @@ mod tests {
                     "windows": [{
                         "kind": "other", "minutes": null, "left": 20.0, "observedAt": 0,
                         "staleAfter": milliseconds(h(12)), "resetAt": milliseconds(h(2)),
-                        "approximate": false, "source": "official"
+                        "approximate": false, "partial": true, "notStarted": false,
+                        "source": "official"
                     }]
                 }]
             })
@@ -337,15 +345,18 @@ mod tests {
             accounts[0]["windows"],
             json!([
                 {"kind": "weekly", "minutes": null, "left": 10.0, "observedAt": 0,
-                 "staleAfter": stale, "resetAt": reset, "approximate": true, "source": "estimated"},
+                 "staleAfter": stale, "resetAt": reset, "approximate": true,
+                 "partial": false, "notStarted": false, "source": "estimated"},
                 {"kind": "rolling", "minutes": 300, "left": 50.0, "observedAt": 0,
-                 "staleAfter": stale, "resetAt": null, "approximate": false, "source": "local"},
+                 "staleAfter": stale, "resetAt": null, "approximate": false,
+                 "partial": false, "notStarted": false, "source": "local"},
             ])
         );
         assert_eq!(
             accounts[1]["windows"],
             json!([{"kind": "monthly", "minutes": null, "left": 90.0, "observedAt": 0,
-                    "staleAfter": stale, "resetAt": null, "approximate": false, "source": "manual"}])
+                    "staleAfter": stale, "resetAt": null, "approximate": false,
+                    "partial": false, "notStarted": false, "source": "manual"}])
         );
         assert_eq!(accounts[2]["windows"], json!([]));
         assert_eq!(accounts[3]["windows"], json!([]));
@@ -398,7 +409,7 @@ mod tests {
             "u",
             Rolling { minutes: 300 },
             unknown(),
-            unknown(),
+            Known::Unknown(UnknownReason::WindowNotStarted),
             Official,
         );
         let expiring = measure(
@@ -432,6 +443,10 @@ mod tests {
         let windows = before["accounts"][0]["windows"].as_array().unwrap();
         assert_eq!(windows[0]["observedAt"], 0);
         assert_eq!(windows[0]["staleAfter"], milliseconds(h(12)));
+        assert_eq!(windows[0]["partial"], false);
+        assert_eq!(windows[0]["notStarted"], true);
+        assert_eq!(windows[1]["notStarted"], false);
+        assert_eq!(windows[2]["notStarted"], false);
         assert_eq!(
             windows.iter().map(fields).collect::<Vec<_>>(),
             [

@@ -1,7 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { decidePhone, phoneStatus, startPhone, stopPhone, type PhoneStatus } from "../ipc";
+import {
+  decidePhone,
+  phoneStatus,
+  startPhone,
+  stopPhone,
+  unlinkPhone,
+  type PhoneStatus,
+} from "../ipc";
 import { isComparisonCode, normalizePhoneStatus, PHONE_OFF, PHONE_POLL_MS } from "../phone";
 import { ActionRow, Button, FormError, Row, Switch } from "./ui";
 
@@ -43,11 +50,9 @@ function usePhone() {
       if (ok) {
         setStatus(normalizePhoneStatus(value));
         setLoaded(true);
-        setFailed(false);
         setUnknown(false);
       } else if (showFailure) {
         setUnknown(true);
-        setFailed(false);
       }
     })();
   }, []);
@@ -144,9 +149,21 @@ export function PhoneSettings() {
         <div className="flex flex-col gap-3 text-sm">
           <p>{t("phone.readOnly")}</p>
           {status.enabled && pending === null && (
-            <p role="status" className={status.connected ? "font-medium" : "text-muted"}>
-              {t(status.connected ? "phone.connected" : "phone.waiting")}
-            </p>
+            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+              <p role="status" className={status.connected ? "font-medium" : "text-muted"}>
+                {t(status.connected ? "phone.connected" : "phone.waiting")}
+              </p>
+              {status.connected && (
+                <Button
+                  disabled={busy}
+                  onClick={() => {
+                    act(unlinkPhone);
+                  }}
+                >
+                  {t("phone.unlink")}
+                </Button>
+              )}
+            </div>
           )}
           {pending !== null && (
             <div

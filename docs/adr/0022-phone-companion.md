@@ -25,9 +25,11 @@ privately from their own PC. No user needs to join the developer's network.
   and an explicit desktop decision on a matching eight-digit request reference within two minutes.
   `POST /api/pair` starts a request. `GET /api/snapshot` returns its pending state or, once approved,
   the read-only projection. The reference carries no authority on the network.
-- One browser at a time, up to 24 hours. Stop or exit revokes access. Keep server state in memory.
+- One browser at a time, up to 24 hours. Unlink lets a new browser pair while Serve stays active.
+  Stop or exit also revokes access. Keep server state in memory.
   Keep the cookie out of scripts and IPC. Never include identifiers, aliases, model labels, history
-  or account secrets in the projection. Account numbers distinguish providers' accounts within a
+  or account secrets in the projection. Mark model-specific limits separately. The desktop compares
+  request codes without disclosing the Tailscale login over IPC. Account numbers distinguish providers' accounts within a
   snapshot and can change when accounts are removed.
 - While visible, the page reads the PC every 30 seconds and on return. The PC keeps its normal
   provider schedules. No service worker or offline copy. A reset invalidates the last percentage.

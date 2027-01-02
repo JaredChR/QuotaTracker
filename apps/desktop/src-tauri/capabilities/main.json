@@ -43,6 +43,7 @@
     "allow-start-phone",
     "allow-stop-phone",
     "allow-decide-phone",
+    "allow-unlink-phone",
     "core:window:allow-start-dragging",
     "core:window:allow-internal-toggle-maximize",
     "core:window:allow-toggle-maximize",

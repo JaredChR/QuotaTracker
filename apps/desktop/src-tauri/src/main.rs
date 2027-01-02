@@ -96,7 +96,8 @@ fn main() -> tauri::Result<()> {
             phone::phone_status,
             phone::start_phone,
             phone::stop_phone,
-            phone::decide_phone
+            phone::decide_phone,
+            phone::unlink_phone
         ])
         .setup(|app| Ok(start(app)?))
         .build(context)?;

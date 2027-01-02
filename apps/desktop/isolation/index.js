@@ -41,6 +41,7 @@ const ALLOWED = new Set([
   "start_phone",
   "stop_phone",
   "decide_phone",
+  "unlink_phone",
   "plugin:window|start_dragging",
   "plugin:window|internal_toggle_maximize",
   "plugin:window|toggle_maximize",

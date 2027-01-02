@@ -105,8 +105,9 @@ Instalar Tailscale puede requerir permisos del administrador del PC. Otra VPN pu
    tailscale serve --https=8444 http://127.0.0.1:47821
    ```
 
-   Sigue los pasos para activar HTTPS si aparecen. Usa solo [Serve](https://tailscale.com/docs/features/tailscale-serve).
-   Nunca uses Funnel, abras puertos públicos ni ignores avisos de certificado.
+   Si aparece la página de consentimiento, **desmarca Tailscale Funnel** antes de aceptar HTTPS.
+   Puede venir marcado por defecto. Usa solo [Serve](https://tailscale.com/docs/features/tailscale-serve).
+   No abras puertos públicos ni ignores avisos de certificado.
 3. Abre la dirección `https://…ts.net:8444/` que aparece en PowerShell. En Safari, pulsa Compartir →
    Añadir a pantalla de inicio. En Chrome para Android, abre el menú → Añadir a pantalla de inicio.
    Abre el icono nuevo y solicita acceso. Aprueba en Argos en dos minutos solo si iniciaste la
@@ -115,7 +116,9 @@ Instalar Tailscale puede requerir permisos del administrador del PC. Otra VPN pu
    vuelve a leer lo guardado. El PC conserva sus intervalos habituales. Los números sustituyen a los
    alias y pueden cambiar al eliminar cuentas. Los modelos se ocultan; consulta el PC para distinguir
    límites similares.
-5. El acceso dura hasta 24 horas para un solo navegador. Para revocarlo, detén Serve con Ctrl+C y
+5. El acceso dura hasta 24 horas para un solo navegador. Para cambiar de navegador o pasar de Safari
+   al icono instalado, pulsa **Desvincular** en Ajustes → Teléfono del PC y solicita acceso desde el
+   icono. Para dejar de compartir, detén Serve con Ctrl+C y
    desactiva el acceso en Argos. Detén Serve antes de salir de Argos o desinstalarlo. Tras reiniciar
    Argos, activa el acceso y vuelve a vincular el teléfono. La página necesita conexión y no envía alertas.
 

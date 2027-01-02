@@ -130,7 +130,91 @@ async fn data_is_shown_only_after_the_owner_approves_the_exact_code() {
         status(&shared, snapshot(), now).await,
         StatusCode::UNAUTHORIZED
     );
-    assert_eq!(status(&shared, post(), now).await, StatusCode::CONFLICT);
+    assert_eq!(status(&shared, post(), now).await, StatusCode::LOCKED);
+}
+
+#[tokio::test]
+async fn unlinking_forgets_only_an_approved_phone_and_keeps_the_server_on() {
+    let shared = shared(data());
+    let phone = running(&shared);
+    let now = Instant::now();
+    let (cookie, code) = paired(&shared, now).await;
+
+    // A phone that still waits is answered with its code, not unlinked.
+    phone.unlink(now).unwrap();
+    assert_eq!(phone.status(now).pending.as_deref(), Some(code.as_str()));
+
+    phone.decide(&code, true, now).unwrap();
+    phone.unlink(now).unwrap();
+    assert_eq!(
+        phone.status(now),
+        PhoneStatus {
+            enabled: true,
+            pending: None,
+            connected: false
+        }
+    );
+    assert_eq!(
+        status(&shared, get("/api/snapshot", &cookie), now).await,
+        StatusCode::UNAUTHORIZED
+    );
+    paired(&shared, now).await;
+
+    phone.stop();
+    assert_eq!(phone.unlink(now), Err(PhoneError::Phone));
+}
+
+#[tokio::test]
+async fn unlinking_wins_over_a_running_read() {
+    let now = Instant::now();
+    let slot: Arc<Mutex<Option<Arc<Phone>>>> = Arc::default();
+    let unlinker = Arc::clone(&slot);
+    let shared = shared(Arc::new(move || {
+        if let Some(phone) = lock(&unlinker).as_ref() {
+            let _ = phone.unlink(now);
+        }
+        Box::pin(async { Some(b"secret".to_vec()) })
+    }));
+    let phone = Arc::new(running(&shared));
+    *lock(&slot) = Some(Arc::clone(&phone));
+    let (cookie, code) = paired(&shared, now).await;
+    phone.decide(&code, true, now).unwrap();
+    assert_eq!(
+        status(&shared, get("/api/snapshot", &cookie), now).await,
+        StatusCode::UNAUTHORIZED
+    );
+    assert!(phone.status(now).enabled);
+    lock(&slot).take();
+}
+
+#[tokio::test]
+async fn a_refused_start_page_says_to_open_the_address_directly() {
+    let shared = shared(data());
+    let linked = parts(
+        "GET",
+        "/",
+        &[
+            ("host", HOST),
+            ("tailscale-user-login", LOGIN),
+            ("sec-fetch-site", "cross-site"),
+        ],
+    );
+    let response = respond(&shared, linked, Instant::now()).await;
+    assert_eq!(response.status(), StatusCode::FORBIDDEN);
+    assert_eq!(
+        response.headers()[header::CONTENT_TYPE],
+        "text/plain; charset=utf-8"
+    );
+    assert_eq!(response.headers()[header::CONTENT_SECURITY_POLICY], CSP);
+    let body = response.into_body().collect().await.unwrap().to_bytes();
+    assert_eq!(body.as_ref(), OPEN_DIRECTLY.as_bytes());
+
+    for (method, path) in [("GET", "/app.js"), ("GET", "/api/snapshot"), ("POST", "/")] {
+        let response = respond(&shared, parts(method, path, &[]), Instant::now()).await;
+        assert_eq!(response.status(), StatusCode::FORBIDDEN);
+        let body = response.into_body().collect().await.unwrap().to_bytes();
+        assert!(body.is_empty(), "{method} {path}");
+    }
 }
 
 #[tokio::test]

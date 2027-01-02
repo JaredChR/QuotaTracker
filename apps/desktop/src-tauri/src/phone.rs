@@ -55,6 +55,10 @@ const STYLE: &str = "text/css; charset=utf-8";
 const MANIFEST: &str = "application/manifest+json";
 const PNG: &str = "image/png";
 const JSON: &str = "application/json";
+const TEXT: &str = "text/plain; charset=utf-8";
+/// For the owner who followed a link to the page from somewhere else.
+const OPEN_DIRECTLY: &str = "Open the Tailscale Serve address of Argos directly in the browser.\n\
+    Abre directamente en el navegador la dirección de Tailscale Serve de Argos.\n";
 
 type Body = http_body_util::Full<Bytes>;
 type Snapshot = Pin<Box<dyn Future<Output = Option<Vec<u8>>> + Send>>;
@@ -175,6 +179,17 @@ impl Phone {
             status.pending = (!session.approved).then(|| session.code.clone());
         }
         status
+    }
+
+    /// Forgets the approved phone and leaves the server on. A phone that waits stays.
+    fn unlink(&self, now: Instant) -> Result<(), PhoneError> {
+        let running = lock(&self.running);
+        let running = running.as_ref().ok_or(PhoneError::Phone)?;
+        let mut access = lock(&running.shared.access);
+        if access.current(now).is_some_and(|session| session.approved) {
+            access.session = None;
+        }
+        Ok(())
     }
 
     /// Answers the request with this code. Any other code changes nothing.
@@ -359,7 +374,14 @@ fn standing(shared: &Shared, parts: &Parts, now: Instant) -> Standing {
 
 async fn respond(shared: &Shared, parts: Parts, now: Instant) -> Response<Body> {
     let started = Instant::now();
-    if caller(&parts).is_none() || lock(&shared.access).revoked {
+    if caller(&parts).is_none() {
+        if parts.method == Method::GET && parts.uri.path() == "/" {
+            let text = Bytes::from_static(OPEN_DIRECTLY.as_bytes());
+            return reply(StatusCode::FORBIDDEN, TEXT, text);
+        }
+        return empty(StatusCode::FORBIDDEN);
+    }
+    if lock(&shared.access).revoked {
         return empty(StatusCode::FORBIDDEN);
     }
     if has_body(&parts.headers) {
@@ -439,8 +461,13 @@ fn pair(shared: &Shared, parts: &Parts, now: Instant) -> Response<Body> {
     if access.revoked {
         return empty(StatusCode::FORBIDDEN);
     }
-    if access.current(now).is_some() {
-        return empty(StatusCode::CONFLICT);
+    if let Some(session) = access.current(now) {
+        // Locked until the owner unlinks it; a request that waits ends on its own.
+        return empty(if session.approved {
+            StatusCode::LOCKED
+        } else {
+            StatusCode::CONFLICT
+        });
     }
     let token = uuid::Uuid::new_v4().simple().to_string();
     // Random on its own, so that the public code says nothing about the cookie.
@@ -473,7 +500,7 @@ fn code_reply(status: StatusCode, code: &str) -> Response<Body> {
 }
 
 fn empty(status: StatusCode) -> Response<Body> {
-    reply(status, "text/plain; charset=utf-8", Bytes::new())
+    reply(status, TEXT, Bytes::new())
 }
 
 fn reply(status: StatusCode, kind: &'static str, bytes: Bytes) -> Response<Body> {
@@ -533,6 +560,15 @@ pub(crate) async fn stop_phone(phone: State<'_, Phone>) -> Result<PhoneStatus, P
         let _ = task.await;
     }
     Ok(phone.status(Instant::now()))
+}
+
+/// Forgets the approved phone without turning the page off.
+#[tauri::command]
+#[allow(clippy::needless_pass_by_value)] // Tauri gives the state by value.
+pub(crate) fn unlink_phone(phone: State<'_, Phone>) -> Result<PhoneStatus, PhoneError> {
+    let now = Instant::now();
+    phone.unlink(now)?;
+    Ok(phone.status(now))
 }
 
 /// Approves or rejects the phone that shows this code.

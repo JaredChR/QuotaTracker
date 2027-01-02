@@ -103,8 +103,9 @@ may require permission from the PC administrator. Another VPN may conflict with 
    tailscale serve --https=8444 http://127.0.0.1:47821
    ```
 
-   Follow any prompts to enable HTTPS. Use [Serve](https://tailscale.com/docs/features/tailscale-serve)
-   only. Never use Funnel, public port forwarding or a certificate warning bypass.
+   If a consent page opens, **uncheck Tailscale Funnel** before enabling HTTPS. It can be selected
+   by default. Use [Serve](https://tailscale.com/docs/features/tailscale-serve) only. Avoid public
+   port forwarding and never bypass certificate warnings.
 3. Open the printed `https://…ts.net:8444/` address on the phone. In Safari, use Share → Add to
    Home Screen; in Android Chrome, open the menu → Add to Home screen. Open the new icon and request
    access. Approve in Argos within two minutes only if you initiated the request and all eight digits
@@ -112,7 +113,9 @@ may require permission from the PC administrator. Another VPN may conflict with 
 4. The page reads the PC every 30 seconds while visible and when reopened. Refresh reads the last
    saved values. The PC keeps its usual schedule. Account numbers replace aliases and may change
    after deletion. Model names are hidden; check the PC to distinguish similar limits.
-5. One browser can connect for up to 24 hours. To revoke access, stop Serve with Ctrl+C and disable
+5. One browser can connect for up to 24 hours. To switch browsers or move from Safari to the installed
+   icon, choose **Unlink** in Settings → Phone on the PC and request access from the icon.
+   To stop sharing, stop Serve with Ctrl+C and disable
    phone access in Argos. Stop Serve before exiting or uninstalling Argos. After restarting Argos,
    enable access and pair again. The page needs a live connection and sends no alerts.
 

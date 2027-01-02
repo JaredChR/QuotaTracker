@@ -170,7 +170,7 @@ The public website has no role in pairing or in delivering quotas.
 | Accounts | `connect_with_key`, `replace_key`, `connect_with_browser`, `connect_local`, `get_tool`, `accept_tool`, `sign_in_again`, `cancel_sign_in`, `add_manual_account`, `record_manual`, `update_account`, `delete_account` |
 | Alerts | `get_alert_settings`, `set_alert_settings`, `read_alerts`, `dismiss_alerts` |
 | Open account, data | `list_limits`, `limit_history`, `list_plans`, `set_subscription`, `export_history` |
-| Settings, phone (main window only) | `phone_status`, `start_phone`, `stop_phone`, `decide_phone` |
+| Settings, phone (main window only) | `phone_status`, `start_phone`, `stop_phone`, `decide_phone`, `unlink_phone` |
 | App | `app_info`, `get_preferences`, `set_preferences`, `get_autostart`, `set_autostart`, `repair_storage`, `open_dashboard`, `take_account`, `hide_popover` |
 | Updates | `get_updates`, `set_automatic_updates`, `check_updates`, `install_update` |
 

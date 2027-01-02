@@ -37,6 +37,7 @@ beforeEach(async () => {
   vi.mocked(ipc.startPhone).mockResolvedValue(READY);
   vi.mocked(ipc.stopPhone).mockResolvedValue(OFF);
   vi.mocked(ipc.decidePhone).mockResolvedValue(CONNECTED);
+  vi.mocked(ipc.unlinkPhone).mockResolvedValue(READY);
 });
 
 afterEach(() => {
@@ -63,6 +64,7 @@ describe("phone settings", () => {
     expect(screen.getByText(/24 hours/)).toBeDefined();
     expect(screen.getByText(/quit Argos/)).toBeDefined();
     expect(screen.getByText(/Turning it off closes the phone session/)).toBeDefined();
+    expect(screen.queryByRole("button", { name: "Unlink" })).toBeNull();
     expect(screen.queryByText(/QR/)).toBeNull();
     await expectAccessible(container);
   });
@@ -89,7 +91,9 @@ describe("phone settings", () => {
     expect(screen.getByText(/leave the window open/)).toBeDefined();
     expect(screen.getByText(/Ctrl\+C/)).toBeDefined();
     expect(screen.getByText(/Don't use Funnel/)).toBeDefined();
+    expect(screen.getByText(/HTTPS consent page shows it on by default, uncheck it/)).toBeDefined();
     expect(screen.getByText(/add it to the home screen before linking/)).toBeDefined();
+    expect(screen.queryByRole("button", { name: "Unlink" })).toBeNull();
 
     vi.mocked(ipc.phoneStatus).mockResolvedValue(PENDING);
     await act(async () => {
@@ -170,6 +174,56 @@ describe("phone settings", () => {
     await settle();
     expect(ipc.decidePhone).toHaveBeenCalledExactlyOnceWith("48291357", false);
     expect(screen.getByText("Waiting for the phone to ask to link.")).toBeDefined();
+  });
+
+  it("unlinks the phone while sharing stays on", async () => {
+    vi.mocked(ipc.phoneStatus).mockResolvedValue(CONNECTED);
+    vi.mocked(ipc.unlinkPhone).mockResolvedValue(READY);
+    render(<PhoneSettings />);
+    await settle();
+    expect(screen.getByText("The phone has permission to read your limits.")).toBeDefined();
+    fireEvent.click(button("Unlink"));
+    await settle();
+    expect(ipc.unlinkPhone).toHaveBeenCalledOnce();
+    expect(control().checked).toBe(true);
+    expect(screen.getByText("Waiting for the phone to ask to link.")).toBeDefined();
+    expect(screen.queryByText(/has permission to read/)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Unlink" })).toBeNull();
+    expect(screen.getByText("tailscale serve --https=8444 http://127.0.0.1:47821")).toBeDefined();
+  });
+
+  it("keeps an action failure until another attempt even after a refresh", async () => {
+    vi.useFakeTimers();
+    vi.mocked(ipc.phoneStatus).mockResolvedValue(CONNECTED);
+    vi.mocked(ipc.unlinkPhone).mockRejectedValueOnce("phone_failed").mockResolvedValueOnce(READY);
+    render(<PhoneSettings />);
+    await settle();
+    fireEvent.click(button("Unlink"));
+    await settle();
+    expect(screen.getByText("Couldn't change the phone connection.")).toBeDefined();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(2_500);
+    });
+    expect(ipc.phoneStatus).toHaveBeenCalledTimes(2);
+    expect(screen.getByText("Couldn't change the phone connection.")).toBeDefined();
+    fireEvent.click(button("Unlink"));
+    await settle();
+    expect(ipc.unlinkPhone).toHaveBeenCalledTimes(2);
+    expect(screen.queryByText("Couldn't change the phone connection.")).toBeNull();
+    expect(screen.getByText("Waiting for the phone to ask to link.")).toBeDefined();
+  });
+
+  it("warns in Spanish to uncheck Funnel on the HTTPS consent page", async () => {
+    await initI18n("es");
+    vi.mocked(ipc.phoneStatus).mockResolvedValue(CONNECTED);
+    render(<PhoneSettings />);
+    await settle();
+    expect(
+      screen.getByText(
+        /si la página de consentimiento de HTTPS lo muestra activado por defecto, desmárcalo/,
+      ),
+    ).toBeDefined();
+    expect(screen.getByRole("button", { name: "Desvincular" })).toBeDefined();
   });
 
   it("does not approve a pending value that is not eight digits, but still rejects it", async () => {

@@ -80,4 +80,8 @@ there is no log to redact (T04), no history of syncs (T19) and, at that time, no
   instant (ADR-0011). The entry stays encrypted for the same Windows user. At each start the app
   deletes its entries that belong to no account.
 
+- R12 Use a trusted PC, reserve its HTTPS hostname for Argos (cookies span ports), and stop Serve
+  before closing the listener. Only approve a code requested on your own phone. Local processes
+  are outside the identity guarantees of the Tailscale proxy. See ADR-0022.
+
 The app is not claimed to be invulnerable.

@@ -36,7 +36,11 @@
         "Open Settings in Argos on the PC. Check that it shows this same code before you approve. If it does not match, do not approve. The code expires in 2 minutes.",
       code: "Code",
       busy: "Your PC is busy with another link request. Finish it in Settings, then try again.",
-      expired: "The request expired. Link the phone again to get a new code.",
+      expired: "The request expired or was rejected. Link the phone again to get a new code.",
+      alreadyLinked: "On the PC, in Settings → Phone, press Unlink and ask for access again.",
+      someModels: "{name} · Some models {number}",
+      hiddenNames: "Model names are not shown on the phone.",
+      notStarted: "Not started yet",
       unlinked: "This phone is no longer linked.",
       forbiddenTitle: "Access is restricted",
       forbidden:
@@ -105,7 +109,12 @@
         "Abre Ajustes en Argos en el PC. Comprueba que muestra este mismo código antes de aprobar. Si no coincide, no lo apruebes. El código caduca en 2 minutos.",
       code: "Código",
       busy: "Tu PC está ocupado con otra solicitud. Termínala en Ajustes y vuelve a intentarlo.",
-      expired: "La solicitud venció. Vincula el teléfono otra vez para obtener un código nuevo.",
+      expired:
+        "La solicitud caducó o fue rechazada. Vincula el teléfono otra vez para obtener un código nuevo.",
+      alreadyLinked: "En Ajustes → Teléfono del PC pulsa Desvincular y vuelve a pedir acceso.",
+      someModels: "{name} · Algunos modelos {number}",
+      hiddenNames: "En el teléfono no se muestran los nombres de los modelos.",
+      notStarted: "Todavía no ha empezado",
       unlinked: "Este teléfono ya no está vinculado.",
       forbiddenTitle: "Acceso restringido",
       forbidden:
@@ -170,6 +179,8 @@
     isTime(w.staleAfter) &&
     (w.resetAt === null || isTime(w.resetAt)) &&
     typeof w.approximate === "boolean" &&
+    typeof w.partial === "boolean" &&
+    typeof w.notStarted === "boolean" &&
     ["official", "local", "estimated", "manual"].includes(w.source);
 
   /** Anything unexpected is an error, so that it can never look like a quota. */
@@ -217,6 +228,18 @@
     return fill(t.rollingMinutes, { count: minutes });
   }
 
+  /** The PC sends no model names, so partial limits of one kind are told apart by a number. */
+  function names(windows, locale) {
+    const t = TEXT[locale];
+    const count = {};
+    return windows.map((quota) => {
+      const name = windowName(quota, t);
+      if (!quota.partial) return name;
+      count[name] = (count[name] ?? 0) + 1;
+      return fill(t.someModels, { name, number: count[name] });
+    });
+  }
+
   /** `pcNow` is the clock of the PC: the clock of the phone can be wrong. */
   function describe(quota, pcNow, locale) {
     const t = TEXT[locale];
@@ -238,7 +261,7 @@
     const stale = old || future;
     const age = pcNow - observedAt;
     const lines = [];
-    if (resetAt === null) lines.push({ text: t.resetUnknown });
+    if (resetAt === null) lines.push({ text: quota.notStarted ? t.notStarted : t.resetUnknown });
     else if (passed) lines.push({ text: t.resetPassed, alert: true });
     else {
       // `approximate` is about the time of the reset, never about the quota.
@@ -340,8 +363,8 @@
         waiting = false;
         linked = false;
         show({ view: "forbidden" });
-      } else if (status === 409) {
-        notice = "busy";
+      } else if (status === 409 || status === 423) {
+        notice = status === 409 ? "busy" : "alreadyLinked";
         show({ view: "unlinked", notice });
       } else {
         show({ view: "error" });
@@ -495,13 +518,13 @@
       return svg;
     }
 
-    function limit(quota, pcNow) {
+    function limit(quota, name, pcNow) {
       const said = describe(quota, pcNow, locale);
       const item = element("li", undefined, `limit ${said.level}${said.stale ? " stale" : ""}`);
       const headline = element("div", undefined, "headline");
       const amount = element("p", said.amount, "amount");
       if (said.left !== null) amount.append(" ", element("small", t.left));
-      headline.append(element("h3", said.name), amount);
+      headline.append(element("h3", name), amount);
       item.append(headline, bar(said.left));
       if (said.state) item.append(element("p", said.state, "state"));
       const meta = element("ul", undefined, "meta");
@@ -518,9 +541,12 @@
       if (data.paused) section.append(element("p", t.accountPaused, "flag"));
       if (data.failed) section.append(element("p", t.failed, "flag"));
       const list = element("ul");
-      for (const quota of data.windows) list.append(limit(quota, pcNow));
+      const titles = names(data.windows, locale);
+      data.windows.forEach((quota, i) => list.append(limit(quota, titles[i], pcNow)));
       if (data.windows.length === 0) list.append(element("li", t.noLimits, "limit muted"));
       section.append(list);
+      if (data.windows.some((quota) => quota.partial))
+        section.append(element("p", t.hiddenNames, "note"));
       return section;
     }
 
@@ -619,6 +645,14 @@
     void client.refresh();
   }
 
-  globalThis.ArgosPhone = { TEXT, language, validSnapshot, validCode, describe, createClient };
+  globalThis.ArgosPhone = {
+    TEXT,
+    language,
+    validSnapshot,
+    validCode,
+    describe,
+    names,
+    createClient,
+  };
   if (typeof document !== "undefined") start();
 })();

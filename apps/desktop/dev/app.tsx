@@ -155,6 +155,10 @@ const phoneCommand = (command: string, args: unknown): DevPhone | undefined => {
     }
     return phone;
   }
+  if (command === "unlink_phone") {
+    phone = { ...phone, pending: null, connected: false };
+    return phone;
+  }
   return undefined;
 };
 
