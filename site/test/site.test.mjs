@@ -8,8 +8,8 @@ const read = (name) => readFileSync(new URL(`../dist/${name}`, import.meta.url),
 const site = process.env.SITE_URL ? new URL(process.env.SITE_URL) : undefined;
 const base = site?.pathname.replace(/\/$/, "") ?? "";
 const release = "https://github.com/JaredChR/QuotaTracker/releases";
-// Verified on 2027-01-01 against https://github.com/JaredChR/QuotaTracker/releases/tag/v0.1.2
-const versions = ["0.1.2", "0.1.1", "0.1.0"];
+// Verified on 2027-01-01 against https://github.com/JaredChR/QuotaTracker/releases/tag/v0.2.0
+const versions = ["0.2.0", "0.1.2", "0.1.1", "0.1.0"];
 const [current] = versions;
 const installer = `${release}/download/v${current}/Argos_${current}_x64-setup.exe`;
 

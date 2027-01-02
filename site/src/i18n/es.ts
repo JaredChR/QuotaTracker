@@ -102,7 +102,8 @@ export const es: Texts = {
     body: [
       "Tú decides qué cuenta usar. Argos nunca la cambia por ti ni envía prompts.",
       "Las claves que agregas se guardan en el Administrador de credenciales de Windows.",
-      "Argos no tiene servidor ni telemetría propios. Las herramientas oficiales sí se conectan a sus proveedores, y pueden tener la suya.",
+      "Si activas el acceso experimental desde el teléfono, el navegador que apruebes lee las cuotas de tu PC por Tailscale. Tú decides si compartes los nombres de cuentas y modelos.",
+      "Argos no tiene servidor central ni telemetría propia. Las herramientas oficiales se conectan a sus proveedores y pueden tener su propia telemetría.",
     ],
     link: "Leer el modelo de amenazas (en inglés)",
   },
@@ -114,6 +115,12 @@ export const es: Texts = {
     notes: "Notas de la versión {version}",
     all: "Ver todas las versiones en GitHub",
     list: {
+      "0.2.0": {
+        better: [
+          "Acceso experimental desde el teléfono: consulta tus cuotas en el navegador por Tailscale, con el PC encendido.",
+          "Apruebas el teléfono desde Ajustes y decides si compartes los nombres de cuentas y modelos.",
+        ],
+      },
       "0.1.2": {
         better: [
           "Argos te avisa en cuanto detecta que la cuota ha cruzado el umbral que elegiste.",

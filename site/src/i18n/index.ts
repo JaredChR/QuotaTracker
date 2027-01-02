@@ -6,6 +6,7 @@ export type Lang = "es" | "en";
 const REPO = "https://github.com/JaredChR/QuotaTracker";
 /** Published versions, newest first. The buttons download the first one, so add it only after publishing. */
 export const RELEASES = [
+  { version: "0.2.0", date: "2027-01-01" },
   { version: "0.1.2", date: "2027-01-01" },
   { version: "0.1.1", date: "2026-12-27" },
   { version: "0.1.0", date: "2026-12-26" },
