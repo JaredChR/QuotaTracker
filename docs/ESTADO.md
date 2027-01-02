@@ -28,5 +28,7 @@
   UI tests, both builds, Clippy, lint and synthetic Chrome views in both languages at 320–390 px.
 - Final audit cleared local evaluation. Review repeated generic limit names, matching numbered accounts
   with desktop aliases and screen-reader focus on refresh before release.
-- Pending: owner review, installation and access over real Tailscale on Android and iPhone, resource
-  measurements and packaged app checks. No release or network changes authorized.
+- Built an unsigned local Windows x64 installer from `e5299a2` with temporary `0.2.0-beta.1`
+  version fields. Packaged webview checks and SHA-256 copy verification passed.
+- Pending: installation, real Serve access on both platforms, resource checks and owner review.
+  No public release or network changes authorized.
