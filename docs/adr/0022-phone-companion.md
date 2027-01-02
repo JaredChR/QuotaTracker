@@ -1,6 +1,6 @@
 # ADR-0022: Read quotas on a phone through Tailscale Serve
 
-- Status: proposed for release review. The owner chose local implementation on 2027-01-01.
+- Status: accepted. The owner chose Tailscale Serve and authorized 0.2.0 on 2027-01-01.
 - Scope: Windows desktop and its embedded phone page. The public website stays separate (ADR-0021).
 
 ## Context
@@ -27,10 +27,14 @@ privately from their own PC. No user needs to join the developer's network.
   the read-only projection. The reference carries no authority on the network.
 - One browser at a time, up to 24 hours. Unlink lets a new browser pair while Serve stays active.
   Stop or exit also revokes access. Keep server state in memory.
-  Keep the cookie out of scripts and IPC. Never include identifiers, aliases, model labels, history
+  Keep the cookie out of scripts and IPC. Never include internal identifiers, history
   or account secrets in the projection. Mark model-specific limits separately. The desktop compares
   request codes without disclosing the Tailscale login over IPC. Account numbers distinguish providers' accounts within a
   snapshot and can change when accounts are removed.
+- On 2027-01-01 the owner requested account aliases and model names. Aliases may contain email addresses,
+  so sharing is off by default and requires explicit consent at approval time for each browser session.
+  Read the current names with each snapshot. Unlink and pair again to change the choice. A global
+  preference could silently carry consent over to a different phone.
 - While visible, the page reads the PC every 30 seconds and on return. The PC keeps its normal
   provider schedules. No service worker or offline copy. A reset invalidates the last percentage.
 

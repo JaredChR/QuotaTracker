@@ -4,8 +4,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+## [0.2.0] - 2027-01-01
+
 ### Added
-- Optional read-only phone view over Tailscale Serve. Approve one browser in desktop Settings.
+- Read saved quotas in a responsive browser view on your private Tailscale network. The PC must stay awake.
+- Pair one browser in Settings → Phone. Compare eight digits, decide whether to share account and model names,
+  and unlink at any time. Approval lasts up to 24 hours or until Argos exits.
+- Step-by-step setup for Android and iPhone. Use a dedicated HTTPS hostname and keep port `:8444` in the URL.
 
 ## [0.1.2] - 2027-01-01
 

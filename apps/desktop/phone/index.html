@@ -9,8 +9,8 @@
     />
     <meta name="referrer" content="no-referrer" />
     <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#fcfcfd" />
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#212226" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f0f0f2" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1a1b1e" />
     <meta name="apple-mobile-web-app-title" content="Argos" />
     <meta name="mobile-web-app-capable" content="yes" />
     <title>Argos</title>
@@ -24,7 +24,12 @@
     <header>
       <img src="./icon-192.png" alt="" width="40" height="40" />
       <h1>Argos</h1>
-      <button type="button" id="refresh" class="secondary" hidden></button>
+      <button type="button" id="refresh" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M20 12a8 8 0 1 1-2.4-5.7" />
+          <path d="M20 3.5v5h-5" />
+        </svg>
+      </button>
     </header>
     <p id="status" role="status"></p>
     <main id="view"></main>

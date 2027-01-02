@@ -1,7 +1,8 @@
 //! Reduced quota snapshot for the phone companion.
 //!
-//! Only public provider names and the numeric state of each limit leave the app. Account names,
-//! identifiers, plans, model labels and any other text from a provider are never copied here.
+//! Only public provider names and the numeric state of each limit leave the app. Account names and
+//! model groups are copied only when the caller explicitly asks to share names; identifiers,
+//! secrets, plans and any other provider text never leave here.
 
 use std::collections::HashMap;
 
@@ -13,13 +14,14 @@ use core_domain::{
 use serde::Serialize;
 use time::UtcDateTime;
 
-use crate::overview::{SourceView, milliseconds, percent, provider_name};
+use crate::overview::{SourceView, group, milliseconds, percent, provider_name};
 
 /// Builds the JSON that the phone reads. Times are Unix milliseconds.
 pub(crate) async fn snapshot(
     database: &storage::Database,
     paused: bool,
     now: UtcDateTime,
+    share_names: bool,
 ) -> Result<Vec<u8>, StoreError> {
     let all = database.latest_measurements().await?;
     let statuses = database.sync_statuses().await?;
@@ -40,9 +42,14 @@ pub(crate) async fn snapshot(
         views.push(AccountSnapshot {
             provider: provider.to_owned(),
             number: *ordinal,
+            alias: share_names.then(|| account.alias.as_str().to_owned()),
             paused: account.paused,
             failed: status.error.is_some(),
-            windows: window_views(measurements.remove(&account.id).unwrap_or_default(), now),
+            windows: window_views(
+                measurements.remove(&account.id).unwrap_or_default(),
+                now,
+                share_names,
+            ),
         });
     }
 
@@ -67,6 +74,8 @@ struct Snapshot {
 struct AccountSnapshot {
     provider: String,
     number: u32,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    alias: Option<String>,
     paused: bool,
     failed: bool,
     windows: Vec<WindowSnapshot>,
@@ -77,6 +86,8 @@ struct AccountSnapshot {
 struct WindowSnapshot {
     kind: WindowKindView,
     minutes: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    model_group: Option<String>,
     left: Option<f64>,
     observed_at: i64,
     stale_after: i64,
@@ -96,14 +107,18 @@ enum WindowKindView {
     Other,
 }
 
-fn window_views(own: Vec<QuotaMeasurement>, now: UtcDateTime) -> Vec<WindowSnapshot> {
+fn window_views(
+    own: Vec<QuotaMeasurement>,
+    now: UtcDateTime,
+    share_names: bool,
+) -> Vec<WindowSnapshot> {
     count_shared_once(own)
         .iter()
-        .map(|m| window_view(m, now))
+        .map(|m| window_view(m, now, share_names))
         .collect()
 }
 
-fn window_view(m: &QuotaMeasurement, now: UtcDateTime) -> WindowSnapshot {
+fn window_view(m: &QuotaMeasurement, now: UtcDateTime, share_names: bool) -> WindowSnapshot {
     let (kind, minutes) = match m.window().kind {
         WindowKind::Rolling { minutes } => (WindowKindView::Rolling, Some(minutes)),
         WindowKind::Weekly => (WindowKindView::Weekly, None),
@@ -121,6 +136,7 @@ fn window_view(m: &QuotaMeasurement, now: UtcDateTime) -> WindowSnapshot {
     WindowSnapshot {
         kind,
         minutes,
+        model_group: if share_names { group(m) } else { None },
         left,
         observed_at: milliseconds(m.validity().observed_at()),
         stale_after: milliseconds(m.validity().stale_after()),
@@ -140,7 +156,7 @@ fn window_view(m: &QuotaMeasurement, now: UtcDateTime) -> WindowSnapshot {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use app_core::{Account, SyncErrorKind};
+    use app_core::{Account, AccountChanges, SyncErrorKind};
     use core_domain::SourceClass::{Estimated, Local, Manual, Official};
     use core_domain::WindowKind::{Monthly, Other, Rolling, Weekly};
     use core_domain::{
@@ -272,7 +288,7 @@ mod tests {
             .await
             .unwrap();
         let at = h(1);
-        let bytes = snapshot(&db, true, at).await.unwrap();
+        let bytes = snapshot(&db, true, at, false).await.unwrap();
         assert_eq!(
             parse(&bytes),
             json!({
@@ -326,7 +342,7 @@ mod tests {
         db.record_success(second.id, &[monthly], NOW, None)
             .await
             .unwrap();
-        let json = parse(&snapshot(&db, false, NOW).await.unwrap());
+        let json = parse(&snapshot(&db, false, NOW, false).await.unwrap());
         let stale = milliseconds(h(12));
         let reset = milliseconds(h(3));
         let accounts = json["accounts"].as_array().unwrap();
@@ -391,7 +407,7 @@ mod tests {
         db.record_success(account.id, &[older, newer], s(10), None)
             .await
             .unwrap();
-        let json = parse(&snapshot(&db, false, s(60)).await.unwrap());
+        let json = parse(&snapshot(&db, false, s(60), false).await.unwrap());
         let windows = json["accounts"][0]["windows"].as_array().unwrap();
         assert_eq!(windows.len(), 1);
         assert_eq!(windows[0]["left"], 30.0);
@@ -439,7 +455,7 @@ mod tests {
             )
         };
         let t = h(1) - Duration::minutes(30);
-        let before = parse(&snapshot(&db, false, t).await.unwrap());
+        let before = parse(&snapshot(&db, false, t, false).await.unwrap());
         let windows = before["accounts"][0]["windows"].as_array().unwrap();
         assert_eq!(windows[0]["observedAt"], 0);
         assert_eq!(windows[0]["staleAfter"], milliseconds(h(12)));
@@ -455,7 +471,7 @@ mod tests {
                 (json!(0.0), json!(milliseconds(h(1))), json!(false)),
             ]
         );
-        let after = parse(&snapshot(&db, false, h(1)).await.unwrap());
+        let after = parse(&snapshot(&db, false, h(1), false).await.unwrap());
         let windows = after["accounts"][0]["windows"].as_array().unwrap();
         assert_eq!(
             windows.iter().map(fields).collect::<Vec<_>>(),
@@ -470,11 +486,81 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn shares_names_only_when_allowed_and_reads_the_current_alias() {
+        let (dir, db) = open().await;
+        let account = add(&db, "anthropic-claude", "Old Alias", false, 0).await;
+        let changes = AccountChanges {
+            alias: Alias::new("Current Alias").unwrap(),
+            color: "none".into(),
+            paused: false,
+        };
+        db.update_account(account.id, &changes).await.unwrap();
+        let model = QuotaWindow {
+            key: WindowKey::new("models").unwrap(),
+            kind: Weekly,
+            scope: Scope::ModelGroup("Current Model".into()),
+            unit: Unit::Percent,
+            pool: None,
+        };
+        let m = build(account.id, model, pct(50), reset(h(2), false), Official);
+        let product = measure(
+            account.id,
+            "product",
+            Monthly,
+            pct(40),
+            reset(h(3), false),
+            Official,
+        );
+        db.record_success(account.id, &[m, product], NOW, None)
+            .await
+            .unwrap();
+
+        let off = snapshot(&db, false, NOW, false).await.unwrap();
+        let off_text = std::str::from_utf8(&off).unwrap();
+        assert!(!off_text.contains("Current Alias"));
+        assert!(!off_text.contains("Current Model"));
+        let off_json = parse(&off);
+        assert!(off_json["accounts"][0].get("alias").is_none());
+        for w in off_json["accounts"][0]["windows"].as_array().unwrap() {
+            assert!(w.get("modelGroup").is_none());
+        }
+
+        let on = snapshot(&db, false, NOW, true).await.unwrap();
+        let stale = milliseconds(h(12));
+        let windows = json!([
+            {"kind": "weekly", "minutes": null, "modelGroup": "Current Model", "left": 50.0,
+             "observedAt": 0, "staleAfter": stale, "resetAt": milliseconds(h(2)),
+             "approximate": false, "partial": true, "notStarted": false, "source": "official"},
+            {"kind": "monthly", "minutes": null, "left": 40.0, "observedAt": 0,
+             "staleAfter": stale, "resetAt": milliseconds(h(3)), "approximate": false,
+             "partial": false, "notStarted": false, "source": "official"}
+        ]);
+        assert_eq!(
+            parse(&on),
+            json!({
+                "generatedAt": 0,
+                "paused": false,
+                "accounts": [{
+                    "provider": "Claude", "number": 1, "alias": "Current Alias",
+                    "paused": false, "failed": false, "windows": windows
+                }]
+            })
+        );
+        let on_text = std::str::from_utf8(&on).unwrap();
+        let id = account.id.to_string();
+        assert!(!on_text.contains("Old Alias"));
+        assert!(!on_text.contains(&id));
+        assert!(!on_text.contains("anthropic-claude"));
+        db.close().await;
+        drop(dir);
+    }
+
+    #[tokio::test]
     async fn storage_errors_are_returned_as_store_errors() {
         let (dir, db) = open().await;
         db.close().await;
         assert_eq!(
-            snapshot(&db, false, NOW).await,
+            snapshot(&db, false, NOW, false).await,
             Err(StoreError::Unavailable)
         );
         drop(dir);

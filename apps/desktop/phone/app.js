@@ -16,8 +16,11 @@
       read: "Read from your PC at {time}",
       paused: "Syncing is paused on the PC",
       empty: "There are no accounts on your PC yet. Add one in Argos on the PC.",
+      heroTitle: "Your quota, on your phone",
       intro:
         "See the quota that Argos has on your PC. Quotas are not saved on this phone, but a session cookie stays for up to 24 hours.",
+      address:
+        "Before you link, check that the address starts with https:// and ends in :8444/. Without :8444/ you can reach a different website on the same PC.",
       installTitle: "First, add Argos to your Home Screen",
       installWhy: "Do this before linking. The installed app may need its own link.",
       iphone: "iPhone or iPad",
@@ -39,7 +42,7 @@
       expired: "The request expired or was rejected. Link the phone again to get a new code.",
       alreadyLinked: "On the PC, in Settings → Phone, press Unlink and ask for access again.",
       someModels: "{name} · Some models {number}",
-      hiddenNames: "Model names are not shown on the phone.",
+      hiddenNames: "Some model names are not shared with this phone.",
       notStarted: "Not started yet",
       unlinked: "This phone is no longer linked.",
       forbiddenTitle: "Access is restricted",
@@ -89,8 +92,11 @@
       read: "Leído de tu PC a las {time}",
       paused: "La sincronización está en pausa en el PC",
       empty: "Todavía no hay cuentas en tu PC. Agrega una en Argos en el PC.",
+      heroTitle: "Tu cuota, en tu teléfono",
       intro:
         "Mira la cuota que Argos tiene en tu PC. Las cuotas no se guardan en este teléfono, pero queda una cookie de sesión hasta 24 horas.",
+      address:
+        "Antes de vincular, comprueba que la dirección empieza por https:// y termina en :8444/. Sin :8444/ puedes llegar a otra web del mismo PC.",
       installTitle: "Primero, agrega Argos a la pantalla de inicio",
       installWhy: "Hazlo antes de vincular. La app instalada puede necesitar su propio vínculo.",
       iphone: "iPhone o iPad",
@@ -113,7 +119,7 @@
         "La solicitud caducó o fue rechazada. Vincula el teléfono otra vez para obtener un código nuevo.",
       alreadyLinked: "En Ajustes → Teléfono del PC pulsa Desvincular y vuelve a pedir acceso.",
       someModels: "{name} · Algunos modelos {number}",
-      hiddenNames: "En el teléfono no se muestran los nombres de los modelos.",
+      hiddenNames: "Algunos nombres de modelos no se comparten con este teléfono.",
       notStarted: "Todavía no ha empezado",
       unlinked: "Este teléfono ya no está vinculado.",
       forbiddenTitle: "Acceso restringido",
@@ -158,6 +164,23 @@
     },
   };
 
+  /** The marks only name each provider. The ones of one colour are black, and are inverted in the dark. */
+  const LOGOS = {
+    Claude: ["claude", false],
+    Codex: ["codex", true],
+    "GitHub Copilot": ["copilot", true],
+    Antigravity: ["antigravity", false],
+    "OpenCode Go": ["opencode", true],
+    Gemini: ["gemini", false],
+  };
+
+  /** `null` for an account entered by hand, which gets a pencil. */
+  function logoOf(provider) {
+    if (!Object.hasOwn(LOGOS, provider)) return null;
+    const [file, mono] = LOGOS[provider];
+    return { src: `./logos/${file}.svg`, mono };
+  }
+
   /** The names that the PC sends. Anything else is shown as another provider. */
   const PROVIDERS = ["Claude", "Codex", "GitHub Copilot", "Antigravity", "OpenCode Go", "Gemini"];
 
@@ -170,8 +193,13 @@
   const isTime = (value) => Number.isFinite(value) && Math.abs(value) <= 8.64e15;
   const isObject = (value) => typeof value === "object" && value !== null;
 
+  /** A name that the owner may share. Without consent it is not sent. */
+  const optionalText = (value) =>
+    value === undefined || value === null || typeof value === "string";
+
   const validWindow = (w) =>
     isObject(w) &&
+    optionalText(w.modelGroup) &&
     ["rolling", "weekly", "monthly", "other"].includes(w.kind) &&
     (w.minutes === null || (Number.isFinite(w.minutes) && w.minutes > 0)) &&
     (w.left === null || (Number.isFinite(w.left) && w.left >= 0 && w.left <= 100)) &&
@@ -193,6 +221,7 @@
       (a) =>
         isObject(a) &&
         typeof a.provider === "string" &&
+        optionalText(a.alias) &&
         Number.isInteger(a.number) &&
         typeof a.paused === "boolean" &&
         typeof a.failed === "boolean" &&
@@ -228,16 +257,46 @@
     return fill(t.rollingMinutes, { count: minutes });
   }
 
-  /** The PC sends no model names, so partial limits of one kind are told apart by a number. */
+  /**
+   * Text typed by the owner or named by a provider: without direction controls of its own, and isolated so that it
+   * cannot reorder the words around it. `null` when there is nothing to show.
+   */
+  function shared(value) {
+    const text = value?.replace(/[\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/g, "").trim();
+    return text ? `\u2068${text}\u2069` : null;
+  }
+
+  /** A limit for some models whose names the PC does not share. */
+  const hidden = (quota) => quota.partial && shared(quota.modelGroup) === null;
+  const hidesNames = (windows) => windows.some(hidden);
+
+  /** Titles of the limits of one account. Two limits never get the same one. */
   function names(windows, locale) {
     const t = TEXT[locale];
-    const count = {};
-    return windows.map((quota) => {
+    const unnamed = {};
+    const titles = windows.map((quota) => {
       const name = windowName(quota, t);
+      const group = shared(quota.modelGroup);
+      if (group !== null) return `${name} · ${group}`;
       if (!quota.partial) return name;
-      count[name] = (count[name] ?? 0) + 1;
-      return fill(t.someModels, { name, number: count[name] });
+      unnamed[name] = (unnamed[name] ?? 0) + 1;
+      return fill(t.someModels, { name, number: unnamed[name] });
     });
+    const seen = {};
+    return titles.map((title) => {
+      if (titles.indexOf(title) === titles.lastIndexOf(title)) return title;
+      seen[title] = (seen[title] ?? 0) + 1;
+      return `${title} (${seen[title]})`;
+    });
+  }
+
+  /** The name that the owner gave, with the provider below. Without it, the provider and its number. */
+  function accountTitle({ provider, number, alias }, locale) {
+    const t = TEXT[locale];
+    const known = PROVIDERS.includes(provider) ? provider : t.otherProvider;
+    const generic = fill(t.account, { provider: known, number });
+    const own = shared(alias);
+    return own === null ? { title: generic, subtitle: null } : { title: own, subtitle: generic };
   }
 
   /** `pcNow` is the clock of the PC: the clock of the phone can be wrong. */
@@ -472,7 +531,7 @@
     const status = document.getElementById("status");
     const refreshButton = document.getElementById("refresh");
     document.documentElement.lang = locale;
-    refreshButton.textContent = t.refresh;
+    refreshButton.setAttribute("aria-label", t.refresh);
     refreshButton.title = t.refreshHint;
 
     const element = (tag, text, className) => {
@@ -493,8 +552,8 @@
       const installed =
         matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
       if (installed) return element("p", t.installed, "muted");
-      const guide = element("section", undefined, "install");
-      guide.append(element("h2", t.installTitle), element("p", t.installWhy, "muted"));
+      const guide = element("section", undefined, "panel install");
+      guide.append(element("h2", t.installTitle), element("p", t.installWhy));
       const apple = /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent);
       for (const system of apple ? ["iphone", "android"] : ["android", "iphone"]) {
         const steps = element("ol");
@@ -504,18 +563,46 @@
       return guide;
     }
 
+    const drawing = (tag, attributes) => {
+      const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
+      for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, value);
+      return node;
+    };
+
     function bar(left) {
-      const ns = "http://www.w3.org/2000/svg";
-      const svg = document.createElementNS(ns, "svg");
-      svg.setAttribute("class", "bar");
-      svg.setAttribute("aria-hidden", "true");
-      if (left !== null) {
-        const filled = document.createElementNS(ns, "rect");
-        filled.setAttribute("width", `${left}%`);
-        filled.setAttribute("height", "100%");
-        svg.append(filled);
-      }
+      const svg = drawing("svg", { class: "bar", "aria-hidden": "true" });
+      if (left !== null)
+        svg.append(drawing("rect", { class: "fill", width: `${left}%`, height: "100%" }));
+      for (let i = 1; i < 20; i += 1)
+        svg.append(drawing("rect", { class: "gap", x: `${i * 5}%`, width: 2, height: "100%" }));
       return svg;
+    }
+
+    function logo(provider) {
+      const known = logoOf(provider);
+      if (known === null) {
+        const pencil = drawing("svg", { class: "logo pencil", viewBox: "0 0 24 24" });
+        pencil.setAttribute("aria-hidden", "true");
+        pencil.append(drawing("path", { d: "M4 20l1-4L16 5l3 3L8 19zM14 7l3 3M13 20h7" }));
+        return pencil;
+      }
+      const image = element("img", undefined, known.mono ? "logo mono" : "logo");
+      image.src = known.src;
+      image.alt = "";
+      image.width = 34;
+      image.height = 34;
+      return image;
+    }
+
+    function hero(title, text, off) {
+      const node = element("div", undefined, off ? "hero off" : "hero");
+      const mark = element("img");
+      mark.src = "./icon-192.png";
+      mark.alt = "";
+      mark.width = 88;
+      mark.height = 88;
+      node.append(mark, title, element("p", text));
+      return node;
     }
 
     function limit(quota, name, pcNow) {
@@ -536,8 +623,13 @@
 
     function account(data, pcNow) {
       const section = element("section", undefined, "account");
-      const provider = PROVIDERS.includes(data.provider) ? data.provider : t.otherProvider;
-      section.append(element("h2", fill(t.account, { provider, number: data.number })));
+      const { title, subtitle } = accountTitle(data, locale);
+      const head = element("div", undefined, "account-head");
+      const words = element("div");
+      words.append(element("h2", title));
+      if (subtitle) words.append(element("p", subtitle, "provider"));
+      head.append(logo(data.provider), words);
+      section.append(head);
       if (data.paused) section.append(element("p", t.accountPaused, "flag"));
       if (data.failed) section.append(element("p", t.failed, "flag"));
       const list = element("ul");
@@ -545,8 +637,7 @@
       data.windows.forEach((quota, i) => list.append(limit(quota, titles[i], pcNow)));
       if (data.windows.length === 0) list.append(element("li", t.noLimits, "limit muted"));
       section.append(list);
-      if (data.windows.some((quota) => quota.partial))
-        section.append(element("p", t.hiddenNames, "note"));
+      if (hidesNames(data.windows)) section.append(element("p", t.hiddenNames, "note"));
       return section;
     }
 
@@ -557,6 +648,7 @@
       refreshButton.disabled = busy;
       if (busy) return;
       refreshButton.hidden = state.view !== "ready";
+      document.body.dataset.view = state.view;
       const screen = element("div", undefined, "screen");
       let line = "";
       let title = null;
@@ -578,11 +670,13 @@
         for (const one of data.accounts) screen.append(account(one, pcNow));
         if (data.accounts.length === 0) screen.append(element("p", t.empty, "muted"));
       } else if (state.view === "unlinked") {
-        screen.append(element("p", t.intro));
+        screen.append(hero(element("h2", t.heroTitle), t.intro));
         if (state.notice) {
           line = t[state.notice];
         }
-        screen.append(installGuide());
+        const address = element("section", undefined, "panel address");
+        address.append(element("code", "https://…:8444/"), element("p", t.address));
+        screen.append(address, installGuide());
         const link = button(
           state.linking ? t.linking : t.link,
           () => {
@@ -594,14 +688,20 @@
         link.disabled = Boolean(state.linking);
         screen.append(link);
       } else if (state.view === "waiting") {
-        const code = element("p", state.code, "code");
+        // Two groups are easier to compare. The space between them is only visual.
+        const code = element("p", undefined, "code");
+        code.setAttribute("role", "img");
         code.setAttribute("aria-label", `${t.code}: ${[...state.code].join(" ")}`);
-        screen.append(heading(t.waitingTitle), element("p", t.waiting), code);
+        code.append(element("span", state.code.slice(0, 4)), element("span", state.code.slice(4)));
+        screen.append(hero(heading(t.waitingTitle), t.waiting), code);
       } else {
         const forbidden = state.view === "forbidden";
         screen.append(
-          heading(forbidden ? t.forbiddenTitle : t.errorTitle),
-          element("p", forbidden ? t.forbidden : state.offline ? t.offline : t.error),
+          hero(
+            heading(forbidden ? t.forbiddenTitle : t.errorTitle),
+            forbidden ? t.forbidden : state.offline ? t.offline : t.error,
+            true,
+          ),
           button(t.retry, () => void client.refresh(), "retry"),
         );
       }
@@ -652,6 +752,9 @@
     validCode,
     describe,
     names,
+    accountTitle,
+    hidesNames,
+    logoOf,
     createClient,
   };
   if (typeof document !== "undefined") start();

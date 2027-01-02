@@ -54,6 +54,7 @@ const SCRIPT: &str = "text/javascript; charset=utf-8";
 const STYLE: &str = "text/css; charset=utf-8";
 const MANIFEST: &str = "application/manifest+json";
 const PNG: &str = "image/png";
+const SVG: &str = "image/svg+xml";
 const JSON: &str = "application/json";
 const TEXT: &str = "text/plain; charset=utf-8";
 /// For the owner who followed a link to the page from somewhere else.
@@ -62,7 +63,8 @@ const OPEN_DIRECTLY: &str = "Open the Tailscale Serve address of Argos directly 
 
 type Body = http_body_util::Full<Bytes>;
 type Snapshot = Pin<Box<dyn Future<Output = Option<Vec<u8>>> + Send>>;
-type Source = Arc<dyn Fn() -> Snapshot + Send + Sync>;
+/// The argument says whether the owner allowed the names of accounts and models.
+type Source = Arc<dyn Fn(bool) -> Snapshot + Send + Sync>;
 
 /// What the window of the app shows. It carries no token.
 #[derive(Debug, PartialEq, Eq, Serialize)]
@@ -72,6 +74,8 @@ pub(crate) struct PhoneStatus {
     /// The comparison code of the phone that waits for an answer.
     pending: Option<String>,
     connected: bool,
+    /// Only for an approved phone that may see the custom names.
+    share_names: bool,
 }
 
 /// Why a command failed, without detail.
@@ -89,6 +93,8 @@ struct Session {
     host: String,
     created: Instant,
     approved: bool,
+    /// Set by the approval and never changed after it.
+    share_names: bool,
 }
 
 #[derive(Default)]
@@ -171,11 +177,13 @@ impl Phone {
             enabled: running.is_some(),
             pending: None,
             connected: false,
+            share_names: false,
         };
         if let Some(running) = running.as_ref()
             && let Some(session) = lock(&running.shared.access).current(now)
         {
             status.connected = session.approved;
+            status.share_names = session.approved && session.share_names;
             status.pending = (!session.approved).then(|| session.code.clone());
         }
         status
@@ -193,7 +201,13 @@ impl Phone {
     }
 
     /// Answers the request with this code. Any other code changes nothing.
-    fn decide(&self, code: &str, approve: bool, now: Instant) -> Result<(), PhoneError> {
+    fn decide(
+        &self,
+        code: &str,
+        approve: bool,
+        share_names: bool,
+        now: Instant,
+    ) -> Result<(), PhoneError> {
         let running = lock(&self.running);
         let running = running.as_ref().ok_or(PhoneError::Phone)?;
         let mut access = lock(&running.shared.access);
@@ -203,6 +217,7 @@ impl Phone {
             .ok_or(PhoneError::Phone)?;
         if approve {
             session.approved = true;
+            session.share_names = share_names;
         } else {
             access.session = None;
         }
@@ -343,7 +358,7 @@ fn cookie(headers: &HeaderMap) -> Option<&str> {
 enum Standing {
     Unknown,
     Pending(String),
-    Approved,
+    Approved { share_names: bool },
 }
 
 /// What the sender of this request may see now.
@@ -363,7 +378,9 @@ fn standing(shared: &Shared, parts: &Parts, now: Instant) -> Standing {
                 && session.login == login =>
         {
             if session.approved {
-                Standing::Approved
+                Standing::Approved {
+                    share_names: session.share_names,
+                }
             } else {
                 Standing::Pending(session.code.clone())
             }
@@ -400,6 +417,12 @@ async fn respond(shared: &Shared, parts: Parts, now: Instant) -> Response<Body> 
         }
         "/icon-192.png" => Some((PNG, include_bytes!("../../phone/icon-192.png"))),
         "/icon-512.png" => Some((PNG, include_bytes!("../../phone/icon-512.png"))),
+        "/logos/claude.svg" => Some((SVG, include_bytes!("../../src/logos/claude.svg"))),
+        "/logos/codex.svg" => Some((SVG, include_bytes!("../../src/logos/codex.svg"))),
+        "/logos/copilot.svg" => Some((SVG, include_bytes!("../../src/logos/copilot.svg"))),
+        "/logos/gemini.svg" => Some((SVG, include_bytes!("../../src/logos/gemini.svg"))),
+        "/logos/antigravity.svg" => Some((SVG, include_bytes!("../../src/logos/antigravity.svg"))),
+        "/logos/opencode.svg" => Some((SVG, include_bytes!("../../src/logos/opencode.svg"))),
         "/api/pair" | "/api/snapshot" => None,
         _ => return empty(StatusCode::NOT_FOUND),
     };
@@ -429,12 +452,12 @@ async fn respond(shared: &Shared, parts: Parts, now: Instant) -> Response<Body> 
     match standing(shared, &parts, now) {
         Standing::Unknown => empty(StatusCode::UNAUTHORIZED),
         Standing::Pending(code) => code_reply(StatusCode::ACCEPTED, &code),
-        Standing::Approved => {
-            let data = timeout(SNAPSHOT_TIMEOUT, (shared.source)()).await;
+        Standing::Approved { share_names } => {
+            let data = timeout(SNAPSHOT_TIMEOUT, (shared.source)(share_names)).await;
             // The owner may have turned it off, or the session expired, while the data was read.
             if !matches!(
                 standing(shared, &parts, now + started.elapsed()),
-                Standing::Approved
+                Standing::Approved { .. }
             ) {
                 return empty(StatusCode::UNAUTHORIZED);
             }
@@ -490,6 +513,7 @@ fn pair(shared: &Shared, parts: &Parts, now: Instant) -> Response<Body> {
         host: host.to_owned(),
         created: now,
         approved: false,
+        share_names: false,
     });
     response
 }
@@ -523,11 +547,11 @@ fn source(storage: &Storage) -> Result<Source, PhoneError> {
     let core = storage.core.as_ref().map_err(|_| PhoneError::Phone)?;
     let database = core.database.clone();
     let engine = Arc::clone(&core.engine);
-    Ok(Arc::new(move || {
+    Ok(Arc::new(move |share_names| {
         let database = database.clone();
         let paused = engine.is_paused();
         Box::pin(async move {
-            crate::phone_snapshot::snapshot(&database, paused, UtcDateTime::now())
+            crate::phone_snapshot::snapshot(&database, paused, UtcDateTime::now(), share_names)
                 .await
                 .ok()
         })
@@ -578,9 +602,10 @@ pub(crate) fn decide_phone(
     phone: State<'_, Phone>,
     code: String,
     approve: bool,
+    share_names: bool,
 ) -> Result<PhoneStatus, PhoneError> {
     let now = Instant::now();
-    phone.decide(&code, approve, now)?;
+    phone.decide(&code, approve, share_names, now)?;
     Ok(phone.status(now))
 }
 

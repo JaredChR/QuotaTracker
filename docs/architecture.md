@@ -159,7 +159,8 @@ embedded from `apps/desktop/phone/` in a normal browser, with no Tauri bridge. T
 sees a public comparison code. The browser handles the HttpOnly cookie.
 
 After explicit approval, the phone reads a projection of local quota measurements, provider names,
-ordinals, pause and error flags. It has no route to write data, start syncs or inspect credentials.
+ordinals, pause and error flags. An optional per-session grant includes current account aliases and
+model group names. The phone has no route to write data, start syncs or inspect credentials.
 The public website has no role in pairing or in delivering quotas.
 
 ## IPC

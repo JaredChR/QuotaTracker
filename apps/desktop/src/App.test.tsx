@@ -128,26 +128,31 @@ beforeEach(async () => {
     enabled: false,
     pending: null,
     connected: false,
+    shareNames: false,
   });
   vi.mocked(ipc.startPhone).mockResolvedValue({
     enabled: true,
     pending: null,
     connected: false,
+    shareNames: false,
   });
   vi.mocked(ipc.stopPhone).mockResolvedValue({
     enabled: false,
     pending: null,
     connected: false,
+    shareNames: false,
   });
   vi.mocked(ipc.decidePhone).mockResolvedValue({
     enabled: true,
     pending: null,
     connected: true,
+    shareNames: false,
   });
   vi.mocked(ipc.unlinkPhone).mockResolvedValue({
     enabled: true,
     pending: null,
     connected: false,
+    shareNames: false,
   });
   vi.mocked(ipc.getAlertSettings).mockResolvedValue({
     notify: true,

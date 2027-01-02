@@ -10,7 +10,7 @@ const ORIGIN: &str = "https://device.example.ts.net:8444";
 const LOGIN: &str = "someone@example.com";
 
 fn data() -> Source {
-    Arc::new(|| Box::pin(async { Some(b"{\"fake\":true}".to_vec()) }))
+    Arc::new(|_| Box::pin(async { Some(b"{\"fake\":true}".to_vec()) }))
 }
 
 fn shared(source: Source) -> Arc<Shared> {
@@ -109,19 +109,23 @@ async fn data_is_shown_only_after_the_owner_approves_the_exact_code() {
     assert_eq!(status(&shared, waiting, now).await, StatusCode::ACCEPTED);
     assert_eq!(status(&shared, post(), now).await, StatusCode::CONFLICT);
     assert_eq!(phone.status(now).pending.as_deref(), Some(code.as_str()));
-    assert_eq!(phone.decide("x", true, now), Err(PhoneError::Phone));
+    assert_eq!(phone.decide("x", true, false, now), Err(PhoneError::Phone));
     assert!(!phone.status(now).connected);
 
-    phone.decide(&code, true, now).unwrap();
+    phone.decide(&code, true, false, now).unwrap();
     assert_eq!(
         phone.status(now),
         PhoneStatus {
             enabled: true,
             pending: None,
-            connected: true
+            connected: true,
+            share_names: false
         }
     );
-    assert_eq!(phone.decide(&code, false, now), Err(PhoneError::Phone));
+    assert_eq!(
+        phone.decide(&code, false, false, now),
+        Err(PhoneError::Phone)
+    );
     let response = respond(&shared, get("/api/snapshot", &cookie), now).await;
     assert_eq!(response.status(), StatusCode::OK);
     let body = response.into_body().collect().await.unwrap().to_bytes();
@@ -144,14 +148,15 @@ async fn unlinking_forgets_only_an_approved_phone_and_keeps_the_server_on() {
     phone.unlink(now).unwrap();
     assert_eq!(phone.status(now).pending.as_deref(), Some(code.as_str()));
 
-    phone.decide(&code, true, now).unwrap();
+    phone.decide(&code, true, false, now).unwrap();
     phone.unlink(now).unwrap();
     assert_eq!(
         phone.status(now),
         PhoneStatus {
             enabled: true,
             pending: None,
-            connected: false
+            connected: false,
+            share_names: false
         }
     );
     assert_eq!(
@@ -164,12 +169,63 @@ async fn unlinking_forgets_only_an_approved_phone_and_keeps_the_server_on() {
     assert_eq!(phone.unlink(now), Err(PhoneError::Phone));
 }
 
+/// A source whose made-up alias is there only with permission.
+fn named() -> Source {
+    Arc::new(|share_names| {
+        let body: &[u8] = if share_names {
+            b"fake alias"
+        } else {
+            b"no names"
+        };
+        Box::pin(async move { Some(body.to_vec()) })
+    })
+}
+
+async fn read(shared: &Shared, cookie: &str, now: Instant) -> Bytes {
+    let response = respond(shared, get("/api/snapshot", cookie), now).await;
+    assert_eq!(response.status(), StatusCode::OK);
+    response.into_body().collect().await.unwrap().to_bytes()
+}
+
+#[tokio::test]
+async fn names_are_not_shared_unless_the_approval_says_so() {
+    let shared = shared(named());
+    let phone = running(&shared);
+    let now = Instant::now();
+    let (cookie, code) = paired(&shared, now).await;
+    assert!(!phone.status(now).share_names);
+    phone.decide(&code, true, false, now).unwrap();
+    assert!(!phone.status(now).share_names);
+    assert_eq!(read(&shared, &cookie, now).await.as_ref(), b"no names");
+    // The permission cannot be changed after the approval.
+    assert_eq!(phone.decide(&code, true, true, now), Err(PhoneError::Phone));
+    assert_eq!(read(&shared, &cookie, now).await.as_ref(), b"no names");
+}
+
+#[tokio::test]
+async fn unlinking_resets_the_permission_to_share_names() {
+    let shared = shared(named());
+    let phone = running(&shared);
+    let now = Instant::now();
+    let (cookie, code) = paired(&shared, now).await;
+    phone.decide(&code, true, true, now).unwrap();
+    assert!(phone.status(now).share_names);
+    assert_eq!(read(&shared, &cookie, now).await.as_ref(), b"fake alias");
+
+    phone.unlink(now).unwrap();
+    assert!(!phone.status(now).share_names);
+    let (cookie, code) = paired(&shared, now).await;
+    phone.decide(&code, true, false, now).unwrap();
+    assert!(!phone.status(now).share_names);
+    assert_eq!(read(&shared, &cookie, now).await.as_ref(), b"no names");
+}
+
 #[tokio::test]
 async fn unlinking_wins_over_a_running_read() {
     let now = Instant::now();
     let slot: Arc<Mutex<Option<Arc<Phone>>>> = Arc::default();
     let unlinker = Arc::clone(&slot);
-    let shared = shared(Arc::new(move || {
+    let shared = shared(Arc::new(move |_| {
         if let Some(phone) = lock(&unlinker).as_ref() {
             let _ = phone.unlink(now);
         }
@@ -178,7 +234,7 @@ async fn unlinking_wins_over_a_running_read() {
     let phone = Arc::new(running(&shared));
     *lock(&slot) = Some(Arc::clone(&phone));
     let (cookie, code) = paired(&shared, now).await;
-    phone.decide(&code, true, now).unwrap();
+    phone.decide(&code, true, false, now).unwrap();
     assert_eq!(
         status(&shared, get("/api/snapshot", &cookie), now).await,
         StatusCode::UNAUTHORIZED
@@ -223,7 +279,7 @@ async fn a_rejected_phone_gets_nothing_and_may_ask_again() {
     let phone = running(&shared);
     let now = Instant::now();
     let (cookie, code) = paired(&shared, now).await;
-    phone.decide(&code, false, now).unwrap();
+    phone.decide(&code, false, false, now).unwrap();
     assert_eq!(
         status(&shared, get("/api/snapshot", &cookie), now).await,
         StatusCode::UNAUTHORIZED
@@ -238,14 +294,17 @@ async fn requests_and_sessions_expire() {
     let start = Instant::now();
     let (cookie, code) = paired(&shared, start).await;
     let late = start + PENDING_LIFE;
-    assert_eq!(phone.decide(&code, true, late), Err(PhoneError::Phone));
+    assert_eq!(
+        phone.decide(&code, true, false, late),
+        Err(PhoneError::Phone)
+    );
     assert_eq!(
         status(&shared, get("/api/snapshot", &cookie), late).await,
         StatusCode::UNAUTHORIZED
     );
 
     let (cookie, code) = paired(&shared, late).await;
-    phone.decide(&code, true, late).unwrap();
+    phone.decide(&code, true, false, late).unwrap();
     let almost = late + SESSION_LIFE.checked_sub(Duration::from_secs(1)).unwrap();
     assert_eq!(
         status(&shared, get("/api/snapshot", &cookie), almost).await,
@@ -265,7 +324,7 @@ async fn the_session_belongs_to_one_user_host_and_cookie() {
     let phone = running(&shared);
     let now = Instant::now();
     let (cookie, code) = paired(&shared, now).await;
-    phone.decide(&code, true, now).unwrap();
+    phone.decide(&code, true, false, now).unwrap();
     for (host, login, cookies) in [
         (HOST, "other@example.com", cookie.clone()),
         ("other.example.ts.net:8444", LOGIN, cookie.clone()),
@@ -425,12 +484,64 @@ async fn only_the_exact_routes_and_methods_answer() {
 }
 
 #[tokio::test]
+async fn the_six_logos_are_served_and_nothing_else_beside_them() {
+    let shared = shared(data());
+    let now = Instant::now();
+    for name in [
+        "claude",
+        "codex",
+        "copilot",
+        "gemini",
+        "antigravity",
+        "opencode",
+    ] {
+        let path = format!("/logos/{name}.svg");
+        let response = respond(&shared, get(&path, ""), now).await;
+        assert_eq!(response.status(), StatusCode::OK, "{path}");
+        let headers = response.headers();
+        assert_eq!(headers[header::CONTENT_TYPE], "image/svg+xml");
+        assert_eq!(headers[header::CACHE_CONTROL], "no-store");
+        assert_eq!(headers[header::X_CONTENT_TYPE_OPTIONS], "nosniff");
+        assert_eq!(headers[header::REFERRER_POLICY], "no-referrer");
+        assert_eq!(headers[header::CONTENT_SECURITY_POLICY], CSP);
+        let body = response.into_body().collect().await.unwrap().to_bytes();
+        assert!(body.starts_with(b"<svg"), "{path}");
+
+        let post = parts(
+            "POST",
+            &path,
+            &[("host", HOST), ("tailscale-user-login", LOGIN)],
+        );
+        assert_eq!(
+            status(&shared, post, now).await,
+            StatusCode::METHOD_NOT_ALLOWED
+        );
+    }
+    for path in [
+        "/logos",
+        "/logos/",
+        "/logos/LICENSE",
+        "/logos/other.svg",
+        "/logos/Claude.svg",
+        "/logos/%63laude.svg",
+        "/logos/../app.js",
+        "/logos/claude.svg?a=1",
+    ] {
+        assert_eq!(
+            status(&shared, get(path, ""), now).await,
+            StatusCode::NOT_FOUND,
+            "{path}"
+        );
+    }
+}
+
+#[tokio::test]
 async fn a_failure_says_nothing_and_revocation_wins_over_a_running_read() {
     let now = Instant::now();
-    let failing = shared(Arc::new(|| Box::pin(async { None })));
+    let failing = shared(Arc::new(|_| Box::pin(async { None })));
     let phone = running(&failing);
     let (cookie, code) = paired(&failing, now).await;
-    phone.decide(&code, true, now).unwrap();
+    phone.decide(&code, true, false, now).unwrap();
     let response = respond(&failing, get("/api/snapshot", &cookie), now).await;
     assert_eq!(response.status(), StatusCode::SERVICE_UNAVAILABLE);
     let body = response.into_body().collect().await.unwrap().to_bytes();
@@ -439,7 +550,7 @@ async fn a_failure_says_nothing_and_revocation_wins_over_a_running_read() {
     // The owner turns it off while the data is being read.
     let slot: Arc<Mutex<Option<Arc<Phone>>>> = Arc::default();
     let stopper = Arc::clone(&slot);
-    let revoking = shared(Arc::new(move || {
+    let revoking = shared(Arc::new(move |_| {
         if let Some(phone) = lock(&stopper).as_ref() {
             phone.stop();
         }
@@ -448,7 +559,7 @@ async fn a_failure_says_nothing_and_revocation_wins_over_a_running_read() {
     let phone = Arc::new(running(&revoking));
     *lock(&slot) = Some(Arc::clone(&phone));
     let (cookie, code) = paired(&revoking, now).await;
-    phone.decide(&code, true, now).unwrap();
+    phone.decide(&code, true, false, now).unwrap();
     assert_eq!(
         status(&revoking, get("/api/snapshot", &cookie), now).await,
         StatusCode::UNAUTHORIZED
@@ -525,10 +636,10 @@ async fn a_phone_pairs_over_http_and_loses_access_after_a_restart() {
     .await
     .unwrap();
     let reading = database.clone();
-    let source: Source = Arc::new(move || {
+    let source: Source = Arc::new(move |share_names| {
         let database = reading.clone();
         Box::pin(async move {
-            crate::phone_snapshot::snapshot(&database, false, UtcDateTime::now())
+            crate::phone_snapshot::snapshot(&database, false, UtcDateTime::now(), share_names)
                 .await
                 .ok()
         })
@@ -556,7 +667,7 @@ async fn a_phone_pairs_over_http_and_loses_access_after_a_restart() {
     let (status, ..) = http(address, "GET", "/api/snapshot", &cookie).await;
     assert_eq!(status, 202);
     assert_eq!(phone.status(Instant::now()).pending.as_deref(), Some(code));
-    phone.decide(code, true, Instant::now()).unwrap();
+    phone.decide(code, true, false, Instant::now()).unwrap();
     let (status, _, body) = http(address, "GET", "/api/snapshot", &cookie).await;
     assert_eq!(status, 200);
     assert!(serde_json::from_str::<serde_json::Value>(&body).is_ok());

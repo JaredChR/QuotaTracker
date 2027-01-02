@@ -132,31 +132,42 @@ const answers: Record<string, unknown> = {
   get_tool: { path: "C:/tools/official.exe", before: null },
 };
 
-type DevPhone = { enabled: boolean; pending: string | null; connected: boolean };
+type DevPhone = {
+  enabled: boolean;
+  pending: string | null;
+  connected: boolean;
+  shareNames: boolean;
+};
 let phone: DevPhone = {
   enabled: query.has("phone") || query.has("pending") || query.has("connected"),
   pending: query.has("pending") ? "48291357" : null,
   connected: query.has("connected"),
+  shareNames: query.has("names"),
 };
 const phoneCommand = (command: string, args: unknown): DevPhone | undefined => {
   if (command === "phone_status") return phone;
   if (command === "start_phone") {
-    phone = { enabled: true, pending: null, connected: false };
+    phone = { enabled: true, pending: null, connected: false, shareNames: false };
     return phone;
   }
   if (command === "stop_phone") {
-    phone = { enabled: false, pending: null, connected: false };
+    phone = { enabled: false, pending: null, connected: false, shareNames: false };
     return phone;
   }
   if (command === "decide_phone" && typeof args === "object" && args !== null) {
-    const { code, approve } = args as Record<string, unknown>;
+    const { code, approve, shareNames } = args as Record<string, unknown>;
     if (typeof code === "string" && code === phone.pending && typeof approve === "boolean") {
-      phone = { enabled: true, pending: null, connected: approve };
+      phone = {
+        enabled: true,
+        pending: null,
+        connected: approve,
+        shareNames: approve && shareNames === true,
+      };
     }
     return phone;
   }
   if (command === "unlink_phone") {
-    phone = { ...phone, pending: null, connected: false };
+    phone = { ...phone, pending: null, connected: false, shareNames: false };
     return phone;
   }
   return undefined;

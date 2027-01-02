@@ -114,7 +114,8 @@ History and Analytics, Smart Account Advisor, reset calendar, subscription costs
 - Scope: opt-in Windows listener, one approved browser, private read-only projection, installable
   English/Spanish page. Keep provider schedules unchanged. No background alerts or offline history.
 - Accept: a new PC reading appears on the next visible refresh; failed, paused, stale and unknown
-  values remain distinguishable. Revocation prevents further reads. No account aliases or credentials.
+  values remain distinguishable. Revocation prevents further reads. Sharing names requires an explicit
+  choice on the PC for each session. Credentials stay on the PC.
 - Release gate: test installation, pairing, resume, expiry, stop and reconnection on both physical
   platforms with synthetic accounts over Wi-Fi and mobile data. Check resource budgets and review
   the network setup with the owner before release.

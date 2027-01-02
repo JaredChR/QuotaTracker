@@ -19,7 +19,12 @@ import type { ToolView } from "./generated/ToolView";
 import type { UpdateView } from "./generated/UpdateView";
 
 /** What the phone companion is doing. Off until the user turns it on. */
-export type PhoneStatus = { enabled: boolean; pending: string | null; connected: boolean };
+export type PhoneStatus = {
+  enabled: boolean;
+  pending: string | null;
+  connected: boolean;
+  shareNames: boolean;
+};
 
 export const getAppInfo = () => invoke<AppInfo>("app_info");
 export const getPreferences = () => invoke<Appearance>("get_preferences");
@@ -100,8 +105,8 @@ export const phoneStatus = () => invoke<PhoneStatus>("phone_status");
 export const startPhone = () => invoke<PhoneStatus>("start_phone");
 /** Turns it off and revokes the phone session. */
 export const stopPhone = () => invoke<PhoneStatus>("stop_phone");
-export const decidePhone = (code: string, approve: boolean) =>
-  invoke<PhoneStatus>("decide_phone", { code, approve });
+export const decidePhone = (code: string, approve: boolean, shareNames: boolean) =>
+  invoke<PhoneStatus>("decide_phone", { code, approve, shareNames });
 /** Revokes the approved phone while sharing stays on. */
 export const unlinkPhone = () => invoke<PhoneStatus>("unlink_phone");
 

@@ -1,15 +1,15 @@
 /* The tokens of the desktop app (src/styles.css), so both look like one product. */
 :root {
   color-scheme: light dark;
-  --bg: #fcfcfd;
-  --card: #f4f4f6;
+  --bg: #f0f0f2;
+  --card: #fcfcfd;
   --line: #e0e0e5;
   --line-strong: #74767f;
   --text: #1b1c1f;
   --muted: #5a5c65;
   --accent: #26272c;
   --on-accent: #ffffff;
-  --ok: #4d4f59;
+  --ok: #13795a;
   --warn: #7a4f00;
   --critical: #a03410;
   --exhausted: #ab1f38;
@@ -18,15 +18,15 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #212226;
-    --card: #292a30;
+    --bg: #1a1b1e;
+    --card: #26272c;
     --line: #3a3b42;
     --line-strong: #858791;
     --text: #ececee;
     --muted: #a5a7b0;
     --accent: #ececee;
     --on-accent: #1a1b1e;
-    --ok: #c9cbd3;
+    --ok: #5ee0a8;
     --warn: #e9b04c;
     --critical: #ff9a6c;
     --exhausted: #ff8585;
@@ -44,20 +44,49 @@ html {
 }
 
 body {
-  max-width: 34rem;
+  max-width: 76rem;
   margin: 0 auto;
-  padding: max(12px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right))
-    calc(32px + env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
+  padding: max(14px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right))
+    calc(32px + env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
   background: var(--bg);
   color: var(--text);
   font:
-    1rem/1.5 system-ui,
+    1rem/1.5 "Segoe UI Variable Text",
+    system-ui,
     -apple-system,
-    "Segoe UI",
     Roboto,
     sans-serif;
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+h1,
+h2 {
+  font-family:
+    "Segoe UI Variable Display",
+    system-ui,
+    -apple-system,
+    Roboto,
+    sans-serif;
+  letter-spacing: -0.015em;
+}
+h2 {
+  font-size: 1.25rem;
+  line-height: 1.25;
+}
+h3 {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+[hidden] {
+  display: none !important;
 }
 
 header {
@@ -67,54 +96,63 @@ header {
   min-height: 48px;
 }
 header img {
-  border-radius: 10px;
+  border-radius: 11px;
 }
 h1 {
-  margin: 0 auto 0 0;
-  font-size: 1.375rem;
-  letter-spacing: -0.01em;
-}
-h2 {
-  margin: 0;
-  font-size: 1.0625rem;
-  line-height: 1.35;
-}
-h3 {
-  margin: 0;
-  font-size: 0.9375rem;
-  font-weight: 600;
-}
-p {
-  margin: 0;
-}
-[hidden] {
-  display: none !important;
+  margin-right: auto;
+  font-size: 1.625rem;
+  font-weight: 700;
 }
 
 button {
-  min-height: 48px;
-  padding: 10px 18px;
+  min-height: 52px;
+  padding: 12px 20px;
   border: 1px solid var(--accent);
-  border-radius: 12px;
+  border-radius: 14px;
   background: var(--accent);
   color: var(--on-accent);
   font: inherit;
-  font-weight: 600;
+  font-weight: 650;
   cursor: pointer;
   touch-action: manipulation;
 }
-button.secondary {
-  min-height: 44px;
-  padding: 8px 14px;
-  border-color: var(--line-strong);
-  background: transparent;
-  color: var(--text);
-}
 button:disabled {
-  opacity: 0.55;
+  opacity: 0.6;
+}
+#refresh {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 48px;
+  min-height: 48px;
+  padding: 0;
+  border-color: var(--line);
+  border-radius: 50%;
+  background: var(--card);
+  color: var(--text);
+  opacity: 1;
+}
+#refresh svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #refresh:disabled svg {
+    animation: turn 0.9s linear infinite;
+  }
+  @keyframes turn {
+    to {
+      rotate: 360deg;
+    }
+  }
 }
 :focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--iris);
   outline-offset: 3px;
 }
 h2:focus {
@@ -123,80 +161,206 @@ h2:focus {
 
 #status {
   min-height: 1.5rem;
-  margin: 8px 0 12px;
+  margin: 10px 2px 14px;
   color: var(--muted);
   font-size: 0.875rem;
+}
+/* The dot says that what is on screen came from the PC. */
+[data-view="ready"] #status::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: var(--iris);
 }
 
 .screen {
   display: grid;
-  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  max-width: 32rem;
+  margin: 0 auto;
 }
-.screen > button {
+[data-view="ready"] .screen {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr));
+  align-items: start;
+  max-width: none;
+}
+[data-view="ready"] .screen > :not(.account) {
+  grid-column: 1 / -1;
+}
+/* A single account does not stretch over a large screen. */
+[data-view="ready"] .account:only-of-type {
   width: 100%;
+  max-width: 34rem;
+  justify-self: center;
+  grid-column: 1 / -1;
 }
 .muted {
   color: var(--muted);
 }
 .notice {
-  padding: 12px 14px;
-  border: 1px solid var(--line-strong);
-  border-radius: 12px;
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: var(--card);
+  box-shadow: inset 3px 0 0 var(--warn);
 }
 
-.install {
-  padding: 16px;
-  border-radius: 16px;
+/* Linking, waiting and errors. */
+.hero {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 12px 4px 4px;
+  text-align: center;
+}
+.hero img {
+  border-radius: 22px;
+}
+.hero h2 {
+  font-size: 1.5rem;
+}
+.hero p {
+  max-width: 28rem;
+  color: var(--muted);
+}
+.off img {
+  filter: grayscale(1);
+  opacity: 0.7;
+}
+
+.panel {
+  padding: 18px;
+  border-radius: 20px;
   background: var(--card);
 }
-.install h3 {
-  margin-top: 14px;
+.address {
+  display: grid;
+  gap: 8px;
+  font-size: 0.875rem;
 }
-.install ol {
-  margin: 4px 0 0;
-  padding-left: 1.3rem;
-}
-.install p {
-  margin-top: 6px;
-}
-
-.code {
-  padding: 20px 12px;
-  border: 2px dashed var(--iris);
-  border-radius: 16px;
+.address code {
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--bg);
   font:
-    700 clamp(1.5rem, 9vw, 2.5rem) / 1.2 ui-monospace,
+    600 0.9375rem ui-monospace,
     "Cascadia Mono",
     Menlo,
     Consolas,
     monospace;
-  letter-spacing: 0.08em;
-  text-align: center;
+}
+.install > p {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.install h3 {
+  margin-top: 16px;
+}
+.install ol {
+  display: grid;
+  gap: 8px;
+  margin: 8px 0 0;
+  padding: 0;
+  counter-reset: step;
+  list-style: none;
+  font-size: 0.9375rem;
+}
+.install li {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  gap: 10px;
+  counter-increment: step;
+}
+.install li::before {
+  content: counter(step);
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 1.5px solid var(--iris);
+  border-radius: 50%;
+  color: var(--iris);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.code {
+  display: flex;
+  justify-content: center;
+  gap: 0.5em;
+  padding: 26px 8px;
+  border: 2px solid var(--iris);
+  border-radius: 20px;
+  background: var(--card);
+  font:
+    700 clamp(1.75rem, 10vw, 2.75rem) / 1.1 ui-monospace,
+    "Cascadia Mono",
+    Menlo,
+    Consolas,
+    monospace;
+  letter-spacing: 0.06em;
+  overflow-wrap: normal;
   user-select: all;
 }
 
+/* One card for each account. */
 .account {
-  padding: 16px 16px 4px;
-  border-radius: 16px;
+  min-width: 0;
+  padding: 18px 18px 6px;
+  border-radius: 22px;
   background: var(--card);
 }
-.account > .flag {
-  margin-top: 4px;
-  color: var(--warn);
+.account-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.account-head > div {
+  min-width: 0;
+}
+.provider {
+  color: var(--muted);
   font-size: 0.875rem;
 }
+/* The logos of one colour are black files. */
+.logo {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
+}
+.pencil {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+@media (prefers-color-scheme: dark) {
+  .logo.mono {
+    filter: invert(1);
+  }
+}
+.flag {
+  margin-top: 12px;
+  color: var(--warn);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
 .account ul {
-  margin: 8px 0 0;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
-.note {
-  padding-bottom: 12px;
-  color: var(--muted);
-  font-size: 0.8125rem;
+.account > ul {
+  margin-top: 8px;
 }
 .limit {
-  padding: 12px 0;
+  padding: 14px 0;
 }
 .limit + .limit {
   border-top: 1px solid var(--line);
@@ -204,73 +368,138 @@ h2:focus {
 .headline {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: flex-end;
   justify-content: space-between;
   gap: 2px 12px;
 }
+.headline h3 {
+  flex: 1 1 9rem;
+  min-width: 0;
+  padding-bottom: 3px;
+}
 .amount {
-  font-size: 1.5rem;
-  font-weight: 650;
-  line-height: 1.2;
+  margin-left: auto;
+  font-size: 2rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+.amount small {
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  letter-spacing: 0;
 }
 .bar {
   display: block;
   width: 100%;
-  height: 8px;
-  margin: 8px 0;
+  height: 14px;
+  margin: 10px 0;
   overflow: hidden;
-  border-radius: 4px;
+  border-radius: 7px;
   background: var(--line);
 }
-.bar rect {
+.bar .fill {
   fill: var(--ok);
+}
+/* Cuts the bar in segments without changing how much is filled. */
+.bar .gap {
+  fill: var(--card);
+}
+.state {
+  margin-bottom: 4px;
+  font-size: 0.875rem;
+  font-weight: 650;
 }
 .warn .amount,
 .warn .state {
   color: var(--warn);
 }
-.warn .bar rect {
+.warn .bar .fill {
   fill: var(--warn);
 }
 .critical .amount,
 .critical .state {
   color: var(--critical);
 }
-.critical .bar rect {
+.critical .bar .fill {
   fill: var(--critical);
 }
 .exhausted .amount,
 .exhausted .state {
   color: var(--exhausted);
 }
+.exhausted .bar {
+  box-shadow: inset 0 0 0 1.5px var(--exhausted);
+}
+.exhausted .bar .gap {
+  display: none;
+}
 .unknown .amount {
   color: var(--muted);
-  font-size: 1.125rem;
+  font-size: 1.25rem;
 }
 /* An unknown limit is hatched, never empty or full. */
 .unknown .bar {
   background: repeating-linear-gradient(135deg, transparent 0 4px, var(--line-strong) 4px 6px);
 }
+.unknown .bar .gap {
+  display: none;
+}
 /* An old reading is still shown, but it does not look current. */
 .stale .bar {
-  opacity: 0.5;
+  opacity: 0.45;
 }
+/* The reset goes first and stands out. The rest is quieter and shares lines. */
 .meta {
-  margin: 0;
-  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
   color: var(--muted);
   font-size: 0.8125rem;
 }
+.meta li:first-child {
+  flex-basis: 100%;
+  color: var(--text);
+  font-size: 0.875rem;
+}
 .meta li.alert {
+  flex-basis: 100%;
   color: var(--warn);
   font-weight: 600;
+}
+.note {
+  padding: 10px 0 12px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+@media (min-width: 48rem) {
+  body {
+    padding-inline: 32px;
+  }
+  .panel {
+    padding: 24px;
+  }
 }
 
 @media (forced-colors: active) {
   .bar {
     border: 1px solid CanvasText;
   }
-  .bar rect {
+  .bar .fill {
     fill: CanvasText;
+  }
+  .bar .gap {
+    fill: Canvas;
+  }
+  .pencil {
+    stroke: CanvasText;
+  }
+  .panel,
+  .account,
+  .notice {
+    border: 1px solid CanvasText;
   }
 }

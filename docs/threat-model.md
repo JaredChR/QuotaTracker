@@ -38,7 +38,7 @@ B7 approved phone browser ↔ Tailscale Serve ↔ loopback listener (ADR-0022).
 | T22 | I T | An exported file shows who the user is, or runs a formula in a spreadsheet | B1 | No account names; CSV texts are escaped; an existing file is never replaced | Export tests |
 | T20 | D | Excessive requests cause account limits | B2 B3 | Minimum interval, backoff, circuit breaker | Scheduler tests with a fake clock |
 | T23 | S I | Unapproved browser reads private quotas | B7 | Explicit desktop approval and a short-lived HttpOnly cookie bound to the Serve host and login | Session tests |
-| T24 | I | Phone receives identifiers, keys or history | B7 | Dedicated projection, public provider labels and numeric account ordinals, no-store responses | Projection tests |
+| T24 | I | Phone receives unapproved names, internal IDs, keys or history | B7 | Dedicated projection, names only with per-session consent, no-store responses | Projection and session tests |
 | T25 | D | Repeated phone refreshes consume quota | B7 | Only read existing local measurements; no provider or scheduler commands | Route review |
 
 ## Webview policy

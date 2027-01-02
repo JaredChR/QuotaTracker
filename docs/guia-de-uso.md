@@ -87,7 +87,7 @@ En Ajustes, General hay un interruptor para el formato de 24 horas. Cambia todas
 Argos pregunta una vez si quieres buscar versiones nuevas cada día. Puedes cambiarlo en Ajustes o buscar en el momento.
 Solo consulta a GitHub, e instala una versión solo tras tu clic y con una firma válida.
 
-## Acceso desde el teléfono (en desarrollo)
+## Acceso desde el teléfono
 
 Para consultar las lecturas de Windows en Android o iPhone necesitas el PC encendido, sin suspender,
 con Argos abierto y [Tailscale](https://tailscale.com/download) en ambos dispositivos. El [plan
@@ -108,14 +108,17 @@ Instalar Tailscale puede requerir permisos del administrador del PC. Otra VPN pu
    Si aparece la página de consentimiento, **desmarca Tailscale Funnel** antes de aceptar HTTPS.
    Puede venir marcado por defecto. Usa solo [Serve](https://tailscale.com/docs/features/tailscale-serve).
    No abras puertos públicos ni ignores avisos de certificado.
-3. Abre la dirección `https://…ts.net:8444/` que aparece en PowerShell. En Safari, pulsa Compartir →
+3. Copia la dirección HTTPS completa de PowerShell y pégala en el navegador del teléfono.
+   Conserva `:8444/` al final de `https://…ts.net:8444/`. Sin el puerto puedes abrir otra web.
+   Si el mismo nombre ya sirve otra web o usa Funnel, no lo vincules. En Safari, pulsa Compartir →
    Añadir a pantalla de inicio. En Chrome para Android, abre el menú → Añadir a pantalla de inicio.
    Abre el icono nuevo y solicita acceso. Aprueba en Argos en dos minutos solo si iniciaste la
-   solicitud y coinciden los ocho dígitos. Rechaza cualquier otra solicitud.
+   solicitud y coinciden los ocho dígitos. Rechaza cualquier otra solicitud. Antes de aprobar,
+   puedes compartir los nombres de cuentas y modelos para esa sesión. Los alias pueden incluir correos.
 4. La página consulta el PC cada 30 segundos mientras está visible y al volver a abrirla. Actualizar
-   vuelve a leer lo guardado. El PC conserva sus intervalos habituales. Los números sustituyen a los
-   alias y pueden cambiar al eliminar cuentas. Los modelos se ocultan; consulta el PC para distinguir
-   límites similares.
+   vuelve a leer lo guardado. El PC conserva sus intervalos habituales. Si compartes los nombres,
+   los cambios aparecen en la siguiente lectura. Si los ocultas, verás números que pueden cambiar
+   al eliminar cuentas. Para cambiar el permiso, desvincula el teléfono y vuelve a vincularlo.
 5. El acceso dura hasta 24 horas para un solo navegador. Para cambiar de navegador o pasar de Safari
    al icono instalado, pulsa **Desvincular** en Ajustes → Teléfono del PC y solicita acceso desde el
    icono. Para dejar de compartir, detén Serve con Ctrl+C y

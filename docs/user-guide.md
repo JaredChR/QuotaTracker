@@ -86,7 +86,7 @@ Settings, General has a switch for the 24-hour clock. It changes every time that
 Argos asks once whether to check for new versions every day. You can change it in Settings, or check now. It only asks
 GitHub, and installs a version only after your click and with a valid signature.
 
-## Phone access (unreleased)
+## Phone access
 
 To see your latest Windows readings on Android or iPhone, use your own private network. You need
 an awake PC running Argos and [Tailscale](https://tailscale.com/download) on both devices.
@@ -106,13 +106,17 @@ may require permission from the PC administrator. Another VPN may conflict with 
    If a consent page opens, **uncheck Tailscale Funnel** before enabling HTTPS. It can be selected
    by default. Use [Serve](https://tailscale.com/docs/features/tailscale-serve) only. Avoid public
    port forwarding and never bypass certificate warnings.
-3. Open the printed `https://…ts.net:8444/` address on the phone. In Safari, use Share → Add to
+3. Paste the full printed `https://…ts.net:8444/` address into the phone browser. Keep `:8444/`;
+   omitting the port can open another site. If this hostname already serves another site or uses
+   Funnel, do not pair it. In Safari, use Share → Add to
    Home Screen; in Android Chrome, open the menu → Add to Home screen. Open the new icon and request
    access. Approve in Argos within two minutes only if you initiated the request and all eight digits
-   match. Reject any other request.
+   match. Reject any other request. Before approving, you can share account and model names for
+   this session. Aliases may include email addresses.
 4. The page reads the PC every 30 seconds while visible and when reopened. Refresh reads the last
-   saved values. The PC keeps its usual schedule. Account numbers replace aliases and may change
-   after deletion. Model names are hidden; check the PC to distinguish similar limits.
+   saved values. The PC keeps its usual schedule. Shared names update on the next read. If hidden,
+   account numbers replace aliases and may change after deletion. Unlink and pair again to change
+   the permission.
 5. One browser can connect for up to 24 hours. To switch browsers or move from Safari to the installed
    icon, choose **Unlink** in Settings → Phone on the PC and request access from the icon.
    To stop sharing, stop Serve with Ctrl+C and disable

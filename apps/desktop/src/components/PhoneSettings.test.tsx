@@ -10,14 +10,27 @@ import { PhoneSettings } from "./PhoneSettings";
 
 vi.mock("../ipc");
 
-const OFF: PhoneStatus = { enabled: false, pending: null, connected: false };
-const READY: PhoneStatus = { enabled: true, pending: null, connected: false };
-const PENDING: PhoneStatus = { enabled: true, pending: "48291357", connected: false };
-const CONNECTED: PhoneStatus = { enabled: true, pending: null, connected: true };
+const OFF: PhoneStatus = { enabled: false, pending: null, connected: false, shareNames: false };
+const READY: PhoneStatus = { enabled: true, pending: null, connected: false, shareNames: false };
+const PENDING: PhoneStatus = {
+  enabled: true,
+  pending: "48291357",
+  connected: false,
+  shareNames: false,
+};
+const CONNECTED: PhoneStatus = {
+  enabled: true,
+  pending: null,
+  connected: true,
+  shareNames: false,
+};
+const CONNECTED_NAMES: PhoneStatus = { ...CONNECTED, shareNames: true };
 
 const button = (name: string | RegExp) => screen.getByRole<HTMLButtonElement>("button", { name });
 const control = () =>
   screen.getByRole<HTMLInputElement>("checkbox", { name: "Share with my phone" });
+const namesControl = () =>
+  screen.getByRole<HTMLInputElement>("checkbox", { name: "Share account and model names" });
 const settle = async () => {
   await act(async () => {
     await Promise.resolve();
@@ -55,10 +68,12 @@ describe("phone settings", () => {
     expect(ipc.startPhone).not.toHaveBeenCalled();
     expect(screen.getByText(/Install Tailscale on this PC and on the phone/)).toBeDefined();
     expect(screen.getByText(/sign in with the same account/)).toBeDefined();
+    expect(screen.getByText("Turn on Share with my phone above.")).toBeDefined();
     expect(screen.queryByText(/tailscale serve/)).toBeNull();
     expect(screen.queryByText(/public certificates/)).toBeNull();
     expect(screen.getByText(/can only read your limits/)).toBeDefined();
-    expect(screen.getByText(/doesn't show account names/)).toBeDefined();
+    expect(screen.getByText(/hidden by default/)).toBeDefined();
+    expect(screen.getByText(/may include email addresses/)).toBeDefined();
     expect(screen.getByText(/this PC is on/)).toBeDefined();
     expect(screen.getByText(/doesn't force a sync/)).toBeDefined();
     expect(screen.getByText(/24 hours/)).toBeDefined();
@@ -81,9 +96,16 @@ describe("phone settings", () => {
     expect(ipc.startPhone).toHaveBeenCalledOnce();
     expect(control().checked).toBe(true);
     expect(screen.getByText("Waiting for the phone to ask to link.")).toBeDefined();
+    expect(screen.getByText(/copy this command and leave the window open/)).toBeDefined();
+    expect(
+      screen.getByText(/uncheck Funnel if the HTTPS consent page turns it on by default/),
+    ).toBeDefined();
     expect(screen.getByText(/public certificates/)).toBeDefined();
-    expect(screen.getByText(/neutral names/)).toBeDefined();
-    expect(screen.getByText(/only for Argos/)).toBeDefined();
+    expect(screen.getByText(/Use a device name exclusive to Argos/)).toBeDefined();
+    expect(screen.getByText(/this PC's and your network's name/)).toBeDefined();
+    expect(
+      screen.getByText(/If another website or Funnel uses that name, don't link the phone/),
+    ).toBeDefined();
     expect(screen.getByText(/cookies are shared between ports/)).toBeDefined();
     expect(screen.getByText(/stop Serve before you leave/)).toBeDefined();
     expect(screen.getByText("tailscale serve --https=8444 http://127.0.0.1:47821")).toBeDefined();
@@ -91,8 +113,13 @@ describe("phone settings", () => {
     expect(screen.getByText(/leave the window open/)).toBeDefined();
     expect(screen.getByText(/Ctrl\+C/)).toBeDefined();
     expect(screen.getByText(/Don't use Funnel/)).toBeDefined();
-    expect(screen.getByText(/HTTPS consent page shows it on by default, uncheck it/)).toBeDefined();
-    expect(screen.getByText(/add it to the home screen before linking/)).toBeDefined();
+    expect(screen.getByText(/Copy the complete HTTPS URL/)).toBeDefined();
+    expect(screen.getByText(/https:\/\/<device>\.<network>\.ts\.net:8444\//)).toBeDefined();
+    expect(screen.getByText(/including :8444, or another service opens/)).toBeDefined();
+    expect(screen.getByText(/Open that URL directly in Safari or Chrome/)).toBeDefined();
+    expect(screen.getByText(/add it to the home screen/)).toBeDefined();
+    expect(screen.getByText(/request access from its icon/)).toBeDefined();
+    expect(screen.getByText(/same 8-digit code before approving/)).toBeDefined();
     expect(screen.queryByRole("button", { name: "Unlink" })).toBeNull();
 
     vi.mocked(ipc.phoneStatus).mockResolvedValue(PENDING);
@@ -101,9 +128,10 @@ describe("phone settings", () => {
     });
     expect(ipc.phoneStatus).toHaveBeenCalledTimes(2);
     expect(screen.getByText("48291357")).toBeDefined();
-    expect(screen.getByText(/8-digit code/)).toBeDefined();
+    expect(screen.getByText("Does the phone show this 8-digit code?")).toBeDefined();
     expect(screen.getByText(/2 minutes/)).toBeDefined();
     expect(screen.getByText(/only one request/i)).toBeDefined();
+    expect(namesControl().checked).toBe(false);
     expect(button("Approve")).toBeDefined();
     expect(button("Reject")).toBeDefined();
   });
@@ -161,7 +189,7 @@ describe("phone settings", () => {
     await settle();
     fireEvent.click(button("Approve"));
     await settle();
-    expect(ipc.decidePhone).toHaveBeenLastCalledWith("48291357", true);
+    expect(ipc.decidePhone).toHaveBeenLastCalledWith("48291357", true, false);
     expect(screen.getByText("The phone has permission to read your limits.")).toBeDefined();
     expect(screen.queryByRole("button", { name: "Approve" })).toBeNull();
     unmount();
@@ -172,8 +200,85 @@ describe("phone settings", () => {
     await settle();
     fireEvent.click(button("Reject"));
     await settle();
-    expect(ipc.decidePhone).toHaveBeenCalledExactlyOnceWith("48291357", false);
+    expect(ipc.decidePhone).toHaveBeenCalledExactlyOnceWith("48291357", false, false);
     expect(screen.getByText("Waiting for the phone to ask to link.")).toBeDefined();
+  });
+
+  it("shares account and model names only when checked for an approval", async () => {
+    vi.mocked(ipc.phoneStatus).mockResolvedValue(PENDING);
+    vi.mocked(ipc.decidePhone).mockResolvedValue(CONNECTED_NAMES);
+    const { unmount } = render(<PhoneSettings />);
+    await settle();
+    expect(namesControl().checked).toBe(false);
+    fireEvent.click(namesControl());
+    expect(namesControl().checked).toBe(true);
+    fireEvent.click(button("Approve"));
+    await settle();
+    expect(ipc.decidePhone).toHaveBeenLastCalledWith("48291357", true, true);
+    expect(screen.getByText(/Account and model names are shared\./)).toBeDefined();
+    unmount();
+
+    vi.mocked(ipc.decidePhone).mockClear();
+    vi.mocked(ipc.decidePhone).mockResolvedValue(READY);
+    render(<PhoneSettings />);
+    await settle();
+    fireEvent.click(namesControl());
+    fireEvent.click(button("Reject"));
+    await settle();
+    expect(ipc.decidePhone).toHaveBeenCalledExactlyOnceWith("48291357", false, false);
+  });
+
+  it("resets name sharing when the pending code changes", async () => {
+    vi.useFakeTimers();
+    vi.mocked(ipc.phoneStatus).mockResolvedValue(PENDING);
+    render(<PhoneSettings />);
+    await settle();
+    fireEvent.click(namesControl());
+    expect(namesControl().checked).toBe(true);
+    vi.mocked(ipc.phoneStatus).mockResolvedValue({ ...PENDING, pending: "84736251" });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(2_500);
+    });
+    expect(screen.getByText("84736251")).toBeDefined();
+    expect(namesControl().checked).toBe(false);
+  });
+
+  it("resets name sharing after unlinking", async () => {
+    vi.useFakeTimers();
+    vi.mocked(ipc.phoneStatus).mockResolvedValue(PENDING);
+    vi.mocked(ipc.decidePhone).mockResolvedValue(CONNECTED_NAMES);
+    render(<PhoneSettings />);
+    await settle();
+    fireEvent.click(namesControl());
+    fireEvent.click(button("Approve"));
+    await settle();
+    expect(screen.getByText(/Account and model names are shared\./)).toBeDefined();
+    vi.mocked(ipc.unlinkPhone).mockResolvedValue(READY);
+    fireEvent.click(button("Unlink"));
+    await settle();
+    vi.mocked(ipc.phoneStatus).mockResolvedValue(PENDING);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(2_500);
+    });
+    expect(screen.getByText("48291357")).toBeDefined();
+    expect(namesControl().checked).toBe(false);
+  });
+
+  it("shows whether account and model names are shared when authorized", async () => {
+    vi.mocked(ipc.phoneStatus).mockResolvedValue(CONNECTED);
+    const { unmount } = render(<PhoneSettings />);
+    await settle();
+    expect(screen.getByText("The phone has permission to read your limits.")).toBeDefined();
+    expect(screen.getByText(/Account and model names aren't shared\./)).toBeDefined();
+    expect(screen.getByText(/To change this, unlink the phone and link it again\./)).toBeDefined();
+    unmount();
+
+    vi.mocked(ipc.phoneStatus).mockResolvedValue(CONNECTED_NAMES);
+    render(<PhoneSettings />);
+    await settle();
+    expect(screen.getByText("The phone has permission to read your limits.")).toBeDefined();
+    expect(screen.getByText(/Account and model names are shared\./)).toBeDefined();
+    expect(screen.getByText(/To change this, unlink the phone and link it again\./)).toBeDefined();
   });
 
   it("unlinks the phone while sharing stays on", async () => {
@@ -182,6 +287,7 @@ describe("phone settings", () => {
     render(<PhoneSettings />);
     await settle();
     expect(screen.getByText("The phone has permission to read your limits.")).toBeDefined();
+    expect(screen.getByText(/Account and model names aren't shared\./)).toBeDefined();
     fireEvent.click(button("Unlink"));
     await settle();
     expect(ipc.unlinkPhone).toHaveBeenCalledOnce();
@@ -220,9 +326,13 @@ describe("phone settings", () => {
     await settle();
     expect(
       screen.getByText(
-        /si la página de consentimiento de HTTPS lo muestra activado por defecto, desmárcalo/,
+        /desmarca Funnel si la página de consentimiento de HTTPS lo activa por defecto/,
       ),
     ).toBeDefined();
+    expect(screen.getByText(/Usa un nombre de equipo exclusivo para Argos/)).toBeDefined();
+    expect(screen.getByText(/este PC y el de tu red/)).toBeDefined();
+    expect(screen.getByText(/https:\/\/<equipo>\.<red>\.ts\.net:8444\//)).toBeDefined();
+    expect(screen.getByText(/incluido :8444, o se abre otro servicio/)).toBeDefined();
     expect(screen.getByRole("button", { name: "Desvincular" })).toBeDefined();
   });
 
@@ -234,7 +344,7 @@ describe("phone settings", () => {
     expect(button("Approve").disabled).toBe(true);
     fireEvent.click(button("Reject"));
     await settle();
-    expect(ipc.decidePhone).toHaveBeenCalledExactlyOnceWith("1234", false);
+    expect(ipc.decidePhone).toHaveBeenCalledExactlyOnceWith("1234", false, false);
   });
 
   it("turns off to revoke the phone and stops refreshing", async () => {

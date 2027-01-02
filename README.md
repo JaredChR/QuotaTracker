@@ -24,8 +24,8 @@ Official CLIs talk to their own providers and may have their own telemetry.
 
 ## Install
 
-In development for 0.2.0: [read your quotas on a phone](docs/user-guide.md#phone-access-unreleased)
-through your own private Tailscale network. The Windows app must stay running.
+[Read your quotas on a phone](docs/user-guide.md#phone-access) through your own private Tailscale
+network. The Windows app must stay running. Reserve the HTTPS hostname for Argos.
 
 Download the installer from [Releases](https://github.com/JaredChR/QuotaTracker/releases). It needs no
 administrator rights. Windows may warn about an unknown publisher, because the installer has no paid certificate yet;

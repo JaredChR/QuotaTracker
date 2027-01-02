@@ -8,8 +8,18 @@ import vm from "node:vm";
 const file = (name) => readFileSync(new URL(`../${name}`, import.meta.url));
 const context = { Intl, AbortController };
 vm.runInNewContext(file("app.js").toString(), context);
-const { TEXT, language, validSnapshot, validCode, describe, names, createClient } =
-  context.ArgosPhone;
+const {
+  TEXT,
+  language,
+  validSnapshot,
+  validCode,
+  describe,
+  names,
+  accountTitle,
+  hidesNames,
+  logoOf,
+  createClient,
+} = context.ArgosPhone;
 
 const NOW = 1_800_000_000_000;
 const quota = (changes) => ({
@@ -205,6 +215,97 @@ test("a phone that is already linked is told how to unlink", async () => {
   assert.match(TEXT.en.alreadyLinked, /Unlink/);
   assert.match(TEXT.es.expired, /caducó o fue rechazada/);
   assert.match(TEXT.en.expired, /expired or was rejected/);
+});
+
+const isolated = (text) => `\u2068${text}\u2069`;
+
+test("a shared account name is shown with its provider, and the fallback returns", () => {
+  const account = { provider: "Claude", number: 2 };
+  const shared = accountTitle({ ...account, alias: "<b>Work</b>" }, "en");
+  assert.equal(shared.title, isolated("<b>Work</b>"));
+  assert.equal(shared.subtitle, "Claude 2");
+  for (const alias of [undefined, null, "", "  ", "\u202E\u2069"]) {
+    const plain = accountTitle({ ...account, alias }, "es");
+    assert.equal(plain.title, "Claude 2");
+    assert.equal(plain.subtitle, null);
+  }
+});
+
+test("shared text cannot leave its bidi isolation", () => {
+  const { title } = accountTitle({ provider: "x", number: 1, alias: "a\u2069\u202Eb" }, "en");
+  assert.equal(title, isolated("ab"));
+});
+
+test("shared model groups name the limits, and repeated names are numbered", () => {
+  const weekly = (changes) => quota({ kind: "weekly", minutes: null, ...changes });
+  const windows = [
+    weekly({ modelGroup: "Opus", partial: true }),
+    weekly({ partial: true }),
+    weekly({ modelGroup: "Opus", partial: true }),
+    weekly({ modelGroup: "Sonnet" }),
+    quota(),
+    quota(),
+  ];
+  assert.deepEqual(
+    [...names(windows, "en")],
+    [
+      `Weekly limit · ${isolated("Opus")} (1)`,
+      "Weekly limit · Some models 1",
+      `Weekly limit · ${isolated("Opus")} (2)`,
+      `Weekly limit · ${isolated("Sonnet")}`,
+      "5-hour limit (1)",
+      "5-hour limit (2)",
+    ],
+  );
+});
+
+test("the hidden-names notice is only for a partial limit without a shared group", () => {
+  assert.equal(hidesNames([quota({ partial: true, modelGroup: "Opus" }), quota()]), false);
+  assert.equal(hidesNames([quota({ partial: true })]), true);
+  assert.equal(hidesNames([quota({ partial: true, modelGroup: " " })]), true);
+});
+
+test("shared names are optional text, and withdrawing them replaces the data", async () => {
+  const shared = snapshot();
+  shared.accounts[0].alias = "Work";
+  shared.accounts[0].windows = [quota({ modelGroup: "Opus" })];
+  assert.equal(validSnapshot(shared), true);
+  for (const bad of [1, {}, true]) {
+    const alias = snapshot();
+    alias.accounts[0].alias = bad;
+    assert.equal(validSnapshot(alias), false);
+    const group = snapshot();
+    group.accounts[0].windows = [quota({ modelGroup: bad })];
+    assert.equal(validSnapshot(group), false);
+  }
+  const h = harness();
+  await h.read(200, shared);
+  assert.equal(h.last().data.accounts[0].alias, "Work");
+  await h.read(200, snapshot());
+  assert.equal(h.last().data.accounts[0].alias, undefined);
+});
+
+test("linking explains the address in both languages", () => {
+  for (const locale of ["en", "es"]) assert.match(TEXT[locale].address, /https:\/\/.*:8444\//);
+});
+
+test("each provider has its logo, and the others have none", () => {
+  const logos = {
+    Claude: "claude",
+    Codex: "codex",
+    "GitHub Copilot": "copilot",
+    Gemini: "gemini",
+    Antigravity: "antigravity",
+    "OpenCode Go": "opencode",
+  };
+  for (const [provider, file] of Object.entries(logos))
+    assert.equal(logoOf(provider).src, `./logos/${file}.svg`);
+  for (const provider of ["Codex", "GitHub Copilot", "OpenCode Go"])
+    assert.equal(logoOf(provider).mono, true);
+  for (const provider of ["Claude", "Gemini", "Antigravity"])
+    assert.equal(logoOf(provider).mono, false);
+  for (const provider of ["Other", "Manual", "constructor", "../x"])
+    assert.equal(logoOf(provider), null);
 });
 
 test("unexpected data is rejected", () => {
