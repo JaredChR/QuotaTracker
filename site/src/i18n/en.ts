@@ -98,7 +98,8 @@ export const en: Texts = {
     body: [
       "You choose which account to use. Argos never switches accounts for you or sends prompts.",
       "The keys you add are kept in Windows Credential Manager.",
-      "Argos has no server or telemetry of its own. The official tools do connect to their providers, and may have their own.",
+      "If you enable experimental phone access, the browser you approve reads quotas from your PC over Tailscale. You choose whether to share account and model names.",
+      "Argos has no central server or telemetry of its own. The official tools connect to their providers and may have their own telemetry.",
     ],
     link: "Read the threat model",
   },
@@ -110,6 +111,12 @@ export const en: Texts = {
     notes: "Release notes for version {version}",
     all: "See every version on GitHub",
     list: {
+      "0.2.0": {
+        better: [
+          "Experimental phone access: read your quotas in a browser over Tailscale while your PC is awake.",
+          "You approve the phone in Settings and choose whether to share account and model names.",
+        ],
+      },
       "0.1.2": {
         better: [
           "Argos alerts you as soon as it detects that your quota has crossed the threshold you chose.",
