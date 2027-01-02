@@ -131,7 +131,8 @@ Sources checked 2027-01-01; installation on physical phones is pending validatio
 
 The database is in `%LOCALAPPDATA%\dev.argos.desktop`. Argos keeps keys in Windows Credential Manager.
 The official programs talk to their own providers. Argos has no central server or telemetry.
-Optional phone access shares current readings with the approved browser. Provider credentials stay on the PC.
+Phone access shares current readings with the approved browser and, if you opt in, account and model names.
+Provider credentials stay on the PC.
 
 Deleting an account removes its history from the active database. Before changing the database structure, Argos
 backs it up in `backups` and keeps up to three copies. Older copies may contain account names and history.

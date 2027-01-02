@@ -133,7 +133,8 @@ carecen de identidad de usuario. Fuentes consultadas el 2027-01-01; falta valida
 
 La base de datos está en `%LOCALAPPDATA%\dev.argos.desktop`. Argos guarda las claves en el Administrador de
 credenciales de Windows. Argos no tiene servidor central ni telemetría. Los programas oficiales hablan con sus
-propios proveedores. El acceso opcional comparte las lecturas con el navegador aprobado. Las claves quedan en el PC.
+propios proveedores. El navegador aprobado recibe las lecturas y, si lo autorizas, los nombres de cuentas
+y modelos. Las claves quedan en el PC.
 
 Al eliminar una cuenta, se borra su historial de la base de datos activa. Antes de actualizar la estructura de esa
 base, Argos guarda una copia en `backups` y conserva hasta tres. Las copias anteriores pueden incluir nombres e

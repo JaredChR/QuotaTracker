@@ -96,7 +96,9 @@ describe("phone settings", () => {
     expect(ipc.startPhone).toHaveBeenCalledOnce();
     expect(control().checked).toBe(true);
     expect(screen.getByText("Waiting for the phone to ask to link.")).toBeDefined();
-    expect(screen.getByText(/copy this command and leave the window open/)).toBeDefined();
+    expect(
+      screen.getByText(/paste it into PowerShell, press Enter and leave the window open/),
+    ).toBeDefined();
     expect(
       screen.getByText(/uncheck Funnel if the HTTPS consent page turns it on by default/),
     ).toBeDefined();
